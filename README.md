@@ -2,7 +2,6 @@
 
 [Open Minecraft Builder](https://squiggledoctopus.github.io/minecraft-builder/) or open `index.html` locally. The entire unofficial Squiggledoctopus tool runs in the browser without dependencies or a Minecraft connection. It is not affiliated with Mojang or Microsoft.
 
-The published site uses Cloudflare Web Analytics with the same site token as Riddles. Local copies skip analytics. Command generation works even if the beacon is blocked.
 
 ## Using the commands
 
