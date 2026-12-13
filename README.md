@@ -21,3 +21,15 @@ Check the area, follow the standing instructions and paste each command separate
 Serve with `python3 -m http.server 8111 --bind 127.0.0.1`. Generate each default and compare the numbered commands with [issue #1](https://github.com/squiggledoctopus/minecraft-builder/issues/1). At 320 px wide check for horizontal scrolling and try each Copy button with clipboard access allowed and blocked.
 
 Set platform length to 1. Widths 1 and 32768 should work. Blank, negative, zero, fractional, unsafe or larger widths should produce no commands. Changing any input should clear previous commands. Check that a house dimension of 3 fails and that Hole hides the material picker.
+
+## Automated browser tests
+
+Run these commands from the repository root in a Python virtual environment.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python -m unittest discover -s tests -v
+```
+
+The tests open the local HTML file directly. To use an existing Chromium installation, skip the browser installation and set `CHROMIUM_PATH` to its executable path.
