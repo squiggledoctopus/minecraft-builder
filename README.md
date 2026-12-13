@@ -2,6 +2,8 @@
 
 [Open Minecraft Builder](https://squiggledoctopus.github.io/minecraft-builder/) or open `index.html` locally. The entire unofficial Squiggledoctopus tool runs in the browser without dependencies or a Minecraft connection. It is not affiliated with Mojang or Microsoft.
 
+The published site uses Cloudflare Web Analytics with the same site token as Riddles. Local copies skip analytics. Command generation works even if the beacon is blocked.
+
 ## Using the commands
 
 Try a separate Creative world or a backup. Commands need cheats and appropriate permissions. Enabling cheats may disable achievements. Fills can overwrite builds, excavate terrain or clear a house interior.

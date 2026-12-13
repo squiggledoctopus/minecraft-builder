@@ -243,4 +243,13 @@ $('builder').onsubmit = event => {
 };
 choose('Platform');
 </script>
+<!-- Cloudflare Web Analytics -->
+<script>
+if (location.hostname === 'squiggledoctopus.github.io') {
+  const beacon = document.createElement('script');
+  beacon.dataset.cfBeacon = '{"token":"4e510a202c514594976e5301bf363256"}';
+  beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  document.head.append(beacon);
+}
+</script>
 </html>
