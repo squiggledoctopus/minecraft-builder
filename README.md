@@ -24,6 +24,8 @@ Set platform length to 1. Widths 1 and 32768 should work. Blank, negative, zero,
 
 ## Automated browser tests
 
+GitHub Actions runs the Chromium tests on every push and pull request. You can also run Browser tests manually from the Actions tab once the workflow is on main.
+
 Run these commands from the repository root in a Python virtual environment.
 
 ```sh
