@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minecraft Builder · Squiggledoctopus</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e38;--green:#006954;--line:#c5d4ce}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,sans-serif;background-color:#f3f7ef;
+ background-image:linear-gradient(#25463608 1px,transparent 1px),linear-gradient(90deg,#25463608 1px,transparent 1px);background-size:24px 24px}
+main{width:min(720px,94%);margin:26px auto}
+header,footer{text-align:center}
+.brand{font-weight:850;color:var(--green);display:flex;align-items:center;justify-content:center;gap:8px}
+h1{font-size:clamp(28px,6vw,44px);letter-spacing:-.05em;line-height:1.15;margin:10px 0 4px;font-weight:900}
+p{margin:4px 0}
+aside,form,section{margin-top:20px;border:2px solid var(--ink);border-radius:14px;padding:clamp(14px,4vw,26px);background:white;box-shadow:0 4px var(--ink)}
+aside{background:#fff1c8;padding:12px 16px;font-size:14px;border-color:#94600d;box-shadow:none;color:#603e08}
+h2{font-size:18px;margin:0 0 12px}
+button,input,select{font:inherit;color:inherit;border:2px solid var(--line);border-radius:9px;background:white;padding:10px;min-width:0}
+button,select{cursor:pointer}
+button,label{font-weight:750}
+button:hover{border-color:var(--green)}
+:focus-visible{outline:3px solid #3374cb;outline-offset:2px}
+#choices,#sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#choices button{padding:9px 0;font-size:clamp(12px,3.4vw,16px)}
+#choices svg{display:block;width:min(88%,94px);margin:auto}
+[aria-pressed=true]{background:#dcf7e8;border-color:var(--green);color:var(--green);box-shadow:inset 0 -3px var(--green)}
+#sizes{grid-template-columns:repeat(auto-fit,minmax(0,1fr));margin:18px 0 12px}
+label{font-size:14px;min-width:0}
+input,select{display:block;width:100%;margin-top:5px;font-size:16px;font-weight:550}
+#guide{background:#edf5fa;padding:12px;border-radius:8px;margin-top:16px;font-size:15px}
+#summary{display:block;margin:16px 0 10px;font-weight:700;color:var(--green);overflow-wrap:anywhere}
+#summary.error{color:#a12716}
+#generate{background:#ffca51;border-color:var(--ink);box-shadow:0 3px var(--ink);width:100%;font-size:18px}
+#generate:hover{background:#ffda78}
+section{background:var(--ink);color:white;box-shadow:none}
+ol{padding-left:24px;margin-bottom:0}
+li{margin-top:14px}
+textarea{display:block;width:100%;resize:vertical;font:16px/1.5 monospace;padding:10px;border:0;border-radius:6px;overflow-wrap:anywhere}
+li button{margin:8px 10px 0 0;padding:8px 18px;background:#a0f2c8;color:var(--ink)}
+footer{margin:24px 4px;color:#445960;font-size:14px}
+</style>
+<main>
+<header>
+<div class="brand">
+<svg width="32" height="28" viewBox="0 0 16 14" aria-hidden="true">
+<path fill="currentColor" d="M5 0h6v1h2v2h1v5h2v4h-2v-2h-2v3h-2v-3H9v4H7v-4H6v3H4v-3H2v2H0V8h2V3h1V1h2z"/>
+<path fill="white" d="M4 4h2v3H4zm6 0h2v3h-2z"/>
+</svg>Squiggledoctopus</div>
+<h1>Minecraft Builder</h1>
+<p>Make a Bedrock Edition command in a few taps.</p>
+</header>
+<aside><strong>⚠ Build safely.</strong> Commands need cheats and permission to use them. They can overwrite builds. Cheats may disable achievements. Try a separate Creative world or a backup. Don’t turn on cheats in a survival world you care about just to test this.</aside>
+<form id="builder" novalidate>
+<h2>What do you want to build?</h2>
+<div id="choices" role="group" aria-label="Structure"></div>
+<div id="sizes"></div>
+<label id="materialLabel">Material
+<select id="material"></select>
+</label>
+<div id="guide">
+<strong>Where to stand</strong>
+<p id="stand"></p>
+Width goes east (+X), length goes south (+Z), and up is +Y. Facing a different way won’t rotate the build. Check the area is clear.
+</div>
+<output id="summary" aria-live="polite"></output>
+<button id="generate">Generate commands</button>
+</form>
+<section id="results" hidden>
+<h2 tabindex="-1" id="heading">Your commands</h2>
+<p>Paste one command at a time into Minecraft chat, in order. Stay still between commands. This tool never runs them for you.</p>
+<ol id="commands"></ol>
+</section>
+<footer>
+<p>Limit of 32,768 blocks per fill, including empty space inside a house. World height, loaded chunks and game settings can limit builds too.</p>
+<p>Unofficial fan tool by Squiggledoctopus. No affiliation with Mojang or Microsoft.</p>
+</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const materials = new Map([
+  ['stone','Stone'], ['cobblestone','Cobblestone'], ['glass','Glass'],
+  ['oak_planks','Oak planks'], ['white_concrete','White concrete']
+]);
+for (const [id,label] of materials) $('material').add(new Option(label,id));
+
+const plans = {
+  Platform: {
+    sizes: {Width:20, Length:10},
+    guide:'Stand on the northwest corner. The first block goes right under your feet.',
+    fills: ({Width:w,Length:l},m) => [[0,-1,0,w-1,-1,l-1,m]]
+  },
+  Wall: {
+    sizes: {Width:5, Height:3},
+    guide:'Stand one block north of the west end. The wall starts at foot level, one block south of you.',
+    fills: ({Width:w,Height:h},m) => [[0,0,1,w-1,h-1,1,m]]
+  },
+  Hole: {
+    sizes: {Width:4, Length:3, Depth:2},
+    guide:'Stand on the edge, one block north of the northwest corner. Stay outside the hole. This removes blocks starting one block south and one down, leaving the block under you in place.',
+    fills: ({Width:w,Length:l,Depth:d}) => [[0,-d,1,w-1,-1,l,'air']]
+  },
+  House: {
+    sizes: {Width:6, Length:5, Height:4},
+    guide:'Stand outside, two blocks north of the northwest corner. The floor starts one block down. The shell clears its interior. Don’t move between commands or the doorway will miss. Each command starts from your position.',
+    fills: ({Width:w,Length:l,Height:h},m) => {
+      const door = Math.floor(w/2);
+      return [[0,-1,2,w-1,h-2,l+1,m,'hollow'], [door,0,2,door,1,2,'air']];
+    }
+  }
+};
+
+// Draw each miniature block by block, back to front.
+function icon(name) {
+  const tiles = {
+    grass:['#91d860','#986341','#71432b'], rock:['#cedce2','#82969f','#526971'],
+    roof:['#ffac72','#e47a47','#aa4935'], wood:['#ffdc96','#dea35f','#af753b']
+  };
+  let art = '<svg aria-hidden="true" viewBox="0 0 100 80">';
+  for(let z=0;z<5;z++) for(let x=0;x<5;x++) {
+    if(name==='Wall' && z!==2) continue;
+    const edge = x===0 || x===4 || z===0 || z===4;
+    const height = name==='Wall'?4:name==='House'?4:1;
+    for(let y=0;y<height;y++) {
+      if(name==='House' && y<3 && (!edge || (z===4 && x===2 && y<2))) continue;
+      const tile = name==='House' ? (y===3?'roof':'wood') :
+        name==='Wall'?'rock':name==='Hole'&&!edge?null:'grass';
+      const [top,left,right] = tiles[tile] || Array(3).fill('#23343b');
+      art += `<g transform="translate(${50+9*(x-z)} ${height===1?22+4*(x+z):37+4*(x+z)-9*y})" stroke="#20323c" stroke-width=".7">
+        <path fill="${left}" d="M-9 4L0 8V17L-9 13Z"/>
+        <path fill="${right}" d="M9 4L0 8V17L9 13Z"/>
+        <path fill="${top}" d="M0 0L9 4L0 8L-9 4Z"/></g>`;
+    }
+  }
+  return art+'</svg>';
+}
+
+let selected;
+function choose(name) {
+  selected = name;
+  for(const button of $('choices').children)
+    button.setAttribute('aria-pressed',button.value===name);
+  $('sizes').replaceChildren();
+  for(const [key,value] of Object.entries(plans[name].sizes)) {
+    const label = document.createElement('label');
+    label.textContent = key;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.inputMode = 'numeric';
+    input.name = key;
+    input.min = name==='House'?4:1;
+    input.value = value;
+    label.append(input);
+    $('sizes').append(label);
+  }
+  $('stand').textContent = plans[name].guide;
+  $('materialLabel').hidden = name==='Hole';
+  refresh();
+}
+for(const name of Object.keys(plans)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.value = name;
+  button.innerHTML = icon(name)+name;
+  button.onclick = () => choose(name);
+  $('choices').append(button);
+}
+
+function calculate() {
+  const dims = {};
+  for(const field of $('sizes').querySelectorAll('input')) {
+    const n = field.valueAsNumber;
+    if(!/^\d+$/.test(field.value) || !Number.isSafeInteger(n) || n<Number(field.min))
+      throw Error(field.name+' must be a whole number of at least '+field.min+'.');
+    dims[field.name] = n;
+  }
+  const material = $('material').value;
+  if(selected!=='Hole' && !materials.has(material)) throw Error('Choose a listed material.');
+  const fills = plans[selected].fills(dims,material);
+  let region;
+  const lines = fills.map(([x,y,z,endX,endY,endZ,block,mode],i) => {
+    const coords = [x,y,z,endX,endY,endZ];
+    const count = (endX-x+1)*(endY-y+1)*(endZ-z+1);
+    if(!coords.every(Number.isSafeInteger) || !Number.isSafeInteger(count) || count<1 || count>32768)
+      throw Error('Too big! Reduce the dimensions to fit within 32,768 blocks per fill.');
+    if(i===0) region = count;
+    const position = coords.map(n => n===0?'~':'~'+n).join(' ');
+    return '/fill '+position+' '+block+(mode?' '+mode:'');
+  });
+  return {lines,summary:Object.values(dims).join(' × ')+' · '+region.toLocaleString('en-US')+
+    (region===1?' block':' blocks')+(selected==='House'?' including interior':'')};
+}
+
+function refresh() {
+  $('results').hidden = true;
+  $('commands').replaceChildren();
+  try {
+    const {lines,summary} = calculate();
+    $('summary').className = '';
+    $('summary').textContent = summary;
+    return lines;
+  } catch(error) {
+    $('summary').className = 'error';
+    $('summary').textContent = error.message;
+  }
+}
+
+function addCommand(line,index) {
+  const item = document.createElement('li');
+  const box = document.createElement('textarea');
+  box.readOnly = true;
+  box.rows = 2;
+  box.value = line;
+  box.setAttribute('aria-label','Command '+(index+1));
+  const copy = document.createElement('button');
+  copy.textContent = 'Copy';
+  copy.setAttribute('aria-label','Copy command '+(index+1));
+  const status = document.createElement('span');
+  status.role = 'status';
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(line);
+      status.textContent = 'Copied!';
+    } catch {
+      box.focus();
+      box.select();
+      status.textContent = 'Copy failed. Copy the selected text manually.';
+    }
+  };
+  item.append(box,copy,status);
+  $('commands').append(item);
+}
+
+$('builder').oninput = refresh;
+$('builder').onsubmit = event => {
+  event.preventDefault();
+  const lines = refresh();
+  if(!lines) return;
+  lines.forEach(addCommand);
+  $('results').hidden = false;
+  $('heading').focus();
+  $('results').scrollIntoView({block:'nearest'});
+};
+choose('Platform');
+</script>
+</html>
