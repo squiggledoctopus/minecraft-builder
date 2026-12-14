@@ -78,11 +78,37 @@ Width goes east (+X), length goes south (+Z), and up is +Y. Facing a different w
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const materials = new Map([
-  ['stone','Stone'], ['cobblestone','Cobblestone'], ['glass','Glass'],
-  ['oak_planks','Oak planks'], ['white_concrete','White concrete']
-]);
-for (const [id,label] of materials) $('material').add(new Option(label,id));
+const materialGroups = {
+  'Stone & building': [
+    'stone', 'cobblestone', 'brick_block', 'stone_bricks', 'sandstone', 'deepslate_bricks'
+  ],
+  'Wood': [
+    'oak_planks', 'spruce_planks', 'birch_planks', 'jungle_planks',
+    'acacia_planks', 'dark_oak_planks', 'cherry_planks'
+  ],
+  'Concrete': [
+    'white_concrete', 'light_gray_concrete', 'gray_concrete', 'black_concrete',
+    'brown_concrete', 'red_concrete', 'orange_concrete', 'yellow_concrete',
+    'lime_concrete', 'green_concrete', 'cyan_concrete', 'light_blue_concrete',
+    'blue_concrete', 'purple_concrete', 'magenta_concrete', 'pink_concrete'
+  ],
+  'Glass': ['glass', 'tinted_glass'],
+  'Decorative & other': [
+    'quartz_block', 'glowstone', 'gold_block', 'diamond_block', 'grass_block', 'dirt'
+  ]
+};
+
+const materials = new Set();
+for (const [category, ids] of Object.entries(materialGroups)) {
+  const group = document.createElement('optgroup');
+  group.label = category;
+  for (const id of ids) {
+    materials.add(id);
+    const label = id === 'brick_block' ? 'Bricks' : id[0].toUpperCase() + id.slice(1).replaceAll('_', ' ');
+    group.append(new Option(label, id));
+  }
+  $('material').append(group);
+}
 
 const plans = {
   Platform: {

@@ -55,3 +55,16 @@ class BuilderTests(unittest.TestCase):
         width.fill("1")
         self.generate.click()
         self.assertEqual(self.commands.input_value(), "/fill ~ ~-1 ~ ~ ~-1 ~ stone")
+
+    def test_material_change_clears_commands_and_keeps_doorway_air(self):
+        self.page.get_by_role("button", name="House").click()
+        self.generate.click()
+        self.assertEqual(self.commands.count(), 2)
+
+        self.page.get_by_role("combobox").select_option(label="Cherry planks")
+        self.assertEqual(self.commands.count(), 0)
+        self.generate.click()
+        self.assertEqual(
+            [box.input_value() for box in self.commands.all()],
+            ["/fill ~ ~-1 ~2 ~5 ~2 ~6 cherry_planks hollow", "/fill ~3 ~ ~2 ~3 ~1 ~2 air"],
+        )
