@@ -1,6 +1,7 @@
 """Static checks for the small command subset used by the newer builds."""
 
 import unittest
+from zipfile import ZipFile
 from itertools import product
 from pathlib import Path
 
@@ -12,26 +13,31 @@ BOUNDS = {
     "treehouse": ((3, 17), (-1, 15), (3, 20)),
     "arena": ((3, 21), (-1, 5), (3, 21)),
     "house": ((3, 9), (-1, 3), (3, 9)),
-    "underwater": ((3, 15), (-8, 4), (3, 21)),
+    "underwater": ((3, 15), (-8, 5), (3, 29)),
     "village": ((3, 25), (-2, 5), (3, 26)),
 }
 
 
-def blocks(name, origin=(0, 0, 0)):
+def blocks(name, origin=(0, 0, 0), source=None):
     def point(coords):
         if len(coords) != 3 or not all(v.startswith("~") for v in coords):
             raise ValueError(coords)
         return tuple(base + int(v[1:] or 0) for base, v in zip(origin, coords))
 
     world = {}
-    for line in (FUNCTIONS / f"{name}.mcfunction").read_text().splitlines():
+    if source is None:
+        source = (FUNCTIONS / f"{name}.mcfunction").read_text()
+    for line in source.splitlines():
         if not line or line.startswith(("#", "say ")):
             continue
         parts = line.split()
         if name in {"village", "house"} and parts[:2] == ["execute", "positioned"]:
-            if parts[5:] != ["run", "function", "internal/house"]:
+            if parts[5] != "run":
                 raise ValueError(line)
-            world.update(blocks("internal/house", point(parts[2:5])))
+            command = " ".join(parts[6:])
+            if command == "function internal/house":
+                command = None
+            world.update(blocks("internal/house", point(parts[2:5]), command))
             continue
         if parts[0] not in ("fill", "setblock"):
             raise ValueError(line)
@@ -103,7 +109,7 @@ class StructureTests(unittest.TestCase):
             "dungeon": ((7, -1, 3), [(7, -1, 23), (13, -1, 14)]),
             "treehouse": ((10, 0, 3), [(10, 6, 14), (4, 6, 14)]),
             "arena": ((12, -1, 3), [(12, -1, 11), (12, 2, 19)]),
-            "underwater": ((9, -1, 3), [(9, -8, 16)]),
+            "underwater": ((9, -1, 3), [(9, -8, 24)]),
             "village": ((12, -1, 3), [(7, -1, 8), (21, -1, 8), (7, -1, 23),
                                       (21, -1, 23), (12, -1, 13), (17, -1, 14)]),
         }
@@ -149,9 +155,32 @@ class StructureTests(unittest.TestCase):
         for x in range(8, 11):
             self.assertEqual(world[x, -1, 3], "oak_planks")
             self.assertEqual(world[x, 0, 4], "gold_block")
-            for z in range(4, 13):
-                floor = 4 - z
+            floors = [0, -1, -2, -3, -2, -1, 0, 1, *range(0, -9, -1)]
+            for z, floor in enumerate(floors, start=4):
                 self.assertNotEqual(world[x, floor, z], "air")
                 for h in (1, 2, 3):
                     self.assertEqual(world[x, floor + h, z], "air")
-        self.assertIn((9, -1, 3), reachable(world, (9, -8, 16)))
+        self.assertIn((9, -1, 3), reachable(world, (9, -8, 24)))
+
+    def test_packed_cottages_match_source(self):
+        download = FUNCTIONS.parents[1] / "downloads/InstantBuilds.mcpack"
+        with ZipFile(download) as archive:
+            for name in ("house", "village"):
+                source = archive.read(f"functions/{name}.mcfunction").decode()
+                self.assertEqual(blocks(name, source=source), blocks(name))
+
+    def test_flooded_door_has_no_level_or_downhill_route_to_room(self):
+        # Conservative static check starting with the entire doorway flooded.
+        # Allow unlimited horizontal travel, but no upward flow.
+        world = blocks("underwater")
+        todo = list(product(range(8, 11), range(1, 4), [4]))
+        wet = set()
+        while todo:
+            x, y, z = pos = todo.pop()
+            if pos in wet or world.get(pos) != "air":
+                continue
+            wet.add(pos)
+            for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+                todo.append((x + dx, y + dy, z + dz))
+        self.assertIn((9, -2, 7), wet)
+        self.assertLess(max(z for x, y, z in wet), 11)
