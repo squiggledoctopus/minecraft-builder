@@ -40,14 +40,12 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(items.locator('span[aria-hidden="true"]').count(), len(builds))
         self.assertEqual(link.get_attribute("href"), target)
         instructions = card.get_by_text("/function help", exact=True)
+        compatibility = card.get_by_text("Compatibility", exact=True)
         for width in (320, 520, 1280):
             with self.subTest(width=width):
                 self.page.set_viewport_size({"width": width, "height": 720})
                 self.assertTrue(card.get_by_role("heading", name="Squiggle Builds").is_visible())
                 self.assertTrue(link.is_visible())
-                self.assertTrue(card.get_by_role("heading", name="Compatibility").is_visible())
-                self.assertTrue(card.get_by_text("Download directly on Android", exact=False).is_visible())
-                self.assertTrue(card.get_by_text("Minecraft Realm", exact=False).is_visible())
                 positions = items.evaluate_all(
                     "nodes => nodes.map(node => [node.offsetLeft, node.offsetTop])"
                 )
@@ -57,14 +55,19 @@ class BuilderTests(unittest.TestCase):
                     "nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)"
                 ))
                 self.assertTrue(instructions.is_hidden())
+                self.assertTrue(compatibility.is_hidden())
                 toggle = card.locator("summary")
                 toggle.click()
                 self.assertTrue(instructions.is_visible())
+                self.assertTrue(compatibility.is_visible())
+                self.assertTrue(card.get_by_text("Download directly on Android").is_visible())
+                self.assertTrue(card.get_by_text("Minecraft Realm").is_visible())
                 self.assertTrue(self.page.evaluate(
                     "document.documentElement.scrollWidth <= window.innerWidth"
                 ))
                 toggle.press("Enter")
                 self.assertTrue(instructions.is_hidden())
+                self.assertTrue(compatibility.is_hidden())
 
     def test_default_commands_on_mobile(self):
         examples = {
