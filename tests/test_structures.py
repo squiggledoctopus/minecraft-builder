@@ -1,4 +1,4 @@
-"""Static checks for the small command subset used by the six new builds."""
+"""Static checks for the small command subset used by the newer builds."""
 
 import unittest
 from itertools import product
@@ -11,7 +11,8 @@ BOUNDS = {
     "dungeon": ((3, 23), (-1, 4), (3, 23)),
     "treehouse": ((3, 17), (-1, 15), (3, 20)),
     "arena": ((3, 21), (-1, 5), (3, 21)),
-    "underwater": ((3, 15), (-8, 0), (3, 21)),
+    "house": ((3, 9), (-1, 3), (3, 9)),
+    "underwater": ((3, 15), (-8, 4), (3, 21)),
     "village": ((3, 25), (-2, 5), (3, 26)),
 }
 
@@ -27,7 +28,7 @@ def blocks(name, origin=(0, 0, 0)):
         if not line or line.startswith(("#", "say ")):
             continue
         parts = line.split()
-        if name == "village" and parts[:2] == ["execute", "positioned"]:
+        if name in {"village", "house"} and parts[:2] == ["execute", "positioned"]:
             if parts[5:] != ["run", "function", "internal/house"]:
                 raise ValueError(line)
             world.update(blocks("internal/house", point(parts[2:5])))
@@ -115,9 +116,42 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(blocks("dungeon")[12, 0, 14], "chest")
         self.assertEqual(list(blocks("village").values()).count("crafting_table"), 4)
 
-    def test_no_submerged_openings(self):
+    def test_public_house_uses_offset_cottage(self):
+        house = blocks("house")
+        cottage = blocks("internal/house", (3, 0, 3))
+        self.assertEqual({pos: b for pos, b in house.items() if pos[1] >= 0}, cottage)
+        self.assertIn((6, -1, 6), reachable(house, (6, -1, 3)))
+        self.assertEqual(house[4, 0, 8], "crafting_table")
+        self.assertEqual(house[8, 0, 8], "chest")
+
+    def test_underwater_shell_and_entrance(self):
         world = blocks("underwater")
+        # Every exposed air face must be in the north doorway above the sill.
+        openings = set()
         for (x, y, z), block in world.items():
-            if block == "air" and y < 0:
-                for dx, dy, dz in ((1,0,0), (-1,0,0), (0,1,0), (0,-1,0), (0,0,1), (0,0,-1)):
-                    self.assertIn((x + dx, y + dy, z + dz), world, "Unsealed stair or room")
+            if block != "air":
+                continue
+            for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0),
+                               (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+                neighbor = (x + dx, y + dy, z + dz)
+                if neighbor not in world:
+                    openings.add(neighbor)
+                else:
+                    self.assertIn(world[neighbor], {
+                        "air", "glass", "stone_bricks", "gold_block",
+                        "sea_lantern", "smooth_stone",
+                    })
+        self.assertEqual(openings, set(product(range(8, 11), range(1, 4), [3])))
+        for x in (7, 11):
+            self.assertEqual(world[x, 1, 4], "sea_lantern")
+
+        # Verify the actual stair path so walking over the roof cannot pass.
+        for x in range(8, 11):
+            self.assertEqual(world[x, -1, 3], "oak_planks")
+            self.assertEqual(world[x, 0, 4], "gold_block")
+            for z in range(4, 13):
+                floor = 4 - z
+                self.assertNotEqual(world[x, floor, z], "air")
+                for h in (1, 2, 3):
+                    self.assertEqual(world[x, floor + h, z], "air")
+        self.assertIn((9, -1, 3), reachable(world, (9, -8, 16)))
