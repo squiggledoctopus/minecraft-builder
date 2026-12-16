@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Instant Builds",
+    "description": "Six instant structures for creative worlds",
+    "uuid": "9d767c31-cdf6-4e22-806c-d019850e99b8",
+    "version": [
+      1,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      20,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "a94a0ec7-e473-4cc6-ab32-57d292588157",
+      "version": [
+        1,
+        1,
+        0
+      ]
+    }
+  ]
+}
