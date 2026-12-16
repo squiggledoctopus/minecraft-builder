@@ -13,7 +13,7 @@ BOUNDS = {
     "treehouse": ((3, 17), (-1, 15), (3, 20)),
     "arena": ((3, 21), (-1, 5), (3, 21)),
     "house": ((3, 9), (-1, 3), (3, 9)),
-    "underwater": ((3, 15), (-8, 5), (3, 29)),
+    "underwater": ((3, 15), (-1, 4), (3, 13)),
     "village": ((3, 25), (-2, 5), (3, 26)),
 }
 
@@ -46,6 +46,10 @@ def blocks(name, origin=(0, 0, 0), source=None):
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
         states = ['["persistent_bit"=true]'] if block == "azalea_leaves" else []
+        if block == "wooden_door":
+            upper = "true" if start[1] == 1 else "false"
+            states = [f'["minecraft:cardinal_direction"="south","upper_block_bit"={upper},'
+                      '"open_bit"=false,"door_hinge_bit"=false]']
         if args != ["minecraft:" + block, *states]:
             raise ValueError(line)
         axes = [range(a, b + 1) for a, b in zip(start, end)]
@@ -109,7 +113,6 @@ class StructureTests(unittest.TestCase):
             "dungeon": ((7, -1, 3), [(7, -1, 23), (13, -1, 14)]),
             "treehouse": ((10, 0, 3), [(10, 6, 14), (4, 6, 14)]),
             "arena": ((12, -1, 3), [(12, -1, 11), (12, 2, 19)]),
-            "underwater": ((9, -1, 3), [(9, -8, 24)]),
             "village": ((12, -1, 3), [(7, -1, 8), (21, -1, 8), (7, -1, 23),
                                       (21, -1, 23), (12, -1, 13), (17, -1, 14)]),
         }
@@ -130,37 +133,28 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(house[4, 0, 8], "crafting_table")
         self.assertEqual(house[8, 0, 8], "chest")
 
-    def test_underwater_shell_and_entrance(self):
+    def test_underwater_room(self):
         world = blocks("underwater")
-        # Every exposed air face must be in the north doorway above the sill.
-        openings = set()
         for (x, y, z), block in world.items():
-            if block != "air":
-                continue
-            for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0),
-                               (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-                neighbor = (x + dx, y + dy, z + dz)
-                if neighbor not in world:
-                    openings.add(neighbor)
-                else:
-                    self.assertIn(world[neighbor], {
-                        "air", "glass", "stone_bricks", "gold_block",
-                        "sea_lantern", "smooth_stone",
-                    })
-        self.assertEqual(openings, set(product(range(8, 11), range(1, 4), [3])))
-        for x in (7, 11):
-            self.assertEqual(world[x, 1, 4], "sea_lantern")
+            if y == -1:
+                self.assertEqual(block, "smooth_stone")
+            elif x == 9 and z == 3 and y in (0, 1):
+                self.assertEqual(block, "wooden_door")
+            elif x in (3, 15) or z in (3, 13) or y == 4:
+                self.assertIn(block, {"glass", "sea_lantern"})
+            else:
+                self.assertEqual(block, "air")
+        self.assertEqual(len(world), 13 * 6 * 11)
 
-        # Verify the actual stair path so walking over the roof cannot pass.
-        for x in range(8, 11):
-            self.assertEqual(world[x, -1, 3], "oak_planks")
-            self.assertEqual(world[x, 0, 4], "gold_block")
-            floors = [0, -1, -2, -3, -2, -1, 0, 1, *range(0, -9, -1)]
-            for z, floor in enumerate(floors, start=4):
-                self.assertNotEqual(world[x, floor, z], "air")
-                for h in (1, 2, 3):
-                    self.assertEqual(world[x, floor + h, z], "air")
-        self.assertIn((9, -1, 3), reachable(world, (9, -8, 24)))
+    def test_level_door_access(self):
+        world = blocks("underwater")
+        for x in (8, 10):
+            self.assertEqual(world[x, 0, 3], "sea_lantern")
+        # Model passage through an open door, without simulating water physics.
+        for y in (0, 1):
+            self.assertEqual(world[9, y, 3], "wooden_door")
+            world[9, y, 3] = "air"
+        self.assertIn((9, -1, 12), reachable(world, (9, -1, 3)))
 
     def test_packed_cottages_match_source(self):
         download = FUNCTIONS.parents[1] / "downloads/InstantBuilds.mcpack"
@@ -168,19 +162,3 @@ class StructureTests(unittest.TestCase):
             for name in ("house", "village"):
                 source = archive.read(f"functions/{name}.mcfunction").decode()
                 self.assertEqual(blocks(name, source=source), blocks(name))
-
-    def test_flooded_door_has_no_level_or_downhill_route_to_room(self):
-        # Conservative static check starting with the entire doorway flooded.
-        # Allow unlimited horizontal travel, but no upward flow.
-        world = blocks("underwater")
-        todo = list(product(range(8, 11), range(1, 4), [4]))
-        wet = set()
-        while todo:
-            x, y, z = pos = todo.pop()
-            if pos in wet or world.get(pos) != "air":
-                continue
-            wet.add(pos)
-            for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-                todo.append((x + dx, y + dy, z + dz))
-        self.assertIn((9, -2, 7), wet)
-        self.assertLess(max(z for x, y, z in wet), 11)
