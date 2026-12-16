@@ -1,6 +1,7 @@
 import os
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
@@ -21,19 +22,37 @@ class BuilderTests(unittest.TestCase):
 
     def test_squiggle_builds_card(self):
         card = self.page.get_by_role("region", name="Squiggle Builds")
-        self.assertTrue(card.get_by_text("Instant structures for Minecraft Bedrock.", exact=True).is_visible())
+        for text in ("Big builds. Tiny commands.",
+                     "Make entire structures appear in seconds with a single Minecraft command.",
+                     "Free · Minecraft Bedrock Edition", "/function castle"):
+            self.assertTrue(card.get_by_text(text, exact=True).is_visible())
         link = card.get_by_role("link", name="Download Squiggle Builds")
         target = "downloads/SquiggleBuilds.mcpack"
-        self.assertTrue((Path(__file__).resolve().parents[1] / target).is_file())
+        with ZipFile(Path(__file__).resolve().parents[1] / target) as pack:
+            builds = [path.stem.capitalize() for path in map(Path, pack.namelist())
+                      if path.parent == Path("functions") and path.suffix == ".mcfunction"
+                      and path.stem != "help"]
+        grid = card.get_by_role("list", name="Available structures")
+        items = grid.get_by_role("listitem")
+        self.assertCountEqual(items.evaluate_all(
+            "nodes => nodes.map(node => node.lastChild.textContent.trim())"
+        ), builds)
+        self.assertEqual(items.locator('span[aria-hidden="true"]').count(), len(builds))
         self.assertEqual(link.get_attribute("href"), target)
         instructions = card.get_by_text("/function help", exact=True)
-        for width in (320, 1280):
+        for width in (320, 520, 1280):
             with self.subTest(width=width):
                 self.page.set_viewport_size({"width": width, "height": 720})
                 self.assertTrue(card.get_by_role("heading", name="Squiggle Builds").is_visible())
                 self.assertTrue(link.is_visible())
-                for build in ("castle", "house", "village"):
-                    self.assertTrue(card.get_by_text(f"/function {build}", exact=True).is_visible())
+                positions = items.evaluate_all(
+                    "nodes => nodes.map(node => [node.offsetLeft, node.offsetTop])"
+                )
+                self.assertEqual(len({x for x, y in positions}), 3)
+                self.assertEqual(len({y for x, y in positions}), 4)
+                self.assertTrue(items.evaluate_all(
+                    "nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)"
+                ))
                 self.assertTrue(instructions.is_hidden())
                 toggle = card.locator("summary")
                 toggle.click()
