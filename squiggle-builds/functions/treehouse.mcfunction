@@ -1,4 +1,4 @@
-# Trunk, enclosed cabin and persistent canopy.
+# Trunk, enclosed cabin and moss canopy.
 fill ~3 ~ ~3 ~17 ~15 ~20 minecraft:air
 fill ~3 ~-1 ~3 ~17 ~-1 ~20 minecraft:grass_block
 fill ~9 ~ ~13 ~11 ~5 ~15 minecraft:oak_log
@@ -8,9 +8,9 @@ fill ~10 ~7 ~10 ~10 ~8 ~10 minecraft:air
 fill ~6 ~8 ~13 ~6 ~9 ~15 minecraft:glass
 fill ~14 ~8 ~13 ~14 ~9 ~15 minecraft:glass
 setblock ~10 ~10 ~14 minecraft:sea_lantern
-fill ~4 ~11 ~8 ~16 ~12 ~20 minecraft:azalea_leaves ["persistent_bit"=true]
-fill ~6 ~13 ~10 ~14 ~14 ~18 minecraft:azalea_leaves ["persistent_bit"=true]
-fill ~8 ~15 ~12 ~12 ~15 ~16 minecraft:azalea_leaves ["persistent_bit"=true]
+fill ~4 ~11 ~8 ~16 ~12 ~20 minecraft:moss_block
+fill ~6 ~13 ~10 ~14 ~14 ~18 minecraft:moss_block
+fill ~8 ~15 ~12 ~12 ~15 ~16 minecraft:moss_block
 # Walk south up the steps to the cabin.
 setblock ~10 ~ ~3 minecraft:oak_planks
 setblock ~10 ~1 ~4 minecraft:oak_planks

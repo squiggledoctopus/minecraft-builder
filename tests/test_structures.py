@@ -44,8 +44,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
         end = point(parts[4:7]) if parts[0] == "fill" else start
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
-        states = ['["persistent_bit"=true]'] if block == "azalea_leaves" else []
-        if args != ["minecraft:" + block, *states]:
+        if args != ["minecraft:" + block]:
             raise ValueError(line)
         axes = [range(a, b + 1) for a, b in zip(start, end)]
         volume = len(axes[0]) * len(axes[1]) * len(axes[2])
@@ -102,6 +101,11 @@ class StructureTests(unittest.TestCase):
         for x, z in product(range(3, 25), range(3, 14)):
             self.assertEqual(world[x, -1, z], "grass_block")
             self.assertTrue(all(world[x, y, z] == "air" for y in range(1, 6)))
+
+    def test_treehouse_canopy(self):
+        world = blocks("treehouse")
+        for y in range(11, 16):
+            self.assertEqual(world[10, y, 14], "moss_block")
 
     def test_access_routes(self):
         routes = {

@@ -9,7 +9,6 @@ from build_pack import build_pack
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY = ROOT / "PaulCraft.mcpack"
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 ORIGINAL = {"castle", "maze", "pyramid", "bunker", "bridge", "skyscraper"}
@@ -18,38 +17,28 @@ BUILDS = ORIGINAL | {"parkour", "dungeon", "treehouse", "arena", "village", "hou
 
 class PackTests(unittest.TestCase):
     def test_release_identity(self):
-        with ZipFile(LEGACY) as original:
-            expected = json.loads(original.read("manifest.json"))
         manifest = json.loads((SOURCE / "manifest.json").read_bytes())
         header = manifest["header"]
         module, = manifest["modules"]
         self.assertEqual(manifest["format_version"], 2)
         self.assertEqual(module["type"], "data")
-        legacy_ids = {expected["header"]["uuid"], expected["modules"][0]["uuid"]}
+        self.assertEqual(header["uuid"], "4908f0b3-a83b-4525-bf85-9d944ea3fcbf")
+        self.assertEqual(module["uuid"], "98f35608-cf99-4460-a8e8-199387747f27")
         for part in (header, module):
             self.assertEqual(UUID(part["uuid"]).version, 4)
-            self.assertNotIn(part["uuid"], legacy_ids)
             self.assertEqual(part["version"], [1, 0, 0])
         self.assertNotEqual(header["uuid"], module["uuid"])
         self.assertEqual(header["name"], "Squiggle Builds")
         self.assertEqual(header["description"], "Instant structures for Minecraft Bedrock.")
-        self.assertEqual(header["min_engine_version"], expected["header"]["min_engine_version"])
+        self.assertEqual(header["min_engine_version"], [1, 20, 0])
         self.assertEqual(manifest["metadata"]["authors"], ["SquiggleDoctopus"])
 
     def test_original_build_commands(self):
-        self.assertEqual(
-            hashlib.sha256(LEGACY.read_bytes()).hexdigest(),
-            "a1efa20cb804bf5359db4b03f76be32897624c9e4a4215f3d80142034eb839ea",
-        )
-        with ZipFile(LEGACY) as original:
-            for name in ORIGINAL:
-                with self.subTest(build=name):
-                    path = f"functions/{name}.mcfunction"
-                    expected = original.read(path).replace(
-                        f"say PaulCraft: {name} complete!".encode(),
-                        f"say Squiggle Builds: {name} complete!".encode(),
-                    )
-                    self.assertEqual((SOURCE / path).read_bytes(), expected)
+        # Preserve the six original functions without shipping the development pack.
+        commands = b"".join((SOURCE / "functions" / f"{name}.mcfunction").read_bytes()
+                            for name in sorted(ORIGINAL))
+        self.assertEqual(hashlib.sha256(commands).hexdigest(),
+                         "1f4d9653e95acb7a23f763447f550f7e54f48a69ffe740ebc96e54421497a5f7")
 
     def test_help(self):
         lines = (SOURCE / "functions/help.mcfunction").read_text().splitlines()
