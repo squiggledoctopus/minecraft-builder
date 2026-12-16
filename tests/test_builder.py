@@ -31,6 +31,8 @@ class BuilderTests(unittest.TestCase):
                 self.page.set_viewport_size({"width": width, "height": 720})
                 self.assertTrue(card.get_by_role("heading", name="Instant Builds").is_visible())
                 self.assertTrue(link.is_visible())
+                for build in ("castle", "house", "village"):
+                    self.assertTrue(card.get_by_text(f"/function {build}", exact=True).is_visible())
                 self.assertTrue(instructions.is_hidden())
                 toggle = card.locator("summary")
                 toggle.click()

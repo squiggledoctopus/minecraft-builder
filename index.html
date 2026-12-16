@@ -34,6 +34,8 @@ input,select{display:block;width:100%;margin-top:5px;font-size:16px;font-weight:
 #generate{background:#ffca51;border-color:var(--ink);box-shadow:0 3px var(--ink);width:100%;font-size:18px}
 #generate:hover{background:#ffda78}
 .pack{background:#f7fffa;color:var(--ink);border-color:var(--line);font-size:15px;padding:16px}
+.examples{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.examples code{background:#edf5fa;padding:4px 8px;border-radius:6px;font-size:14px}
 .pack h2{margin-bottom:4px}
 .pack a,.pack summary{color:var(--green);font-weight:750;cursor:pointer}
 .pack a{display:inline-block;padding:9px 14px;border:2px solid;border-radius:9px;margin-top:8px;background:#dcf7e8}
@@ -58,7 +60,7 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 <h1>Minecraft Builder</h1>
 <p>Make a Bedrock Edition command in a few taps.</p>
 </header>
-<aside><strong>⚠ Build safely.</strong> Commands need cheats and permission to use them. They can overwrite builds. Cheats may disable achievements. Try a separate Creative world or a backup. Don’t turn on cheats in a survival world you care about just to test this.</aside>
+<aside><strong>⚠ Build safely.</strong> Use a new Creative world. Commands can overwrite builds. You’ll need permission to use cheats, which may disable achievements.</aside>
 <form id="builder" novalidate>
 <h2>What do you want to build?</h2>
 <div id="choices" role="group" aria-label="Structure"></div>
@@ -81,17 +83,17 @@ Width goes east (+X), length goes south (+Z), and up is +Y. Facing a different w
 </section>
 <section class="pack" aria-labelledby="pack-title">
 <h2 id="pack-title">Instant Builds</h2>
-<p>Build castles, villages, mazes and more with a single Minecraft command. Free Minecraft Bedrock add-on.</p>
+<p>One command builds a whole village. Free Bedrock add-on.</p>
+<div class="examples"><code>/function castle</code><code>/function house</code><code>/function village</code></div>
 <a href="downloads/InstantBuilds.mcpack" download>Download Instant Builds</a>
 <details>
-<summary>Installation and compatibility</summary>
+<summary>How to install</summary>
 <ol>
-<li>Download the pack and open it with Minecraft. On Android or Fire, you may need a compatible file manager.</li>
-<li>Create a disposable Creative world. Activate Instant Builds in the world’s <strong>Behaviour Packs</strong>.</li>
-<li>Enable cheats and run <code>/function help</code> in chat. <strong>Builds overwrite blocks. Enabling cheats may disable achievements.</strong></li>
+<li>Open the download with Minecraft. Android and Fire may need a file manager.</li>
+<li>In a new Creative world, activate Instant Builds under <strong>Behaviour Packs</strong>.</li>
+<li>Enable cheats. Type <code>/function help</code> in chat for all builds.</li>
 </ol>
-<p>See duplicate packs? Remove old versions in Settings → Storage → Behaviour Packs.</p>
-<p>Tested on Android and Fire tablets. Bedrock on iOS and Windows supports imports but we haven’t tested those platforms. Direct console installation is unsupported. Importing via a Realm is unverified.</p>
+<p>Duplicates? Remove older packs in Settings → Storage → Behaviour Packs.</p>
 </details>
 </section>
 <footer>
