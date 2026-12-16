@@ -19,6 +19,28 @@ class BuilderTests(unittest.TestCase):
         self.generate = self.page.get_by_role("button", name="Generate commands")
         self.commands = self.page.get_by_role("textbox")
 
+    def test_instant_builds_card(self):
+        card = self.page.get_by_role("region", name="Instant Builds")
+        link = card.get_by_role("link", name="Download Instant Builds")
+        target = "downloads/InstantBuilds.mcpack"
+        self.assertTrue((Path(__file__).resolve().parents[1] / target).is_file())
+        self.assertEqual(link.get_attribute("href"), target)
+        instructions = card.get_by_text("/function help", exact=True)
+        for width in (320, 1280):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 720})
+                self.assertTrue(card.get_by_role("heading", name="Instant Builds").is_visible())
+                self.assertTrue(link.is_visible())
+                self.assertTrue(instructions.is_hidden())
+                toggle = card.locator("summary")
+                toggle.click()
+                self.assertTrue(instructions.is_visible())
+                self.assertTrue(self.page.evaluate(
+                    "document.documentElement.scrollWidth <= window.innerWidth"
+                ))
+                toggle.press("Enter")
+                self.assertTrue(instructions.is_hidden())
+
     def test_default_commands_on_mobile(self):
         examples = {
             "Platform": ["/fill ~ ~-1 ~ ~19 ~-1 ~9 stone"],

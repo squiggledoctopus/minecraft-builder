@@ -33,7 +33,15 @@ input,select{display:block;width:100%;margin-top:5px;font-size:16px;font-weight:
 #summary.error{color:#a12716}
 #generate{background:#ffca51;border-color:var(--ink);box-shadow:0 3px var(--ink);width:100%;font-size:18px}
 #generate:hover{background:#ffda78}
-section{background:var(--ink);color:white;box-shadow:none}
+.pack{background:#f7fffa;color:var(--ink);border-color:var(--line);font-size:15px;padding:16px}
+.pack h2{margin-bottom:4px}
+.pack a,.pack summary{color:var(--green);font-weight:750;cursor:pointer}
+.pack a{display:inline-block;padding:9px 14px;border:2px solid;border-radius:9px;margin-top:8px;background:#dcf7e8}
+.pack a:hover{background:#bff3d8}
+.pack summary{padding:10px 0}
+.pack ol{margin:0 0 12px}
+.pack li{margin-top:5px}
+#results{background:var(--ink);color:white;box-shadow:none}
 ol{padding-left:24px;margin-bottom:0}
 li{margin-top:14px}
 textarea{display:block;width:100%;resize:vertical;font:16px/1.5 monospace;padding:10px;border:0;border-radius:6px;overflow-wrap:anywhere}
@@ -70,6 +78,21 @@ Width goes east (+X), length goes south (+Z), and up is +Y. Facing a different w
 <h2 tabindex="-1" id="heading">Your commands</h2>
 <p>Paste one command at a time into Minecraft chat, in order. Stay still between commands. This tool never runs them for you.</p>
 <ol id="commands"></ol>
+</section>
+<section class="pack" aria-labelledby="pack-title">
+<h2 id="pack-title">Instant Builds</h2>
+<p>Build castles, villages, mazes and more with a single Minecraft command. Free Minecraft Bedrock add-on.</p>
+<a href="downloads/InstantBuilds.mcpack" download>Download Instant Builds</a>
+<details>
+<summary>Installation and compatibility</summary>
+<ol>
+<li>Download the pack and open it with Minecraft. On Android or Fire, you may need a compatible file manager.</li>
+<li>Create a disposable Creative world. Activate Instant Builds in the world’s <strong>Behaviour Packs</strong>.</li>
+<li>Enable cheats and run <code>/function help</code> in chat. <strong>Builds overwrite blocks. Enabling cheats may disable achievements.</strong></li>
+</ol>
+<p>See duplicate packs? Remove old versions in Settings → Storage → Behaviour Packs.</p>
+<p>Tested on Android and Fire tablets. Bedrock on iOS and Windows supports imports but we haven’t tested those platforms. Direct console installation is unsupported. Importing via a Realm is unverified.</p>
+</details>
 </section>
 <footer>
 <p>Limit of 32,768 blocks per fill, including empty space inside a house. World height, loaded chunks and game settings can limit builds too.</p>
