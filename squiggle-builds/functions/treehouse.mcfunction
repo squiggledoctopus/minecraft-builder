@@ -25,4 +25,4 @@ fill ~3 ~7 ~11 ~3 ~7 ~17 minecraft:oak_fence
 fill ~4 ~7 ~11 ~5 ~7 ~11 minecraft:oak_fence
 fill ~4 ~7 ~17 ~5 ~7 ~17 minecraft:oak_fence
 fill ~6 ~7 ~12 ~6 ~8 ~12 minecraft:air
-say Instant Builds: treehouse complete! Climb the wooden steps.
+say Squiggle Builds: treehouse complete! Climb the wooden steps.

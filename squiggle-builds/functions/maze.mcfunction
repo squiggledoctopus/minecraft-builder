@@ -163,4 +163,4 @@ fill ~5 ~ ~12 ~5 ~2 ~12 minecraft:air
 fill ~18 ~ ~6 ~18 ~2 ~6 minecraft:air
 fill ~16 ~ ~18 ~16 ~2 ~18 minecraft:air
 fill ~9 ~ ~12 ~9 ~2 ~12 minecraft:air
-say Instant Builds: maze complete!
+say Squiggle Builds: maze complete!

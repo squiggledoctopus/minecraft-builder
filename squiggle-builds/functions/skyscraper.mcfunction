@@ -21,4 +21,4 @@ setblock ~9 ~12 ~9 minecraft:sea_lantern
 setblock ~9 ~17 ~9 minecraft:sea_lantern
 setblock ~9 ~22 ~9 minecraft:sea_lantern
 setblock ~9 ~27 ~9 minecraft:sea_lantern
-say Instant Builds: skyscraper complete!
+say Squiggle Builds: skyscraper complete!

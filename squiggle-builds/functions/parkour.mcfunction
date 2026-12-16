@@ -19,4 +19,4 @@ setblock ~13 ~ ~11 minecraft:diamond_block
 setblock ~10 ~ ~11 minecraft:diamond_block
 setblock ~7 ~ ~11 minecraft:diamond_block
 fill ~3 ~ ~10 ~4 ~ ~12 minecraft:gold_block
-say Instant Builds: parkour complete! Start on emerald, turn at the lights and finish on gold.
+say Squiggle Builds: parkour complete! Start on emerald, turn at the lights and finish on gold.

@@ -23,4 +23,4 @@ setblock ~7 ~4 ~19 minecraft:sea_lantern
 setblock ~13 ~3 ~7 minecraft:sea_lantern
 setblock ~19 ~3 ~13 minecraft:sea_lantern
 setblock ~13 ~3 ~19 minecraft:sea_lantern
-say Instant Builds: dungeon complete! Look for a secret passage.
+say Squiggle Builds: dungeon complete! Look for a secret passage.

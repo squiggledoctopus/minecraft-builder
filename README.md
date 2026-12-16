@@ -1,6 +1,6 @@
 # Minecraft Builder
 
-[Open Minecraft Builder](https://squiggledoctopus.github.io/minecraft-builder/) or open `index.html` locally. The entire unofficial Squiggledoctopus tool runs in the browser without dependencies or a Minecraft connection. It is not affiliated with Mojang or Microsoft.
+[Open Minecraft Builder](https://squiggledoctopus.github.io/minecraft-builder/) or open `index.html` locally. The entire unofficial SquiggleDoctopus tool runs in the browser without dependencies or a Minecraft connection. It is not affiliated with Mojang or Microsoft.
 
 
 ## Using the commands
@@ -36,46 +36,30 @@ python -m unittest discover -s tests -v
 
 The tests open the local HTML file directly. To use an existing Chromium installation, skip the browser installation and set `CHROMIUM_PATH` to its executable path.
 
-## Instant Builds for Bedrock
+## Squiggle Builds 1.0.0
 
-[Download Instant Builds 1.3.3](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
-after this version is published to GitHub Pages. For review, use
-`downloads/InstantBuilds.mcpack` from this branch. The [original test download](PaulCraft.mcpack)
-remains unchanged. The pack works separately from the browser command generator.
+Instant structures for Minecraft Bedrock.
 
-### Install and update
+[Download Squiggle Builds](https://squiggledoctopus.github.io/minecraft-builder/downloads/SquiggleBuilds.mcpack)
+by SquiggleDoctopus. For review before deployment, use
+[the pack in this branch](downloads/SquiggleBuilds.mcpack).
 
-1. Back up your worlds. Open the downloaded `.mcpack` with Minecraft Bedrock and wait for the import result.
-2. Create a disposable Creative world. In its settings, open **Behaviour Packs → My Packs**, select **Instant Builds** and activate it. Check the active packs before entering the world.
+### Before installing
+
+Squiggle Builds has new pack and module UUIDs. Minecraft treats it as a
+separate pack, so **uninstall development packs first** to avoid duplicate commands.
+Back up your worlds, deactivate Instant Builds or PaulCraft in each world’s
+**Behaviour Packs**, then remove those packs under **Settings → Storage → Behaviour Packs**.
+Removing a pack leaves existing structures in place.
+
+### Install
+
+1. Open the downloaded `.mcpack` with Minecraft Bedrock and wait for the import result.
+2. Create a disposable Creative world. In its settings, open **Behaviour Packs → My Packs**, select **Squiggle Builds** and activate it. Check the active packs before entering the world.
 3. Enable cheats in the test world and make sure you have command permissions. Cheats may disable achievements.
 4. Type `/function help` in chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
 
-### Updating or removing a pack
-
-The header and module UUIDs have stayed the same since PaulCraft 1.0.0,
-including the latest patch, 1.3.3. Bedrock has shown multiple versions
-on a device even with matching UUIDs. Before removing anything, check where
-duplicates appear and which version is active. The new help message starts
-with **Instant Builds 1.3.3**.
-
-1. Back up affected worlds and exit them. Download the new file once. Copies
-   in **Downloads** are installers. Deleting a file there leaves the installed
-   pack and world settings alone.
-2. Open the new file with Minecraft. Check the import result and look under
-   **Settings → Storage → Behaviour Packs** for installed copies. Menu labels
-   vary by device. If only the new version is installed, skip to step 4.
-   On one device, removing the old installed pack in Storage caused the world
-   to switch to the new version automatically. After backing up, if you can
-   clearly identify the old version and no other world needs it, remove only
-   that version and check the active pack again. This may save reactivation.
-3. If the import fails as a duplicate or multiple versions remain, edit each
-   affected world and deactivate the old entry under **Behaviour Packs → Active**.
-   In Minecraft's Storage screen remove only the old Instant Builds or PaulCraft
-   pack. If the versions are indistinguishable, deactivate the affected entries, remove the old
-   pack copies and reimport the new file once. Keep your worlds and backups.
-4. In each world's settings activate just the new pack. Reopen a test world
-   and check that `/function help` lists 12 builds including `/function house`
-   and the water instructions. Removing a pack does not undo previous builds.
+Check that help shows **Squiggle Builds 1.0.0** and all 12 builds.
 
 ### Placement
 
@@ -112,8 +96,8 @@ does not confirm that every command succeeded.
 
 ### Build and test
 
-Edit `instant-builds/manifest.json` and the plain function files in
-`instant-builds/functions/`. Keep both UUIDs stable and bump both version
+Edit `squiggle-builds/manifest.json` and the plain function files in
+`squiggle-builds/functions/`. Keep both UUIDs stable and bump both version
 arrays together for releases. From the repository root with Python 3.12, run
 
 ```sh
@@ -150,5 +134,5 @@ Check these routes on both devices before accepting the new builds.
 
 Static tests model commanded blocks and basic walking clearance. They cannot
 verify Bedrock parsing, jump timing, fluid updates or device performance.
-Android and Fire acceptance for 1.3.3 is pending. Realm and PS5 compatibility
+Android and Fire acceptance for 1.0.0 is pending. Realm and PS5 compatibility
 remain unverified.

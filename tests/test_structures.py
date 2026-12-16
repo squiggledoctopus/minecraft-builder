@@ -5,7 +5,7 @@ from zipfile import ZipFile
 from itertools import product
 from pathlib import Path
 
-FUNCTIONS = Path(__file__).resolve().parents[1] / "instant-builds/functions"
+FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
 # Inclusive X, Y, Z bounds relative to the player.
 BOUNDS = {
     "parkour": ((3, 24), (-1, 5), (3, 13)),
@@ -129,7 +129,7 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(house[8, 0, 8], "chest")
 
     def test_packed_cottages_match_source(self):
-        download = FUNCTIONS.parents[1] / "downloads/InstantBuilds.mcpack"
+        download = FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack"
         with ZipFile(download) as archive:
             for name in ("house", "village"):
                 source = archive.read(f"functions/{name}.mcfunction").decode()

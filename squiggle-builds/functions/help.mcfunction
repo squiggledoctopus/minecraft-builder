@@ -1,4 +1,4 @@
-say Instant Builds 1.3.3: Use a clear area in a test world. Builds can overwrite blocks!
+say Squiggle Builds 1.0.0: Use a clear area in a test world. Builds can overwrite blocks!
 say /function castle
 say /function maze
 say /function pyramid

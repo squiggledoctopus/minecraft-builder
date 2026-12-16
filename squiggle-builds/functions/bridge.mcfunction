@@ -17,4 +17,4 @@ fill ~27 ~-5 ~3 ~27 ~-2 ~3 minecraft:stone_bricks
 setblock ~27 ~1 ~3 minecraft:sea_lantern
 fill ~27 ~-5 ~7 ~27 ~-2 ~7 minecraft:stone_bricks
 setblock ~27 ~1 ~7 minecraft:sea_lantern
-say Instant Builds: bridge complete!
+say Squiggle Builds: bridge complete!
