@@ -5,3 +5,9 @@ say /function pyramid
 say /function bunker
 say /function bridge
 say /function skyscraper
+say /function parkour
+say /function dungeon
+say /function treehouse
+say /function arena
+say /function underwater
+say /function village

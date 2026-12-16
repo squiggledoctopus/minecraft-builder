@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LEGACY = ROOT / "PaulCraft.mcpack"
 SOURCE = ROOT / "instant-builds"
 DOWNLOAD = ROOT / "downloads" / "InstantBuilds.mcpack"
-BUILDS = {"castle", "maze", "pyramid", "bunker", "bridge", "skyscraper"}
+ORIGINAL = {"castle", "maze", "pyramid", "bunker", "bridge", "skyscraper"}
+BUILDS = ORIGINAL | {"parkour", "dungeon", "treehouse", "arena", "underwater", "village"}
 
 
 class PackTests(unittest.TestCase):
@@ -27,7 +28,8 @@ class PackTests(unittest.TestCase):
         self.assertNotEqual(UUID(header["uuid"]), UUID(module["uuid"]))
         self.assertGreater(header["version"], expected["header"]["version"])
         expected["header"]["name"] = "Instant Builds"
-        expected["header"]["version"] = expected["modules"][0]["version"] = [1, 1, 0]
+        expected["header"]["version"] = expected["modules"][0]["version"] = [1, 2, 0]
+        expected["header"]["description"] = "Twelve instant structures for creative worlds"
         self.assertEqual(manifest, expected)
 
     def test_original_build_commands(self):
@@ -36,7 +38,7 @@ class PackTests(unittest.TestCase):
             "a1efa20cb804bf5359db4b03f76be32897624c9e4a4215f3d80142034eb839ea",
         )
         with ZipFile(LEGACY) as original:
-            for name in BUILDS:
+            for name in ORIGINAL:
                 with self.subTest(build=name):
                     path = f"functions/{name}.mcfunction"
                     expected = original.read(path).replace(
@@ -55,6 +57,7 @@ class PackTests(unittest.TestCase):
     def test_download_matches_source(self):
         self.assertEqual(DOWNLOAD.read_bytes(), build_pack(), "Run python build_pack.py")
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
+        files.append("functions/internal/house.mcfunction")
         with ZipFile(DOWNLOAD) as archive:
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for path in archive.namelist():
