@@ -38,7 +38,7 @@ The tests open the local HTML file directly. To use an existing Chromium install
 
 ## Instant Builds for Bedrock
 
-[Download Instant Builds 1.3.2](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
+[Download Instant Builds 1.3.3](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
 after this version is published to GitHub Pages. For review, use
 `downloads/InstantBuilds.mcpack` from this branch. The [original test download](PaulCraft.mcpack)
 remains unchanged. The pack works separately from the browser command generator.
@@ -53,10 +53,10 @@ remains unchanged. The pack works separately from the browser command generator.
 ### Updating or removing a pack
 
 The header and module UUIDs have stayed the same since PaulCraft 1.0.0,
-including the latest patch, 1.3.2. Bedrock has shown multiple versions
+including the latest patch, 1.3.3. Bedrock has shown multiple versions
 on a device even with matching UUIDs. Before removing anything, check where
 duplicates appear and which version is active. The new help message starts
-with **Instant Builds 1.3.2**.
+with **Instant Builds 1.3.3**.
 
 1. Back up affected worlds and exit them. Download the new file once. Copies
    in **Downloads** are installers. Deleting a file there leaves the installed
@@ -74,17 +74,17 @@ with **Instant Builds 1.3.2**.
    pack. If the versions are indistinguishable, deactivate the affected entries, remove the old
    pack copies and reimport the new file once. Keep your worlds and backups.
 4. In each world's settings activate just the new pack. Reopen a test world
-   and check that `/function help` lists 13 builds including `/function house`
+   and check that `/function help` lists 12 builds including `/function house`
    and the water instructions. Removing a pack does not undo previous builds.
 
 ### Placement
 
-Run from player chat. All thirteen builds extend east (+X) and south (+Z),
+Run from player chat. All twelve builds extend east (+X) and south (+Z),
 starting at least three blocks along each axis, independent of facing. The
 offsets below are relative to the block at your feet. Use flat, clear land
 with a walkable approach at foot level for land builds. Keep
 the whole area loaded, within world height limits and clear of other players,
-fluids and falling blocks. For the underwater base see the depth rules below.
+fluids and falling blocks.
 
 Y 0 is foot level. These are inclusive bounds
 of the commands, including air, foundations, roofs and supports. They describe
@@ -102,7 +102,6 @@ the area to check, not a guarantee of clearance or a count of solid blocks.
 | `/function dungeon` | 21 × 6 × 21 | +3…+23 | −1…+4 | +3…+23 |
 | `/function treehouse` | 15 × 17 × 18 | +3…+17 | −1…+15 | +3…+20 |
 | `/function arena` | 19 × 7 × 19 | +3…+21 | −1…+5 | +3…+21 |
-| `/function underwater` | 13 × 6 × 11 | +3…+15 | −1…+4 | +3…+13 |
 | `/function house` | 7 × 5 × 7 | +3…+9 | −1…+3 | +3…+9 |
 | `/function village` | 23 × 8 × 24 | +3…+25 | −2…+5 | +3…+26 |
 
@@ -110,19 +109,6 @@ The bridge runs east with its deck at Y −1. The bunker's scaffolding reaches
 foot level at X +5, Z +5. Check underground and overhead before building.
 World height and loaded chunks can limit placement. A completion message alone
 does not confirm that every command succeeded.
-
-### Underwater placement
-
-1. In a Creative test world, find a flat seabed with at least six blocks
-   of water above it so the roof stays submerged. Keep the approach clear.
-2. Stand on the bottom and run `/function underwater`. The floor replaces
-   one layer of seabed. The room extends upwards from your feet.
-3. Go nine blocks east and three south from your starting point. Open the
-   wooden door between the lights on the north wall and go straight in.
-
-The door is two blocks high and the interior is four blocks high. The pack
-fills the shell solid before clearing the room. Door placement and water
-flow still need verification on Bedrock.
 
 ### Build and test
 
@@ -149,7 +135,7 @@ and compares a fresh in-memory build with the committed archive.
 
 Repeat the fresh install and update steps on both an Android phone and an
 Amazon Fire tablet. Record the device, Minecraft version and any import errors.
-Confirm the help warning and all thirteen public names. Run each build in a separate clear
+Confirm the help warning and all twelve public names. Run each build in a separate clear
 area, check its position against the table, inspect the structure and messages,
 then reopen the world and check activation again.
 
@@ -159,12 +145,10 @@ Check these routes on both devices before accepting the new builds.
 - **Dungeon** — Enter at X +7 on the north wall. Follow the lit halls to the south exit. Look behind the northeast room’s pillar for a turning passage and open the empty treasure chest.
 - **Treehouse** — Climb the wooden steps south from X +10, Z +3. Enter the cabin, walk out to the fenced west lookout and return. Check the canopy remains after reloading.
 - **Arena** — Enter through the north opening, try the floor with a friend and climb both sets of spectator steps in the south corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
-- **Underwater** — Check that both halves of the door appear and move together. Watch for water inside the room with the door closed, then open. Enter and leave, close it again and repeat after saving and reloading.
 - **House** — Check that only `house` appears for the cottage in autocomplete. Stand on flat ground and run `/function house`. Check the starting column is untouched, enter from the north at X +6 and try the chest and crafting table.
 - **Village** — Follow both streets to all four houses, open each chest and use each crafting table. Walk around the well and check the wheat beds and irrigation.
 
 Static tests model commanded blocks and basic walking clearance. They cannot
 verify Bedrock parsing, jump timing, fluid updates or device performance.
-The owner reported water ingress and multiple installed versions on 1.3.0.
-Android and Fire acceptance for 1.3.2 is pending. Realm and PS5 compatibility
+Android and Fire acceptance for 1.3.3 is pending. Realm and PS5 compatibility
 remain unverified.

@@ -13,7 +13,6 @@ BOUNDS = {
     "treehouse": ((3, 17), (-1, 15), (3, 20)),
     "arena": ((3, 21), (-1, 5), (3, 21)),
     "house": ((3, 9), (-1, 3), (3, 9)),
-    "underwater": ((3, 15), (-1, 4), (3, 13)),
     "village": ((3, 25), (-2, 5), (3, 26)),
 }
 
@@ -46,10 +45,6 @@ def blocks(name, origin=(0, 0, 0), source=None):
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
         states = ['["persistent_bit"=true]'] if block == "azalea_leaves" else []
-        if block == "wooden_door":
-            upper = "true" if start[1] == 1 else "false"
-            states = [f'["minecraft:cardinal_direction"="south","upper_block_bit"={upper},'
-                      '"open_bit"=false,"door_hinge_bit"=false]']
         if args != ["minecraft:" + block, *states]:
             raise ValueError(line)
         axes = [range(a, b + 1) for a, b in zip(start, end)]
@@ -132,29 +127,6 @@ class StructureTests(unittest.TestCase):
         self.assertIn((6, -1, 6), reachable(house, (6, -1, 3)))
         self.assertEqual(house[4, 0, 8], "crafting_table")
         self.assertEqual(house[8, 0, 8], "chest")
-
-    def test_underwater_room(self):
-        world = blocks("underwater")
-        for (x, y, z), block in world.items():
-            if y == -1:
-                self.assertEqual(block, "smooth_stone")
-            elif x == 9 and z == 3 and y in (0, 1):
-                self.assertEqual(block, "wooden_door")
-            elif x in (3, 15) or z in (3, 13) or y == 4:
-                self.assertIn(block, {"glass", "sea_lantern"})
-            else:
-                self.assertEqual(block, "air")
-        self.assertEqual(len(world), 13 * 6 * 11)
-
-    def test_level_door_access(self):
-        world = blocks("underwater")
-        for x in (8, 10):
-            self.assertEqual(world[x, 0, 3], "sea_lantern")
-        # Model passage through an open door, without simulating water physics.
-        for y in (0, 1):
-            self.assertEqual(world[9, y, 3], "wooden_door")
-            world[9, y, 3] = "air"
-        self.assertIn((9, -1, 12), reachable(world, (9, -1, 3)))
 
     def test_packed_cottages_match_source(self):
         download = FUNCTIONS.parents[1] / "downloads/InstantBuilds.mcpack"
