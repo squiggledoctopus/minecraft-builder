@@ -28,7 +28,7 @@ class PackTests(unittest.TestCase):
         self.assertNotEqual(UUID(header["uuid"]), UUID(module["uuid"]))
         self.assertGreater(header["version"], expected["header"]["version"])
         expected["header"]["name"] = "Instant Builds"
-        expected["header"]["version"] = expected["modules"][0]["version"] = [1, 3, 0]
+        expected["header"]["version"] = expected["modules"][0]["version"] = [1, 3, 1]
         expected["header"]["description"] = "13 instant builds including a standalone house"
         self.assertEqual(manifest, expected)
 
@@ -59,8 +59,10 @@ class PackTests(unittest.TestCase):
     def test_download_matches_source(self):
         self.assertEqual(DOWNLOAD.read_bytes(), build_pack(), "Run python build_pack.py")
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
-        files.append("functions/internal/house.mcfunction")
         with ZipFile(DOWNLOAD) as archive:
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for path in archive.namelist():
-                self.assertEqual(archive.read(path), (SOURCE / path).read_bytes())
+                content = archive.read(path)
+                self.assertNotIn(b"internal/house", content)
+                if path not in {"functions/house.mcfunction", "functions/village.mcfunction"}:
+                    self.assertEqual(content, (SOURCE / path).read_bytes())

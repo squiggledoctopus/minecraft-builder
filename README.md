@@ -38,7 +38,7 @@ The tests open the local HTML file directly. To use an existing Chromium install
 
 ## Instant Builds for Bedrock
 
-[Download Instant Builds 1.3.0](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
+[Download Instant Builds 1.3.1](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
 after this version is published to GitHub Pages. For review, use
 `downloads/InstantBuilds.mcpack` from this branch. The [original test download](PaulCraft.mcpack)
 remains unchanged. The pack works separately from the browser command generator.
@@ -53,9 +53,10 @@ remains unchanged. The pack works separately from the browser command generator.
 ### Updating or removing a pack
 
 The header and module UUIDs have stayed the same since PaulCraft 1.0.0,
-including Instant Builds 1.1.0 and 1.2.0. Both versions advance to 1.3.0
-because this release adds a public house command. Bedrock may still show
-two entries, as observed on a device with 1.2.0. The cause is unconfirmed.
+including the latest patch, 1.3.1. Bedrock has shown multiple versions
+on a device even with matching UUIDs. Before removing anything, check where
+duplicates appear and which version is active. The new help message starts
+with **Instant Builds 1.3.1**.
 
 1. Back up affected worlds and exit them. Download the new file once. Copies
    in **Downloads** are installers. Deleting a file there leaves the installed
@@ -63,10 +64,10 @@ two entries, as observed on a device with 1.2.0. The cause is unconfirmed.
 2. Open the new file with Minecraft. Check the import result and look under
    **Settings → Storage → Behaviour Packs** for installed copies. Menu labels
    vary by device. If only the new version is installed, skip to step 4.
-3. If the import fails as a duplicate or both versions remain, edit each
+3. If the import fails as a duplicate or multiple versions remain, edit each
    affected world and deactivate the old entry under **Behaviour Packs → Active**.
    In Minecraft's Storage screen remove only the old Instant Builds or PaulCraft
-   pack. If the versions are indistinguishable, deactivate both, remove both
+   pack. If the versions are indistinguishable, deactivate the affected entries, remove the old
    pack copies and reimport the new file once. Keep your worlds and backups.
 4. In each world's settings activate just the new pack. Reopen a test world
    and check that `/function help` lists 13 builds including `/function house`
@@ -97,7 +98,7 @@ the area to check, not a guarantee of clearance or a count of solid blocks.
 | `/function dungeon` | 21 × 6 × 21 | +3…+23 | −1…+4 | +3…+23 |
 | `/function treehouse` | 15 × 17 × 18 | +3…+17 | −1…+15 | +3…+20 |
 | `/function arena` | 19 × 7 × 19 | +3…+21 | −1…+5 | +3…+21 |
-| `/function underwater` | 13 × 13 × 19 | +3…+15 | −8…+4 | +3…+21 |
+| `/function underwater` | 13 × 14 × 27 | +3…+15 | −8…+5 | +3…+29 |
 | `/function house` | 7 × 5 × 7 | +3…+9 | −1…+3 | +3…+9 |
 | `/function village` | 23 × 8 × 24 | +3…+25 | −2…+5 | +3…+26 |
 
@@ -109,7 +110,7 @@ does not confirm that every command succeeded.
 ### Underwater placement
 
 1. Find still, open water at least eight blocks deep across the footprint.
-   Leave five blocks of clear air above the surface. Avoid plants, currents
+   Leave six blocks of clear air above the surface. Avoid plants, currents
    and nearby water sources higher than the surface.
 2. Place a full solid block in the top layer of water. Its top should line
    up with the water surface. Stand on it with dry feet before running
@@ -117,13 +118,23 @@ does not confirm that every command succeeded.
    your feet (Y −1). Swimming or diving changes the build height.
 3. From that spot go nine blocks east and three south to the wooden dock.
    Approach from the north, step up onto gold between the two light columns
-   and walk south down the steps. Reverse the route to leave.
+   and go south through the dip. Climb to the glowing ridge and descend
+   the inner steps to the room. Reverse the route to leave.
 
-The old open stairway leaked in device testing. This version fills the room
-and stairwell solid before carving air, with a covered entrance, continuous
-side walls and a roof over the join. The gold sill is one block above the
-water surface. This design still needs in-game testing. A high waterline,
-broken shell or partial build can let water in.
+The pack fills the shell solid, carves the interior and opens the entrance
+last. In the covered dip the highest air block is at Y 0. Crossing the ridge
+requires reaching Y +2. This is designed to stop water flowing in through
+the doorway, even if the outer steps flood. It cannot stop water introduced
+inside the room or through a damaged shell.
+
+For a **submerged entrance test**, use Creative mode in a disposable world.
+Stand on the seabed with at least six water blocks overhead and clear the
+entire footprint of anything valuable. The base always uses your feet as
+its reference, so the floor will be eight blocks below the seabed and the
+windows may face solid ground. To keep the room out of the seabed, use a
+temporary platform at least eight blocks off the bottom in deeper water.
+Expect to swim through the outer dip. Check that the inner stairs and room
+stay dry after settling and reloading. Deep placement is experimental.
 
 ### Build and test
 
@@ -138,11 +149,9 @@ python -m unittest discover -s tests -p 'test_structures.py' -v
 ```
 
 These commands use only the Python standard library.
-The internal helper `functions/internal/house.mcfunction` uses its invocation
-point as the cottage corner. It may appear in autocomplete. Never run
-`/function internal/house` directly because it can build on your position.
-Use `/function house` for a standalone cottage with a floor and safe offset.
-The village supplies its own floors and offsets.
+The packager expands the shared cottage commands into the public house and
+village functions. Install the built archive. The source-only helper is
+excluded from the download so it cannot appear in autocomplete.
 
 Commit the rebuilt download with
 the source. GitHub Actions runs the pack tests alongside the browser tests
@@ -163,11 +172,11 @@ Check these routes on both devices before accepting the new builds.
 - **Treehouse** — Climb the wooden steps south from X +10, Z +3. Enter the cabin, walk out to the fenced west lookout and return. Check the canopy remains after reloading.
 - **Arena** — Enter through the north opening, try the floor with a friend and climb both sets of spectator steps in the south corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
 - **Underwater** — Walk south down the stairs and back up without flying. Wait for water to settle and verify that the landing, every step and the room are dry with no flowing water. Save, reload, wait again and repeat the walk and leak check.
-- **House** — Stand on flat ground and run `/function house`. Check the starting column is untouched, enter from the north at X +6 and try the chest and crafting table.
+- **House** — Check that only `house` appears for the cottage in autocomplete. Stand on flat ground and run `/function house`. Check the starting column is untouched, enter from the north at X +6 and try the chest and crafting table.
 - **Village** — Follow both streets to all four houses, open each chest and use each crafting table. Walk around the well and check the wheat beds and irrigation.
 
 Static tests model commanded blocks and basic walking clearance. They cannot
 verify Bedrock parsing, jump timing, fluid updates or device performance.
-The owner tested 1.2.0 on a device and reported duplicate entries and water
-on the stairs. Android and Fire acceptance for 1.3.0 is pending. Realm and
-PS5 compatibility remain unverified.
+The owner reported water ingress and multiple installed versions on 1.3.0.
+Android and Fire acceptance for 1.3.1 is pending. Realm and PS5 compatibility
+remain unverified.
