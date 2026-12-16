@@ -38,7 +38,7 @@ The tests open the local HTML file directly. To use an existing Chromium install
 
 ## Instant Builds for Bedrock
 
-[Download Instant Builds 1.2.0](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
+[Download Instant Builds 1.3.0](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
 after this version is published to GitHub Pages. For review, use
 `downloads/InstantBuilds.mcpack` from this branch. The [original test download](PaulCraft.mcpack)
 remains unchanged. The pack works separately from the browser command generator.
@@ -50,18 +50,34 @@ remains unchanged. The pack works separately from the browser command generator.
 3. Enable cheats in the test world and make sure you have command permissions. Cheats may disable achievements.
 4. Type `/function help` in chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
 
-To test an update, start with 1.0.0 or 1.1.0 installed in a test world,
-close the world and import 1.2.0. The pack and module retain their UUIDs so Bedrock
-can recognise the update. Check that Instant Builds is active for that world,
-reactivate it if needed and verify that `/function help` works. The two downloads
-share an identity, so do not expect to install them side by side.
+### Updating or removing a pack
+
+The header and module UUIDs have stayed the same since PaulCraft 1.0.0,
+including Instant Builds 1.1.0 and 1.2.0. Both versions advance to 1.3.0
+because this release adds a public house command. Bedrock may still show
+two entries, as observed on a device with 1.2.0. The cause is unconfirmed.
+
+1. Back up affected worlds and exit them. Download the new file once. Copies
+   in **Downloads** are installers. Deleting a file there leaves the installed
+   pack and world settings alone.
+2. Open the new file with Minecraft. Check the import result and look under
+   **Settings → Storage → Behaviour Packs** for installed copies. Menu labels
+   vary by device. If only the new version is installed, skip to step 4.
+3. If the import fails as a duplicate or both versions remain, edit each
+   affected world and deactivate the old entry under **Behaviour Packs → Active**.
+   In Minecraft's Storage screen remove only the old Instant Builds or PaulCraft
+   pack. If the versions are indistinguishable, deactivate both, remove both
+   pack copies and reimport the new file once. Keep your worlds and backups.
+4. In each world's settings activate just the new pack. Reopen a test world
+   and check that `/function help` lists 13 builds including `/function house`
+   and the water instructions. Removing a pack does not undo previous builds.
 
 ### Placement
 
-Run from player chat. All twelve builds extend east (+X) and south (+Z),
+Run from player chat. All thirteen builds extend east (+X) and south (+Z),
 starting at least three blocks along each axis, independent of facing. The
 offsets below are relative to the block at your feet. Use flat, clear land
-with a walkable approach at foot level for the five new land builds. Keep
+with a walkable approach at foot level for land builds. Keep
 the whole area loaded, within world height limits and clear of other players,
 fluids and falling blocks. For the underwater base see the depth rules below.
 
@@ -81,7 +97,8 @@ the area to check, not a guarantee of clearance or a count of solid blocks.
 | `/function dungeon` | 21 × 6 × 21 | +3…+23 | −1…+4 | +3…+23 |
 | `/function treehouse` | 15 × 17 × 18 | +3…+17 | −1…+15 | +3…+20 |
 | `/function arena` | 19 × 7 × 19 | +3…+21 | −1…+5 | +3…+21 |
-| `/function underwater` | 13 × 9 × 19 | +3…+15 | −8…0 | +3…+21 |
+| `/function underwater` | 13 × 13 × 19 | +3…+15 | −8…+4 | +3…+21 |
+| `/function house` | 7 × 5 × 7 | +3…+9 | −1…+3 | +3…+9 |
 | `/function village` | 23 × 8 × 24 | +3…+25 | −2…+5 | +3…+26 |
 
 The bridge runs east with its deck at Y −1. The bunker's scaffolding reaches
@@ -91,14 +108,22 @@ does not confirm that every command succeeded.
 
 ### Underwater placement
 
-Stand on a platform flush with the water surface. The highest water blocks
-must be at Y −1 relative to your feet, with air at Y 0 and above. Choose
-open, still water at least eight blocks deep across the footprint, with no
-plants or obstructions. Leave room to swim or walk to the north landing
-(X +8…+10, Z +3). The base is a glass room joined to a glass stairwell.
-Both volumes fill solid before the air is carved. The landing floor at
-Y −1 keeps surface water out and every submerged air space has a closed
-outer boundary. A higher waterline, broken glass or failed commands can flood it.
+1. Find still, open water at least eight blocks deep across the footprint.
+   Leave five blocks of clear air above the surface. Avoid plants, currents
+   and nearby water sources higher than the surface.
+2. Place a full solid block in the top layer of water. Its top should line
+   up with the water surface. Stand on it with dry feet before running
+   `/function underwater`. The top water blocks must be one block below
+   your feet (Y −1). Swimming or diving changes the build height.
+3. From that spot go nine blocks east and three south to the wooden dock.
+   Approach from the north, step up onto gold between the two light columns
+   and walk south down the steps. Reverse the route to leave.
+
+The old open stairway leaked in device testing. This version fills the room
+and stairwell solid before carving air, with a covered entrance, continuous
+side walls and a roof over the join. The gold sill is one block above the
+water surface. This design still needs in-game testing. A high waterline,
+broken shell or partial build can let water in.
 
 ### Build and test
 
@@ -113,9 +138,11 @@ python -m unittest discover -s tests -p 'test_structures.py' -v
 ```
 
 These commands use only the Python standard library.
-The internal helper `functions/internal/house.mcfunction` expects a village
-corner as its origin. Only call it from the village function, never directly
-from chat. It is not a public build.
+The internal helper `functions/internal/house.mcfunction` uses its invocation
+point as the cottage corner. It may appear in autocomplete. Never run
+`/function internal/house` directly because it can build on your position.
+Use `/function house` for a standalone cottage with a floor and safe offset.
+The village supplies its own floors and offsets.
 
 Commit the rebuilt download with
 the source. GitHub Actions runs the pack tests alongside the browser tests
@@ -125,7 +152,7 @@ and compares a fresh in-memory build with the committed archive.
 
 Repeat the fresh install and update steps on both an Android phone and an
 Amazon Fire tablet. Record the device, Minecraft version and any import errors.
-Confirm the help warning and all twelve public names. Run each build in a separate clear
+Confirm the help warning and all thirteen public names. Run each build in a separate clear
 area, check its position against the table, inspect the structure and messages,
 then reopen the world and check activation again.
 
@@ -135,10 +162,12 @@ Check these routes on both devices before accepting the new builds.
 - **Dungeon** — Enter at X +7 on the north wall. Follow the lit halls to the south exit. Look behind the northeast room’s pillar for a turning passage and open the empty treasure chest.
 - **Treehouse** — Climb the wooden steps south from X +10, Z +3. Enter the cabin, walk out to the fenced west lookout and return. Check the canopy remains after reloading.
 - **Arena** — Enter through the north opening, try the floor with a friend and climb both sets of spectator steps in the south corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
-- **Underwater** — Walk south down the stairs and back up without flying. Check the lit room and stairs for leaks immediately and after reloading the world.
+- **Underwater** — Walk south down the stairs and back up without flying. Wait for water to settle and verify that the landing, every step and the room are dry with no flowing water. Save, reload, wait again and repeat the walk and leak check.
+- **House** — Stand on flat ground and run `/function house`. Check the starting column is untouched, enter from the north at X +6 and try the chest and crafting table.
 - **Village** — Follow both streets to all four houses, open each chest and use each crafting table. Walk around the well and check the wheat beds and irrigation.
 
 Static tests model commanded blocks and basic walking clearance. They cannot
 verify Bedrock parsing, jump timing, fluid updates or device performance.
-Real-device testing of 1.2.0 is pending. Only the original pack was tested on
-Pixel and Fire. Realm and PS5 compatibility remain unverified.
+The owner tested 1.2.0 on a device and reported duplicate entries and water
+on the stairs. Android and Fire acceptance for 1.3.0 is pending. Realm and
+PS5 compatibility remain unverified.

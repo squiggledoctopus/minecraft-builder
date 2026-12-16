@@ -11,3 +11,5 @@ say /function treehouse
 say /function arena
 say /function underwater
 say /function village
+say /function house
+say Underwater: stand on a block level with the water surface. Use still water at least 8 blocks deep. Enter between the lights.

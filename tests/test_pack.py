@@ -13,7 +13,7 @@ LEGACY = ROOT / "PaulCraft.mcpack"
 SOURCE = ROOT / "instant-builds"
 DOWNLOAD = ROOT / "downloads" / "InstantBuilds.mcpack"
 ORIGINAL = {"castle", "maze", "pyramid", "bunker", "bridge", "skyscraper"}
-BUILDS = ORIGINAL | {"parkour", "dungeon", "treehouse", "arena", "underwater", "village"}
+BUILDS = ORIGINAL | {"parkour", "dungeon", "treehouse", "arena", "underwater", "village", "house"}
 
 
 class PackTests(unittest.TestCase):
@@ -28,8 +28,8 @@ class PackTests(unittest.TestCase):
         self.assertNotEqual(UUID(header["uuid"]), UUID(module["uuid"]))
         self.assertGreater(header["version"], expected["header"]["version"])
         expected["header"]["name"] = "Instant Builds"
-        expected["header"]["version"] = expected["modules"][0]["version"] = [1, 2, 0]
-        expected["header"]["description"] = "Twelve instant structures for creative worlds"
+        expected["header"]["version"] = expected["modules"][0]["version"] = [1, 3, 0]
+        expected["header"]["description"] = "13 instant builds including a standalone house"
         self.assertEqual(manifest, expected)
 
     def test_original_build_commands(self):
@@ -52,7 +52,9 @@ class PackTests(unittest.TestCase):
         self.assertIn("clear area", lines[0])
         self.assertIn("test world", lines[0])
         self.assertIn("overwrite", lines[0])
-        self.assertCountEqual(lines[1:], [f"say /function {name}" for name in BUILDS])
+        self.assertIn("water surface", lines[-1])
+        self.assertIn("8 blocks deep", lines[-1])
+        self.assertCountEqual(lines[1:-1], [f"say /function {name}" for name in BUILDS])
 
     def test_download_matches_source(self):
         self.assertEqual(DOWNLOAD.read_bytes(), build_pack(), "Run python build_pack.py")
