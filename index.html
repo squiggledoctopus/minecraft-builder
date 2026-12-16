@@ -34,15 +34,20 @@ input,select{display:block;width:100%;margin-top:5px;font-size:16px;font-weight:
 #generate{background:#ffca51;border-color:var(--ink);box-shadow:0 3px var(--ink);width:100%;font-size:18px}
 #generate:hover{background:#ffda78}
 .pack{background:#f7fffa;color:var(--ink);border-color:var(--line);font-size:15px;padding:16px}
-.examples{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
-.examples code{background:#edf5fa;padding:4px 8px;border-radius:6px;font-size:14px}
+.pack .tagline{font-weight:800;color:var(--green)}
+.catalogue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:12px 0}
+.catalogue li{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:6px 2px;background:#edf5fa;border-radius:8px;font-size:clamp(12px,3.7vw,15px);font-weight:700;overflow-wrap:anywhere}
+.catalogue span{font-size:22px;line-height:1.3}
+@media(min-width:520px){.catalogue li{flex-direction:row;gap:8px;padding-left:12px}}
+.pack code{background:#edf5fa;padding:3px 6px;border-radius:6px;font-size:14px}
+.pack small{display:block;color:#445960;font-size:14px;margin-top:5px}
 .pack h2{margin-bottom:4px}
 .pack a,.pack summary{color:var(--green);font-weight:750;cursor:pointer}
-.pack a{display:inline-block;padding:9px 14px;border:2px solid;border-radius:9px;margin-top:8px;background:#dcf7e8}
+.pack a{display:inline-block;text-align:center;padding:10px 14px;border:2px solid;border-radius:9px;margin-top:8px;background:#dcf7e8}
 .pack a:hover{background:#bff3d8}
 .pack summary{padding:10px 0}
 .pack ol{margin:0 0 12px}
-.pack li{margin-top:5px}
+.pack ol li{margin-top:5px}
 #results{background:var(--ink);color:white;box-shadow:none}
 ol{padding-left:24px;margin-bottom:0}
 li{margin-top:14px}
@@ -83,9 +88,25 @@ Width goes east (+X), length goes south (+Z), and up is +Y. Facing a different w
 </section>
 <section class="pack" aria-labelledby="pack-title">
 <h2 id="pack-title">Squiggle Builds</h2>
-<p>Instant structures for Minecraft Bedrock.</p>
-<div class="examples"><code>/function castle</code><code>/function house</code><code>/function village</code></div>
+<p class="tagline">Big builds. Tiny commands.</p>
+<p>Make entire structures appear in seconds with a single Minecraft command.</p>
+<ul class="catalogue" aria-label="Available structures">
+<li><span aria-hidden="true">🏰</span>Castle</li>
+<li><span aria-hidden="true">🏠</span>House</li>
+<li><span aria-hidden="true">🏘️</span>Village</li>
+<li><span aria-hidden="true">🌳</span>Treehouse</li>
+<li><span aria-hidden="true">🏙️</span>Skyscraper</li>
+<li><span aria-hidden="true">🌉</span>Bridge</li>
+<li><span aria-hidden="true">🧩</span>Maze</li>
+<li><span aria-hidden="true">🏃</span>Parkour</li>
+<li><span aria-hidden="true">🏟️</span>Arena</li>
+<li><span aria-hidden="true">🏜️</span>Pyramid</li>
+<li><span aria-hidden="true">🛡️</span>Bunker</li>
+<li><span aria-hidden="true">🗝️</span>Dungeon</li>
+</ul>
+<p>Try <code>/function castle</code> in chat.</p>
 <a href="downloads/SquiggleBuilds.mcpack" download>Download Squiggle Builds</a>
+<small>Free · Minecraft Bedrock Edition</small>
 <details>
 <summary>How to install</summary>
 <p>Before installing, uninstall any development packs in Settings → Storage → Behaviour Packs.</p>
