@@ -35,3 +35,70 @@ python -m unittest discover -s tests -v
 ```
 
 The tests open the local HTML file directly. To use an existing Chromium installation, skip the browser installation and set `CHROMIUM_PATH` to its executable path.
+
+## Instant Builds for Bedrock
+
+[Download Instant Builds 1.1.0](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
+after this version is published to GitHub Pages. For review, use
+`downloads/InstantBuilds.mcpack` from this branch. The [original test download](PaulCraft.mcpack)
+remains unchanged. The pack works separately from the browser command generator.
+
+### Install and update
+
+1. Back up your worlds. Open the downloaded `.mcpack` with Minecraft Bedrock and wait for the import result.
+2. Create a disposable Creative world. In its settings, open **Behaviour Packs → My Packs**, select **Instant Builds** and activate it. Check the active packs before entering the world.
+3. Enable cheats in the test world and make sure you have command permissions. Cheats may disable achievements.
+4. Type `/function help` in chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
+
+To test an update, start with the original 1.0.0 pack installed in a test world,
+close the world and import 1.1.0. The pack and module retain their UUIDs so Bedrock
+can recognise the update. Check that Instant Builds is active for that world,
+reactivate it if needed and verify that `/function help` works. The two downloads
+share an identity, so do not expect to install them side by side.
+
+### Placement
+
+Run from player chat. All six builds start at X +3 east and Z +3 south of the
+player, independent of facing. Y 0 is foot level. These are inclusive bounds
+of the commands, including air, foundations, roofs and supports. They describe
+the area to check, not a guarantee of clearance or a count of solid blocks.
+
+| Command | Size X × Y × Z | X offsets | Y offsets | Z offsets |
+| --- | --- | --- | --- | --- |
+| `/function castle` | 27 × 13 × 27 | +3…+29 | −1…+11 | +3…+29 |
+| `/function maze` | 19 × 4 × 19 | +3…+21 | −1…+2 | +3…+21 |
+| `/function pyramid` | 21 × 11 × 21 | +3…+23 | −1…+9 | +3…+23 |
+| `/function bunker` | 15 × 7 × 15 | +3…+17 | −6…0 | +3…+17 |
+| `/function bridge` | 25 × 7 × 5 | +3…+27 | −5…+1 | +3…+7 |
+| `/function skyscraper` | 13 × 32 × 13 | +3…+15 | −1…+30 | +3…+15 |
+
+The bridge runs east with its deck at Y −1. The bunker's scaffolding reaches
+foot level at X +5, Z +5. Check underground and overhead before building.
+World height and loaded chunks can limit placement. A completion message alone
+does not confirm that every command succeeded.
+
+### Build and test
+
+Edit `instant-builds/manifest.json` and the plain function files in
+`instant-builds/functions/`. Keep both UUIDs stable and bump both version
+arrays together for releases. From the repository root with Python 3.12, run
+
+```sh
+python build_pack.py
+python -m unittest discover -s tests -p 'test_pack.py' -v
+```
+
+These steps use only the standard library. Commit the rebuilt download with
+the source. GitHub Actions runs the pack tests alongside the browser tests
+and compares a fresh in-memory build with the committed archive.
+
+### Manual device checks
+
+Repeat the fresh install and update steps on both an Android phone and an
+Amazon Fire tablet. Record the device, Minecraft version and any import errors.
+Confirm the help warning and all six names. Run each build in a separate clear
+area, check its position against the table, inspect the structure and messages,
+then reopen the world and check activation again.
+
+Real-device testing of 1.1.0 is pending. Only the original pack was tested on
+Pixel and Fire. Realm and PS5 compatibility remain unverified.
