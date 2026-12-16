@@ -20,4 +20,4 @@ fill ~18 ~-1 ~13 ~20 ~-1 ~16 minecraft:farmland
 fill ~22 ~-1 ~13 ~24 ~-1 ~16 minecraft:farmland
 fill ~18 ~ ~13 ~20 ~ ~16 minecraft:wheat
 fill ~22 ~ ~13 ~24 ~ ~16 minecraft:wheat
-say Instant Builds: village complete! Explore the cottages and farm.
+say Squiggle Builds: village complete! Explore the cottages and farm.

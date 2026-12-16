@@ -9,4 +9,4 @@ fill ~10 ~6 ~10 ~16 ~6 ~16 minecraft:sandstone
 fill ~11 ~7 ~11 ~15 ~7 ~15 minecraft:sandstone
 fill ~12 ~8 ~12 ~14 ~8 ~14 minecraft:sandstone
 fill ~13 ~9 ~13 ~13 ~9 ~13 minecraft:sandstone
-say Instant Builds: pyramid complete!
+say Squiggle Builds: pyramid complete!

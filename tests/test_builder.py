@@ -19,17 +19,18 @@ class BuilderTests(unittest.TestCase):
         self.generate = self.page.get_by_role("button", name="Generate commands")
         self.commands = self.page.get_by_role("textbox")
 
-    def test_instant_builds_card(self):
-        card = self.page.get_by_role("region", name="Instant Builds")
-        link = card.get_by_role("link", name="Download Instant Builds")
-        target = "downloads/InstantBuilds.mcpack"
+    def test_squiggle_builds_card(self):
+        card = self.page.get_by_role("region", name="Squiggle Builds")
+        self.assertTrue(card.get_by_text("Instant structures for Minecraft Bedrock.", exact=True).is_visible())
+        link = card.get_by_role("link", name="Download Squiggle Builds")
+        target = "downloads/SquiggleBuilds.mcpack"
         self.assertTrue((Path(__file__).resolve().parents[1] / target).is_file())
         self.assertEqual(link.get_attribute("href"), target)
         instructions = card.get_by_text("/function help", exact=True)
         for width in (320, 1280):
             with self.subTest(width=width):
                 self.page.set_viewport_size({"width": width, "height": 720})
-                self.assertTrue(card.get_by_role("heading", name="Instant Builds").is_visible())
+                self.assertTrue(card.get_by_role("heading", name="Squiggle Builds").is_visible())
                 self.assertTrue(link.is_visible())
                 for build in ("castle", "house", "village"):
                     self.assertTrue(card.get_by_text(f"/function {build}", exact=True).is_visible())

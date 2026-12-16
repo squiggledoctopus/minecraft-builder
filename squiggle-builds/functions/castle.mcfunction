@@ -111,4 +111,4 @@ setblock ~22 ~6 ~3 minecraft:stone_bricks
 setblock ~22 ~6 ~29 minecraft:stone_bricks
 setblock ~3 ~6 ~22 minecraft:stone_bricks
 setblock ~29 ~6 ~22 minecraft:stone_bricks
-say Instant Builds: castle complete!
+say Squiggle Builds: castle complete!

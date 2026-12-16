@@ -14,4 +14,4 @@ fill ~19 ~ ~19 ~19 ~1 ~20 minecraft:oak_planks
 fill ~3 ~3 ~4 ~3 ~3 ~20 minecraft:sea_lantern
 fill ~21 ~3 ~4 ~21 ~3 ~20 minecraft:sea_lantern
 setblock ~12 ~-1 ~11 minecraft:sea_lantern
-say Instant Builds: arena complete! Spectator steps are at the far corners.
+say Squiggle Builds: arena complete! Spectator steps are at the far corners.

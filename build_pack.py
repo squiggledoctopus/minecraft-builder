@@ -1,12 +1,12 @@
-"""Package the Instant Builds behaviour pack using only the standard library."""
+"""Package the Squiggle Builds behaviour pack using only the standard library."""
 
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
-SOURCE = ROOT / "instant-builds"
-DOWNLOAD = ROOT / "downloads" / "InstantBuilds.mcpack"
+SOURCE = ROOT / "squiggle-builds"
+DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 
 
 def pack_content(path):

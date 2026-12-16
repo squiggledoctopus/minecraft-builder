@@ -1,3 +1,3 @@
-instant-builds/**/*.mcfunction text eol=lf
-instant-builds/manifest.json text eol=lf
+squiggle-builds/**/*.mcfunction text eol=lf
+squiggle-builds/manifest.json text eol=lf
 *.mcpack binary
