@@ -45,6 +45,9 @@ class BuilderTests(unittest.TestCase):
                 self.page.set_viewport_size({"width": width, "height": 720})
                 self.assertTrue(card.get_by_role("heading", name="Squiggle Builds").is_visible())
                 self.assertTrue(link.is_visible())
+                self.assertTrue(card.get_by_role("heading", name="Compatibility").is_visible())
+                self.assertTrue(card.get_by_text("Download directly on Android", exact=False).is_visible())
+                self.assertTrue(card.get_by_text("Minecraft Realm", exact=False).is_visible())
                 positions = items.evaluate_all(
                     "nodes => nodes.map(node => [node.offsetLeft, node.offsetTop])"
                 )
