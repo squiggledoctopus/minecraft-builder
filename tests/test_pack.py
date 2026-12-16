@@ -28,7 +28,7 @@ class PackTests(unittest.TestCase):
         self.assertNotEqual(UUID(header["uuid"]), UUID(module["uuid"]))
         self.assertGreater(header["version"], expected["header"]["version"])
         expected["header"]["name"] = "Instant Builds"
-        expected["header"]["version"] = expected["modules"][0]["version"] = [1, 3, 1]
+        expected["header"]["version"] = expected["modules"][0]["version"] = [1, 3, 2]
         expected["header"]["description"] = "13 instant builds including a standalone house"
         self.assertEqual(manifest, expected)
 
@@ -52,8 +52,8 @@ class PackTests(unittest.TestCase):
         self.assertIn("clear area", lines[0])
         self.assertIn("test world", lines[0])
         self.assertIn("overwrite", lines[0])
-        self.assertIn("water surface", lines[-1])
-        self.assertIn("8 blocks deep", lines[-1])
+        self.assertIn("flat seabed", lines[-1])
+        self.assertIn("6 blocks deep", lines[-1])
         self.assertCountEqual(lines[1:-1], [f"say /function {name}" for name in BUILDS])
 
     def test_download_matches_source(self):
