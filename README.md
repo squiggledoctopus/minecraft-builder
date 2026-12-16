@@ -38,7 +38,7 @@ The tests open the local HTML file directly. To use an existing Chromium install
 
 ## Instant Builds for Bedrock
 
-[Download Instant Builds 1.1.0](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
+[Download Instant Builds 1.2.0](https://squiggledoctopus.github.io/minecraft-builder/downloads/InstantBuilds.mcpack)
 after this version is published to GitHub Pages. For review, use
 `downloads/InstantBuilds.mcpack` from this branch. The [original test download](PaulCraft.mcpack)
 remains unchanged. The pack works separately from the browser command generator.
@@ -50,16 +50,22 @@ remains unchanged. The pack works separately from the browser command generator.
 3. Enable cheats in the test world and make sure you have command permissions. Cheats may disable achievements.
 4. Type `/function help` in chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
 
-To test an update, start with the original 1.0.0 pack installed in a test world,
-close the world and import 1.1.0. The pack and module retain their UUIDs so Bedrock
+To test an update, start with 1.0.0 or 1.1.0 installed in a test world,
+close the world and import 1.2.0. The pack and module retain their UUIDs so Bedrock
 can recognise the update. Check that Instant Builds is active for that world,
 reactivate it if needed and verify that `/function help` works. The two downloads
 share an identity, so do not expect to install them side by side.
 
 ### Placement
 
-Run from player chat. All six builds start at X +3 east and Z +3 south of the
-player, independent of facing. Y 0 is foot level. These are inclusive bounds
+Run from player chat. All twelve builds extend east (+X) and south (+Z),
+starting at least three blocks along each axis, independent of facing. The
+offsets below are relative to the block at your feet. Use flat, clear land
+with a walkable approach at foot level for the five new land builds. Keep
+the whole area loaded, within world height limits and clear of other players,
+fluids and falling blocks. For the underwater base see the depth rules below.
+
+Y 0 is foot level. These are inclusive bounds
 of the commands, including air, foundations, roofs and supports. They describe
 the area to check, not a guarantee of clearance or a count of solid blocks.
 
@@ -71,11 +77,28 @@ the area to check, not a guarantee of clearance or a count of solid blocks.
 | `/function bunker` | 15 × 7 × 15 | +3…+17 | −6…0 | +3…+17 |
 | `/function bridge` | 25 × 7 × 5 | +3…+27 | −5…+1 | +3…+7 |
 | `/function skyscraper` | 13 × 32 × 13 | +3…+15 | −1…+30 | +3…+15 |
+| `/function parkour` | 22 × 7 × 11 | +3…+24 | −1…+5 | +3…+13 |
+| `/function dungeon` | 21 × 6 × 21 | +3…+23 | −1…+4 | +3…+23 |
+| `/function treehouse` | 15 × 17 × 18 | +3…+17 | −1…+15 | +3…+20 |
+| `/function arena` | 19 × 7 × 19 | +3…+21 | −1…+5 | +3…+21 |
+| `/function underwater` | 13 × 9 × 19 | +3…+15 | −8…0 | +3…+21 |
+| `/function village` | 23 × 8 × 24 | +3…+25 | −2…+5 | +3…+26 |
 
 The bridge runs east with its deck at Y −1. The bunker's scaffolding reaches
 foot level at X +5, Z +5. Check underground and overhead before building.
 World height and loaded chunks can limit placement. A completion message alone
 does not confirm that every command succeeded.
+
+### Underwater placement
+
+Stand on a platform flush with the water surface. The highest water blocks
+must be at Y −1 relative to your feet, with air at Y 0 and above. Choose
+open, still water at least eight blocks deep across the footprint, with no
+plants or obstructions. Leave room to swim or walk to the north landing
+(X +8…+10, Z +3). The base is a glass room joined to a glass stairwell.
+Both volumes fill solid before the air is carved. The landing floor at
+Y −1 keeps surface water out and every submerged air space has a closed
+outer boundary. A higher waterline, broken glass or failed commands can flood it.
 
 ### Build and test
 
@@ -85,10 +108,16 @@ arrays together for releases. From the repository root with Python 3.12, run
 
 ```sh
 python build_pack.py
-python -m unittest discover -s tests -p 'test_pack.py' -v
+python -m unittest discover -s tests -p 'test_pack.py'
+python -m unittest discover -s tests -p 'test_structures.py' -v
 ```
 
-These steps use only the standard library. Commit the rebuilt download with
+These commands use only the Python standard library.
+The internal helper `functions/internal/house.mcfunction` expects a village
+corner as its origin. Only call it from the village function, never directly
+from chat. It is not a public build.
+
+Commit the rebuilt download with
 the source. GitHub Actions runs the pack tests alongside the browser tests
 and compares a fresh in-memory build with the committed archive.
 
@@ -96,9 +125,20 @@ and compares a fresh in-memory build with the committed archive.
 
 Repeat the fresh install and update steps on both an Android phone and an
 Amazon Fire tablet. Record the device, Minecraft version and any import errors.
-Confirm the help warning and all six names. Run each build in a separate clear
+Confirm the help warning and all twelve public names. Run each build in a separate clear
 area, check its position against the table, inspect the structure and messages,
 then reopen the world and check activation again.
 
-Real-device testing of 1.1.0 is pending. Only the original pack was tested on
+Check these routes on both devices before accepting the new builds.
+
+- **Parkour** — Start on emerald and jump east across wide pads. Turn south at the lights, then west across single diamond blocks to gold. Complete all 13 intermediate pads without flying. Try a missed jump and walk back along the grass.
+- **Dungeon** — Enter at X +7 on the north wall. Follow the lit halls to the south exit. Look behind the northeast room’s pillar for a turning passage and open the empty treasure chest.
+- **Treehouse** — Climb the wooden steps south from X +10, Z +3. Enter the cabin, walk out to the fenced west lookout and return. Check the canopy remains after reloading.
+- **Arena** — Enter through the north opening, try the floor with a friend and climb both sets of spectator steps in the south corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
+- **Underwater** — Walk south down the stairs and back up without flying. Check the lit room and stairs for leaks immediately and after reloading the world.
+- **Village** — Follow both streets to all four houses, open each chest and use each crafting table. Walk around the well and check the wheat beds and irrigation.
+
+Static tests model commanded blocks and basic walking clearance. They cannot
+verify Bedrock parsing, jump timing, fluid updates or device performance.
+Real-device testing of 1.2.0 is pending. Only the original pack was tested on
 Pixel and Fire. Realm and PS5 compatibility remain unverified.

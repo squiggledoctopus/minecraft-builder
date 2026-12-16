@@ -10,7 +10,7 @@ DOWNLOAD = ROOT / "downloads" / "InstantBuilds.mcpack"
 
 
 def build_pack():
-    functions = sorted((SOURCE / "functions").glob("*.mcfunction"))
+    functions = sorted((SOURCE / "functions").rglob("*.mcfunction"))
     output = BytesIO()
     with ZipFile(output, "w") as archive:
         for path in [SOURCE / "manifest.json", *functions]:
