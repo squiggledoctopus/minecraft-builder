@@ -97,16 +97,31 @@ Your starting column is never targeted.
 | `/function dungeon` | 21 × 6 × 21 | −16…4 | −1…4 | 3…23 |
 | `/function treehouse` | 15 × 17 × 18 | −7…7 | −1…15 | 3…20 |
 | `/function arena` | 19 × 7 × 19 | −9…9 | −1…5 | 3…21 |
-| `/function house` | 7 × 5 × 7 | −3…3 | −1…3 | 3…9 |
-| `/function village` | 23 × 8 × 24 | −11…11 | −2…5 | 3…26 |
+| `/function house` | 15 × 17 × 17 | −7…7 | −1…15 | 3…19 |
+| `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
 
 The packager expands each template into four sets of relative coordinates.
 Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
 (`rym` and `ry`). No nearest-player lookup or shared state is involved.
 Direct command-block and server console calls have no player and cannot build.
-Use player chat. Current templates have no explicit directional block states.
-Any future directional states will need their own rotation handling.
+Use player chat. The cottage packager rotates Bedrock stair slopes
+(`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
+Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
+and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### Lantern Cottage · `/function house` and `/function village`
+
+Use level, dry land with 16 clear blocks above ground. The garden and eaves
+bring the 13 × 11 house to 15 × 17. It replaces the ground layer. The village
+needs 41 × 38 and the well and irrigation reach two layers down.
+Builds overwrite terrain and existing structures without checking for obstacles.
+
+Follow the flowers through the lantern porch and open doorway. The kitchen
+has a furnace, crafting table and chest. Take the wide spruce staircase
+up to the reading loft. The quilt and pillows are decorative, so bring a
+bed to sleep. In the village, follow the two cross streets to the four
+porches. The central paths run beside the well and irrigated wheat beds.
 
 ### Sky Circuit · `/function parkour`
 
@@ -176,8 +191,8 @@ worlds before removing older copies. Try 1.0.2 alone in a fresh test world.
 - **Dungeon** — Enter straight ahead. Follow the lit halls to the far exit. Look behind the front-left room’s pillar for a turning passage and open the empty treasure chest.
 - **Treehouse** — Climb the wooden steps straight ahead. Enter the cabin, walk out to the fenced right-hand lookout and return. Check the canopy remains after reloading.
 - **Arena** — Enter through the near opening, try the floor with a friend and climb both sets of spectator steps in the far corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
-- **House** — Check that only `house` appears for the cottage in autocomplete. Stand on flat ground and run `/function house`. Check the starting column is untouched, enter straight ahead and try the chest and crafting table.
-- **Village** — Follow both streets to all four houses, open each chest and use each crafting table. Walk around the well and check the wheat beds and irrigation.
+- **House** — Run `/function house` on all four headings. Check the starting column and walk straight through the porch. Use the furnace, crafting table and chest. Walk up and down both sides of the stairs without flight. Check the roof slopes, chimney, flower boxes and lights. Capture front and elevated corner screenshots in Minecraft.
+- **Village** — Follow both streets to all four homes, check each loft, walk around the well and inspect the irrigation. Check roof separation from above and capture an aerial screenshot. Repeat on mobile if available.
 
 Static tests model commanded blocks and basic walking clearance. They cannot
 verify Bedrock parsing, jump timing, fluid updates or device performance.

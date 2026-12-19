@@ -48,7 +48,8 @@ class PackTests(unittest.TestCase):
         self.assertIn("test world", lines[0])
         self.assertIn("overwrite", lines[0])
         self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.2: Face the build site"))
-        self.assertCountEqual(lines[1:-1], [f"say /function {name}" for name in BUILDS])
+        self.assertIn("house 15 wide x 17 deep, village 41 x 38", lines[-2])
+        self.assertCountEqual(lines[1:-2], [f"say /function {name}" for name in BUILDS])
 
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:
