@@ -36,7 +36,7 @@ python -m unittest discover -s tests -v
 
 The tests open the local HTML file directly. To use an existing Chromium installation, skip the browser installation and set `CHROMIUM_PATH` to its executable path.
 
-## Squiggle Builds 1.0.0
+## Squiggle Builds 1.0.1
 
 Instant structures for Minecraft Bedrock.
 
@@ -59,7 +59,7 @@ Removing a pack leaves existing structures in place.
 3. Enable cheats in the test world and make sure you have command permissions. Cheats may disable achievements.
 4. Type `/function help` in chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
 
-Check that help shows **Squiggle Builds 1.0.0** and all 12 builds.
+Check that help shows **Squiggle Builds 1.0.1** and all 12 builds.
 
 ### Placement
 
@@ -138,8 +138,8 @@ area, check its position against the table, inspect the structure and messages,
 then reopen the world and check activation again.
 
 In a fresh Creative world with cheats, check these placements on each device.
-If the unchanged 1.0.0 identity blocks import, back up worlds, deactivate and
-remove the installed copy before importing the rebuilt pack.
+If help still shows 1.0.0, check the active pack in world settings. Back up
+worlds before removing older copies. Try 1.0.1 alone in a fresh test world.
 
 - **Bridge** — Face each cardinal direction across water. Check deck height, fences, supports, lights and the untouched bank. Repeat near diagonals and looking sharply up and down. Only one bridge should appear each time.
 - **Facing** — Repeat castle, maze and bunker on different headings. Walk through the near openings and descend the shaft. Check your starting column above and below ground.
@@ -155,5 +155,5 @@ remove the installed copy before importing the rebuilt pack.
 
 Static tests model commanded blocks and basic walking clearance. They cannot
 verify Bedrock parsing, jump timing, fluid updates or device performance.
-Android and Fire acceptance for 1.0.0 is pending. Realm and PS5 compatibility
+Android and Fire acceptance for 1.0.1 is pending. Realm and PS5 compatibility
 remain unverified.

@@ -26,7 +26,7 @@ class PackTests(unittest.TestCase):
         self.assertEqual(module["uuid"], "98f35608-cf99-4460-a8e8-199387747f27")
         for part in (header, module):
             self.assertEqual(UUID(part["uuid"]).version, 4)
-            self.assertEqual(part["version"], [1, 0, 0])
+            self.assertEqual(part["version"], [1, 0, 1])
         self.assertNotEqual(header["uuid"], module["uuid"])
         self.assertEqual(header["name"], "Squiggle Builds")
         self.assertEqual(header["description"], "Instant structures for Minecraft Bedrock.")
@@ -42,11 +42,12 @@ class PackTests(unittest.TestCase):
 
     def test_help(self):
         lines = (SOURCE / "functions/help.mcfunction").read_text().splitlines()
-        self.assertTrue(lines[0].startswith("say Squiggle Builds 1.0.0:"))
+        self.assertTrue(lines[0].startswith("say Squiggle Builds 1.0.1:"))
         self.assertIn("clear area", lines[0])
         self.assertIn("test world", lines[0])
         self.assertIn("overwrite", lines[0])
-        self.assertCountEqual(lines[1:], [f"say /function {name}" for name in BUILDS])
+        self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.1: Face the build site"))
+        self.assertCountEqual(lines[1:-1], [f"say /function {name}" for name in BUILDS])
 
     def test_download_matches_source(self):
         self.assertEqual(DOWNLOAD.read_bytes(), build_pack(), "Run python build_pack.py")
