@@ -93,7 +93,7 @@ Your starting column is never targeted.
 | `/function bunker` | 15 × 7 × 15 | −12…2 | −6…0 | 3…17 |
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
 | `/function skyscraper` | 13 × 32 × 13 | −6…6 | −1…30 | 3…15 |
-| `/function parkour` | 11 × 7 × 22 | −2…8 | −1…5 | 3…24 |
+| `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
 | `/function dungeon` | 21 × 6 × 21 | −16…4 | −1…4 | 3…23 |
 | `/function treehouse` | 15 × 17 × 18 | −7…7 | −1…15 | 3…20 |
 | `/function arena` | 19 × 7 × 19 | −9…9 | −1…5 | 3…21 |
@@ -107,6 +107,30 @@ check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.c
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. Current templates have no explicit directional block states.
 Any future directional states will need their own rotation handling.
+
+### Sky Circuit · `/function parkour`
+
+Stand on flat, dry ground. The course winds to your right. Allow **10 blocks
+left and 36 right** of your line of sight, from 3 to 35 ahead. It replaces
+two layers below your feet and clears 24 layers from foot level. Use a
+loaded site without overhanging sand, nearby fluids or freezing water.
+Check the pool is full before playing. A partial build or ice can make falls dangerous.
+
+Start on emerald. Follow the glowing line below the jumps through six stages
+and climb 18 blocks in 29 jumps.
+
+1. Warm up on wide timber pads.
+2. Climb the turquoise platforms and turn right twice at the lights.
+3. Balance on the purple beams heading back towards the start.
+4. Turn left twice through the glowing ember bend. The orange blocks are solid and harmless.
+5. Aim for the single diamond blocks and turn right at the lantern.
+6. Sprint across the longer level gap on amethyst and land under the gold arch.
+
+Missed a jump? Wade back to emerald or climb the white quartz stairs to the
+lit checkpoints after jumps 10 and 18. They are open practice entrances.
+Friends can take the stone steps on the left to the glass-fronted stand.
+At the finish, walk off the two lanterns on the edge into the glowing pool target.
+Use a normal walk and avoid sprinting past the water.
 
 ### Build and test
 
@@ -148,7 +172,7 @@ worlds before removing older copies. Try 1.0.2 alone in a fresh test world.
 - **Multiplayer** — Join as an operator. Stand apart from the host, face different directions and verify each player builds at their own site.
 
 
-- **Parkour** — Start on emerald and jump forward across wide pads. Turn right at the lights, then back across single diamond blocks to gold. Complete all 13 intermediate pads without flying. Try a missed jump and walk back along the grass.
+- **Parkour** — Inspect the full pool and overhead clearance from above in Creative. Switch to Survival with full hunger and no effects. Complete all 29 jumps without flight or placed blocks. Miss jumps at each stage, retry both stairways and check the lit exit for fall damage. Try the stand with a second player, mobile controls and a second heading.
 - **Dungeon** — Enter straight ahead. Follow the lit halls to the far exit. Look behind the front-left room’s pillar for a turning passage and open the empty treasure chest.
 - **Treehouse** — Climb the wooden steps straight ahead. Enter the cabin, walk out to the fenced right-hand lookout and return. Check the canopy remains after reloading.
 - **Arena** — Enter through the near opening, try the floor with a friend and climb both sets of spectator steps in the far corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.

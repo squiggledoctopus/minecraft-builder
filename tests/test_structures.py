@@ -15,7 +15,7 @@ BOUNDS = {
     "bunker": ((3, 17), (-6, 0), (3, 17)),
     "bridge": ((3, 27), (-5, 1), (3, 7)),
     "skyscraper": ((3, 15), (-1, 30), (3, 15)),
-    "parkour": ((3, 24), (-1, 5), (3, 13)),
+    "parkour": ((3, 35), (-2, 23), (-5, 41)),
     "dungeon": ((3, 23), (-1, 4), (3, 23)),
     "treehouse": ((3, 17), (-1, 15), (3, 20)),
     "arena": ((3, 21), (-1, 5), (3, 21)),
@@ -96,23 +96,76 @@ class StructureTests(unittest.TestCase):
                 actual = tuple((min(axis), max(axis)) for axis in zip(*blocks(name)))
                 self.assertEqual(actual, bounds)
 
-    def test_parkour_landings_and_reset_floor(self):
+    def test_parkour_jumps(self):
         world = blocks("parkour")
-        route = [(5, 5), (7, 5), (10, 5), (13, 5), (16, 5), (19, 5),
-                 (22, 5), (22, 8), (22, 11), (19, 11), (16, 11), (13, 11),
-                 (10, 11), (7, 11), (4, 11)]
-        self.assertEqual(world[5, 0, 5], "emerald_block")
-        self.assertEqual(world[4, 0, 11], "gold_block")
-        for x, z in route:
-            self.assertNotEqual(world[x, 0, z], "air")
-        for (x, z), (u, v) in zip(route, route[1:]):
-            self.assertTrue(x == u or z == v)
-            between = [world[i, 0, j] for i in range(min(x, u), max(x, u) + 1)
-                       for j in range(min(z, v), max(z, v) + 1)]
-            self.assertIn(between.count("air"), (1, 2))
-        for x, z in product(range(3, 25), range(3, 14)):
-            self.assertEqual(world[x, -1, z], "grass_block")
-            self.assertTrue(all(world[x, y, z] == "air" for y in range(1, 6)))
+        # Inclusive landing rectangles (x, z, width along X, depth along Z, y).
+        route = [
+            (3, 4, 3, 3, 0), (7, 4, 2, 3, 0), (10, 4, 2, 3, 1), (13, 4, 2, 3, 1), (16, 4, 2, 3, 2),
+            (19, 4, 2, 3, 3), (22, 5, 2, 2, 4), (25, 4, 3, 3, 4), (25, 8, 2, 2, 5),
+            (25, 11, 2, 2, 6), (25, 14, 3, 3, 6), (21, 15, 3, 1, 7), (17, 15, 3, 1, 8),
+            (14, 15, 2, 1, 9), (11, 15, 2, 1, 9), (8, 14, 2, 3, 10), (8, 18, 2, 2, 10),
+            (8, 21, 2, 1, 11), (8, 23, 3, 3, 11), (12, 24, 2, 2, 12), (15, 24, 2, 2, 13),
+            (18, 24, 2, 1, 14), (21, 24, 1, 1, 15), (23, 24, 1, 1, 16), (25, 24, 1, 1, 16),
+            (27, 24, 1, 1, 17), (27, 26, 1, 1, 17), (27, 29, 1, 1, 17), (27, 31, 1, 1, 18),
+            (25, 33, 5, 3, 18),  # Exclude the arch at the back.
+        ]
+        self.assertEqual(len(route) - 1, 29)
+        self.assertEqual(world[3, 0, 5], "emerald_block")
+        self.assertEqual(world[27, 18, 34], "gold_block")
+        pads = []
+        for x, z, w, d, y in route:
+            pad = set(product(range(x, x + w), range(z, z + d)))
+            for i, j in pad:
+                self.assertNotIn(world[i, y, j], {"air", "water"})
+                for h in range(1, 5):
+                    self.assertEqual(world[i, y+h, j], "air")
+            pads.append(pad)
+        for n, (a, b) in enumerate(zip(pads, pads[1:])):
+            y, top = route[n][-1], route[n+1][-1]
+            self.assertIn(top-y, (0, 1))
+            # Closest aligned edges, no diagonal leaps. Only level jumps can
+            # span two empty blocks. Check the entire flight corridor.
+            distance, x, z, u, v = min(
+                (abs(x-u)+abs(z-v), x, z, u, v)
+                for x, z in a for u, v in b if x == u or z == v)
+            self.assertIn(distance, (2,) if top > y else (2, 3))
+            for step in range(1, distance):
+                i, j = x + (u-x)*step//distance, z + (v-z)*step//distance
+                for h in range(y, top+5):
+                    self.assertEqual(world[i, h, j], "air")
+                self.assertEqual(world[i, -1, j], "water")
+
+    def test_parkour_recovery_and_viewing(self):
+        world = blocks("parkour")
+        self.assertNotIn("lava", world.values())
+        # Every water tile is one deep, lined and reachable from the start.
+        pool = set()
+        for x, z in product(range(3, 36), range(-5, 42)):
+            self.assertIn(world[x, -2, z], {"dark_prismarine", "sea_lantern", "prismarine"})
+            if world[x, -1, z] == "water":
+                self.assertTrue(3 < x < 35 and -5 < z < 41)
+                self.assertEqual(world[x, 0, z], "air")
+                self.assertEqual(world[x, 1, z], "air")
+                pool.add((x, z))
+        seen, todo = set(), [(6, 5)]
+        while todo:
+            x, z = todo.pop()
+            if (x, z) in seen or (x, z) not in pool:
+                continue
+            seen.add((x, z))
+            todo.extend([(x+1, z), (x-1, z), (x, z+1), (x, z-1)])
+        self.assertEqual(seen, pool)
+        for base, goal in [((34, -1, 14), (26, 6, 15)), ((9, -1, 37), (9, 11, 24)),
+                           ((7, -1, -3), (16, 4, -3)), ((3, -1, 3), (4, 0, 5))]:
+            x, _, z = base
+            self.assertTrue({(x+1, z), (x-1, z), (x, z+1), (x, z-1)} & pool)
+            path = reachable(world, base)
+            self.assertIn(goal, path)
+            self.assertNotIn((27, 18, 34), path)
+        for x, z in product(range(30, 34), range(32, 38)):
+            self.assertIn((x, z), pool)
+            for y in range(23):
+                self.assertEqual(world[x, y, z], "air")
 
     def test_treehouse_canopy(self):
         world = blocks("treehouse")
