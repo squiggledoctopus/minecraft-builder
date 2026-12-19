@@ -87,7 +87,7 @@ Your starting column is never targeted.
 
 | Command | Width × height × depth | Across | Y | Ahead |
 | --- | --- | --- | --- | --- |
-| `/function castle` | 27 × 13 × 27 | −13…13 | −1…11 | 3…29 |
+| `/function castle` | 39 × 25 × 39 | −19…19 | −1…23 | 3…41 |
 | `/function maze` | 19 × 4 × 19 | −17…1 | −1…2 | 3…21 |
 | `/function pyramid` | 21 × 11 × 21 | −10…10 | −1…9 | 3…23 |
 | `/function bunker` | 15 × 7 × 15 | −12…2 | −6…0 | 3…17 |
@@ -105,10 +105,23 @@ Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
 (`rym` and `ry`). No nearest-player lookup or shared state is involved.
 Direct command-block and server console calls have no player and cannot build.
-Use player chat. The manifest targets Bedrock 1.20.10 for the `=` block-state syntax. The cottage packager rotates Bedrock stair slopes
+Use player chat. The manifest targets Bedrock 1.20.10 for the `=` block-state syntax. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### Crownwater Castle · `/function castle`
+
+Face a level, dry site with 19 blocks free on each side of your centreline.
+The fortress spans 39 × 39, starting three blocks ahead. It replaces one
+ground layer and clears 24 layers above it. Keep the entire footprint loaded.
+Check the fountain basin after building, especially if a command failed.
+
+Walk under the raised iron gate and follow either side of the fountain to
+the red runner and throne. Look under the walls for lit passages to the four
+ground-floor workshops. The two broad courtyard stairways take you to the
+crenellated wall walk. Follow it through the gatehouse and all four lookouts.
+Blue wool and gold form the heraldry. The iron gate is decorative.
 
 ### Lantern Cottage · `/function house` and `/function village`
 
@@ -162,9 +175,12 @@ python -m unittest discover -s tests -p 'test_structures.py' -v
 ```
 
 These commands use only the Python standard library.
-The packager expands the shared cottage commands into the public house and
-village functions. Install the built archive. The source-only helper is
-excluded from the download so it cannot appear in autocomplete.
+The packager expands the cottage into house and village and the watchtower
+into all four corners of the castle before rotating them. Install the built
+archive. The helpers stay out of autocomplete. Castle clearance uses two
+18,252-block fills. The generated castle stays below Bedrock’s
+[10,000-command limit](https://learn.microsoft.com/en-us/minecraft/creator/documents/functionsintroduction)
+including all four headings.
 
 Commit the rebuilt download with
 the source. GitHub Actions runs the pack tests alongside the browser tests
@@ -187,6 +203,7 @@ worlds before removing older copies. Try 1.0.3 alone in a fresh test world.
 - **Multiplayer** — Join as an operator. Stand apart from the host, face different directions and verify each player builds at their own site.
 
 
+- **Castle** — Check the gate on multiple headings. Walk to the throne, visit the four workshops and climb both stairways. Complete a circuit through all four lookouts without flight. Inspect the guardrails, lights and fountain for gaps or leaks. Check command errors and missing sections on mobile. Capture a front view and an elevated three-quarter view in Minecraft.
 - **Parkour** — Inspect the full pool and overhead clearance from above in Creative. Switch to Survival with full hunger and no effects. Complete all 29 jumps without flight or placed blocks. Miss jumps at each stage, retry both stairways and check the lit exit for fall damage. Try the stand with a second player, mobile controls and a second heading.
 - **Dungeon** — Enter straight ahead. Follow the lit halls to the far exit. Look behind the front-left room’s pillar for a turning passage and open the empty treasure chest.
 - **Treehouse** — Climb the wooden steps straight ahead. Enter the cabin, walk out to the fenced right-hand lookout and return. Check the canopy remains after reloading.
