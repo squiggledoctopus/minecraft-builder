@@ -36,9 +36,9 @@ python -m unittest discover -s tests -v
 
 The tests open the local HTML file directly. To use an existing Chromium installation, skip the browser installation and set `CHROMIUM_PATH` to its executable path.
 
-## Squiggle Builds 1.0.2
+## Squiggle Builds 1.0.3
 
-Instant structures for Minecraft Bedrock.
+Instant structures for Minecraft Bedrock. Requires Bedrock 1.20.10 or later.
 
 [Download Squiggle Builds](https://squiggledoctopus.github.io/minecraft-builder/downloads/SquiggleBuilds.mcpack)
 by SquiggleDoctopus. For review before deployment, use
@@ -55,11 +55,11 @@ Removing a pack leaves existing structures in place.
 ### Install
 
 1. Open the downloaded `.mcpack` with Minecraft Bedrock and wait for the import result.
-2. Create a disposable Creative world. In its settings, open **Behaviour Packs → My Packs**, select **Squiggle Builds 1.0.2** and activate it. Check the active packs before entering the world.
+2. Create a disposable Creative world. In its settings, open **Behaviour Packs → My Packs**, select **Squiggle Builds 1.0.3** and activate it. Check the active packs before entering the world.
 3. Enable cheats in the test world and make sure you have command permissions. Cheats may disable achievements.
 4. Type `/function help` in chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
 
-Check that help shows **Squiggle Builds 1.0.2** and all 12 builds.
+Check that help shows **Squiggle Builds 1.0.3** and all 12 builds.
 
 ### Placement
 
@@ -105,7 +105,7 @@ Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
 (`rym` and `ry`). No nearest-player lookup or shared state is involved.
 Direct command-block and server console calls have no player and cannot build.
-Use player chat. The cottage packager rotates Bedrock stair slopes
+Use player chat. The manifest targets Bedrock 1.20.10 for the `=` block-state syntax. The cottage packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
@@ -180,7 +180,7 @@ then reopen the world and check activation again.
 
 In a fresh Creative world with cheats, check these placements on each device.
 If help shows an older version, check the active pack in world settings. Back up
-worlds before removing older copies. Try 1.0.2 alone in a fresh test world.
+worlds before removing older copies. Try 1.0.3 alone in a fresh test world.
 
 - **Bridge** — Face each cardinal direction across water. Check deck height, fences, supports, lights and the untouched bank. Repeat near diagonals and looking sharply up and down. Only one bridge should appear each time.
 - **Facing** — Repeat castle, maze and bunker on different headings. Walk through the near openings and descend the shaft. Check your starting column above and below ground.
@@ -196,5 +196,5 @@ worlds before removing older copies. Try 1.0.2 alone in a fresh test world.
 
 Static tests model commanded blocks and basic walking clearance. They cannot
 verify Bedrock parsing, jump timing, fluid updates or device performance.
-Android and Fire acceptance for 1.0.2 is pending. Realm and PS5 compatibility
+Android and Fire acceptance for 1.0.3 is pending. Realm and PS5 compatibility
 remain unverified.
