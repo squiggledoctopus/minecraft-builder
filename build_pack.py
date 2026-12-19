@@ -14,7 +14,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Source X at the near edge (Z=3) aligned with the player's path.
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
-    "castle": 16, "maze": 4, "pyramid": 13, "bunker": 5,
+    "castle": 22, "maze": 4, "pyramid": 13, "bunker": 5,
     "skyscraper": 9, "dungeon": 7, "treehouse": 10, "arena": 12,
     "house": 10, "village": 23,
 }
@@ -36,16 +36,16 @@ def point(tokens):
 
 
 def commands(path, offset=(0, 0, 0)):
-    """Flatten cottage calls before rotating their absolute template points."""
+    """Flatten shared template calls before rotating their absolute template points."""
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#"):
             continue
         parts = line.split()
         if parts[0] == "say":
             yield line
-        elif parts[:2] == ["execute", "positioned"] and parts[5:] == [
-                "run", "function", "internal/house"]:
-            yield from commands(path.parent / "internal/house.mcfunction", point(parts[2:5]))
+        elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
+              and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower")):
+            yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
         elif parts[0] in ("fill", "setblock"):
             yield parts, offset
         else:

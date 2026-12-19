@@ -11,8 +11,8 @@ from build_pack import build_pack
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
-ORIGINAL = {"castle", "maze", "pyramid", "bunker", "bridge", "skyscraper"}
-BUILDS = ORIGINAL | {"parkour", "dungeon", "treehouse", "arena", "village", "house"}
+ORIGINAL = {"maze", "pyramid", "bunker", "bridge", "skyscraper"}
+BUILDS = ORIGINAL | {"castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
 
 
 class PackTests(unittest.TestCase):
@@ -43,11 +43,11 @@ class PackTests(unittest.TestCase):
                 self.assertGreaterEqual(header["min_engine_version"], [1, 20, 10])
 
     def test_original_build_commands(self):
-        # Preserve the six original functions without shipping the development pack.
+        # Preserve the five unchanged original functions without shipping the development pack.
         commands = b"".join((SOURCE / "functions" / f"{name}.mcfunction").read_bytes()
                             for name in sorted(ORIGINAL))
         self.assertEqual(hashlib.sha256(commands).hexdigest(),
-                         "1f4d9653e95acb7a23f763447f550f7e54f48a69ffe740ebc96e54421497a5f7")
+                         "130cfebde5bd2b327cb5fd4f4184126a29c1bcc794904f0b842a274e8e92d624")
 
     def test_help(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -58,7 +58,8 @@ class PackTests(unittest.TestCase):
         self.assertIn("overwrite", lines[0])
         self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.3: Face the build site"))
         self.assertIn("house 15 wide x 17 deep, village 41 x 38", lines[-2])
-        self.assertCountEqual(lines[1:-2], [f"say /function {name}" for name in BUILDS])
+        self.assertIn("Crownwater Castle: 39 x 39, clear 24 high", lines[-3])
+        self.assertCountEqual(lines[1:-3], [f"say /function {name}" for name in BUILDS])
 
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -77,7 +78,9 @@ class PackTests(unittest.TestCase):
                               archive.read(f"functions/{name}.mcfunction"))
             for path in archive.namelist():
                 content = archive.read(path)
-                self.assertNotIn(b"internal/house", content)
+                self.assertNotIn(b"internal/", content)
+                if path.endswith(".mcfunction"):
+                    self.assertLessEqual(len(content.splitlines()), 10000, path)
             expected = json.loads((SOURCE / "manifest.json").read_bytes())
             version = ".".join(map(str, expected["header"]["version"]))
             expected["header"]["name"] = f"Squiggle Builds {version}"

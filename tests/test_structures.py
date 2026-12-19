@@ -9,7 +9,7 @@ from pathlib import Path
 FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
 # Inclusive template bounds before rotation.
 BOUNDS = {
-    "castle": ((3, 29), (-1, 11), (3, 29)),
+    "castle": ((3, 41), (-1, 23), (3, 41)),
     "maze": ((3, 21), (-1, 2), (3, 21)),
     "pyramid": ((3, 23), (-1, 9), (3, 23)),
     "bunker": ((3, 17), (-6, 0), (3, 17)),
@@ -37,13 +37,10 @@ def blocks(name, origin=(0, 0, 0), source=None):
         if not line or line.startswith(("#", "say ")):
             continue
         parts = line.split()
-        if name in {"village", "house"} and parts[:2] == ["execute", "positioned"]:
-            if parts[5] != "run":
+        if parts[:2] == ["execute", "positioned"]:
+            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/tower"):
                 raise ValueError(line)
-            command = " ".join(parts[6:])
-            if command == "function internal/house":
-                command = None
-            world.update(blocks("internal/house", point(parts[2:5]), command))
+            world.update(blocks(parts[7], point(parts[2:5])))
             continue
         if parts[0] not in ("fill", "setblock"):
             raise ValueError(line)
@@ -105,6 +102,80 @@ class StructureTests(unittest.TestCase):
             with self.subTest(name=name):
                 actual = tuple((min(axis), max(axis)) for axis in zip(*blocks(name)))
                 self.assertEqual(actual, bounds)
+
+    def test_castle_gate_and_courtyard(self):
+        world = blocks("castle")
+        walk = reachable(world, (22, -1, 3))
+        for z in range(3, 18):
+            for x in range(20, 25):
+                self.assertIn((x, -1, z), walk)
+                for y in range(3):
+                    self.assertEqual(world[x, y, z], "air")
+        self.assertEqual(world[22, 3, 5], "iron_bars")
+        for x in (18, 26):
+            for z in range(17, 26):
+                self.assertIn((x, -1, z), walk)
+        for z in range(25, 30):
+            self.assertEqual(world[22, -1, z], "red_wool")
+            self.assertIn((22, 0 if z == 29 else -1, z), walk)
+        self.assertIn((22, 1, 30), walk)
+        self.assertEqual(world[22, 1, 30], "spruce_stairs")
+        self.assertEqual(world[22, 4, 31], "gold_block")
+        # Close only the gateway. No second route through the outer curtain.
+        for x, y in product(range(19, 26), range(6)):
+            world[x, y, 5] = "stone_bricks"
+        outside = reachable(world, (22, -1, 3))
+        self.assertNotIn((22, -1, 14), outside)
+
+    def test_castle_circuit(self):
+        world = blocks("castle")
+        walk = reachable(world, (22, -1, 3))
+        for x in (12, 13, 31, 32):
+            for h in range(7):
+                self.assertEqual(world[x, h, 22-h], "spruce_stairs")
+                self.assertIn((x, h, 22-h), walk)
+                for clearance in range(1, 4):
+                    self.assertEqual(world[x, h+clearance, 22-h], "air")
+        for x, z in product((9, 35), repeat=2):
+            for y in (-1, 6):
+                self.assertIn((x, y, z), walk)
+            self.assertIn((x+1, -1, z+2), walk)
+            self.assertEqual(world[x+2, 0, z+2], "crafting_table")
+            self.assertEqual(world[x, 9, z+(-4 if z == 9 else 4)], "glass")
+        for i in range(9, 36):
+            for side in (9, 35):
+                self.assertIn((side, 6, i), walk)
+                self.assertIn((i, 6, side), walk)
+        for i in range(14, 31):
+            for edge in (7, 11, 33, 37):
+                self.assertNotEqual(world[i, 7, edge], "air")
+                if i != 15 or edge not in (11, 33):  # Stair landings
+                    self.assertNotEqual(world[edge, 7, i], "air")
+
+    def test_castle_spires_and_basin(self):
+        world = blocks("castle")
+        for x, z in product((9, 35), repeat=2):
+            for y, radius in enumerate((6, 5, 4, 4, 3, 2, 2, 1, 1), 13):
+                for i in range(-radius, radius+1):
+                    for pos in [(x+i, y, z), (x, y, z+i)]:
+                        self.assertIn(world[pos], {"dark_prismarine", "warped_planks"})
+                self.assertEqual(world[x+radius, y, z+radius], "air" if radius > 1 else "dark_prismarine")
+            self.assertEqual(world[x, 23, z], "gold_block")
+        water = {pos for pos, block in world.items() if block == "water"}
+        self.assertEqual(water, set(product(range(20, 25), [0], range(19, 24))) - {(22, 0, 21)})
+        for x, y, z in water:
+            self.assertEqual(world[x, -1, z], "stone_bricks")
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                self.assertIn(world[x+dx, y, z+dz], {"water", "deepslate_bricks", "chiseled_stone_bricks"})
+
+    def test_castle_stair_rotation(self):
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            lines = pack.read("functions/castle.mcfunction").decode().splitlines()
+        for yaw, up, left, right, seat in [(0, 3, 0, 1, 2), (90, 0, 2, 3, 1),
+                                           (180, 2, 1, 0, 3), (-90, 1, 3, 2, 0)]:
+            slopes = [int(re.search(r'weirdo_direction"=(\d)', line)[1])
+                      for line in dispatch(lines, yaw) if "_stairs " in line]
+            self.assertEqual(slopes, [up]*14 + [left, right]*7 + [seat])
 
     def test_parkour_jumps(self):
         world = blocks("parkour")
@@ -275,7 +346,7 @@ class StructureTests(unittest.TestCase):
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
-        entrances = dict(castle=16, maze=4, pyramid=13, bunker=5, skyscraper=9,
+        entrances = dict(castle=22, maze=4, pyramid=13, bunker=5, skyscraper=9,
                          dungeon=7, treehouse=10, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
