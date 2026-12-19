@@ -14,7 +14,7 @@ BOUNDS = {
     "pyramid": ((3, 23), (-1, 9), (3, 23)),
     "bunker": ((3, 17), (-6, 0), (3, 17)),
     "bridge": ((3, 27), (-5, 1), (3, 7)),
-    "skyscraper": ((3, 15), (-1, 30), (3, 15)),
+    "skyscraper": ((3, 23), (-3, 55), (3, 23)),
     "parkour": ((3, 35), (-2, 23), (-5, 41)),
     "dungeon": ((3, 23), (-1, 4), (3, 23)),
     "treehouse": ((3, 17), (-1, 15), (3, 20)),
@@ -38,7 +38,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             continue
         parts = line.split()
         if parts[:2] == ["execute", "positioned"]:
-            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/tower"):
+            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/tower", "internal/flight"):
                 raise ValueError(line)
             world.update(blocks(parts[7], point(parts[2:5])))
             continue
@@ -49,6 +49,10 @@ def blocks(name, origin=(0, 0, 0), source=None):
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
         mode = args[1:]
+        if block == "wall_sign":
+            if len(mode) != 1 or not re.fullmatch(r'\["facing_direction"=[2-5]\]', mode[0]):
+                raise ValueError(line)
+            mode = []
         if block in ("dark_oak_stairs", "spruce_stairs"):
             if len(mode) != 1 or not re.fullmatch(
                     r'\["weirdo_direction"=[0-3],"upside_down_bit"=false\]', mode[0]):
@@ -102,6 +106,96 @@ class StructureTests(unittest.TestCase):
             with self.subTest(name=name):
                 actual = tuple((min(axis), max(axis)) for axis in zip(*blocks(name)))
                 self.assertEqual(actual, bounds)
+
+    def test_tower_rooms_and_setbacks(self):
+        w = blocks("skyscraper")
+        for y, left, front in [(1, 4, 5), (19, 5, 6), (37, 6, 7)]:
+            for x in (left, 26-left):
+                self.assertEqual(w[x, y, 11], "light_blue_stained_glass")
+            self.assertEqual(w[13, y+6, front], "light_blue_stained_glass")
+            self.assertEqual(w[left, y, front], "smooth_quartz")
+            self.assertEqual(w[left+1, y, front-1], "sea_lantern")
+        self.assertEqual(w[20, 55, 10], "smooth_quartz")
+        self.assertEqual(w[20, 53, 11], "sea_lantern")
+        for pos, material in {
+            (8, 0, 9): "spruce_planks", (18, 0, 7): "dark_oak_stairs",
+            (7, 6, 18): "crafting_table", (8, 12, 10): "polished_blackstone",
+            (6, 19, 12): "bookshelf", (8, 24, 8): "polished_blackstone",
+            (10, 33, 11): "gold_block", (8, 36, 10): "blue_wool",
+            (8, 42, 10): "red_wool", (14, 42, 8): "polished_blackstone",
+            (15, 42, 19): "dark_oak_stairs", (7, 48, 19): "dark_oak_stairs",
+        }.items():
+            self.assertEqual(w[pos], material)
+
+    def test_tower_dry_route(self):
+        w = blocks("skyscraper")
+        # No assistance from the lift, furniture, pool or glass railings.
+        walk = reachable(w, (13, -1, 3))
+        for z in range(3, 12):
+            self.assertIn((13, -1, z), walk)
+        for h in range(0, 48, 6):
+            self.assertIn((12, h-1, 11), walk)
+            self.assertIn((14, h-1, 11), walk)
+            self.assertIn((17, h+5, 11), walk)
+            for x in range(14, 19):
+                self.assertIn((x, h+2, 15), walk)
+            for x, i in product((14, 15, 17, 18), range(3)):
+                y = h+i if x < 16 else h+5-i
+                z = 12+i
+                self.assertIn((x, y, z), walk)
+                self.assertEqual(w[x, y, z], "spruce_stairs")
+                self.assertTrue(all(w[x, y+j, z] == "air" for j in (1, 2, 3)))
+            for x, z in product((13, 19), range(12, 18)):
+                self.assertEqual(w[x, h, z], "glass")
+            self.assertEqual(w[16, h, 12], "smooth_quartz")
+        for pos in [(10, 41, 10), (12, 41, 17), (9, 47, 15), (10, 47, 13),
+                    (7, 47, 18), (18, 47, 7), (9, -2, 13), (9, -3, 14)]:
+            self.assertIn(pos, walk)
+        for x, z in product(range(5, 22), range(6, 22)):
+            if x in (5, 21) or z in (6, 21):
+                self.assertTrue(all(w[x, y, z] == "glass" for y in range(48, 51)))
+        for x in range(14, 19):
+            self.assertEqual(w[x, 48, 17], "glass")
+            if x <= 16:
+                self.assertEqual(w[x, 48, 12], "glass")
+
+    def test_tower_water_and_lift_entry(self):
+        w = blocks("skyscraper")
+        pool = set(product(range(7, 12), [47], range(9, 13)))
+        column = {(9, y, 16) for y in range(-2, 48)}
+        self.assertEqual({p for p, b in w.items() if b == "water"}, pool | column)
+        for x, y, z in pool:
+            self.assertIn(w[x, y-1, z], {"prismarine", "sea_lantern"})
+            self.assertEqual(w[x, y+1, z], "air")
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                self.assertIn(w[x+dx, y, z+dz], {"water", "oak_planks", "sea_lantern", "smooth_quartz"})
+        self.assertEqual(w[9, -3, 16], "soul_sand")
+        for _, y, _ in column:
+            for x, z in ((8, 16), (10, 16), (9, 17)):
+                self.assertEqual(w[x, y, z], "glass")
+            if y < 0:
+                self.assertEqual(w[9, y, 15], "wall_sign")
+                self.assertEqual(w[8, y, 15], "smooth_quartz")
+            else:
+                self.assertEqual(w[9, y, 15], "glass" if y < 47 else "emerald_block")
+        for y in (48, 49):
+            self.assertEqual(w[9, y, 16], "air")
+            self.assertEqual(w[9, y, 15], "air")
+            for x, z in ((8, 16), (10, 16), (9, 17)):
+                self.assertEqual(w[x, y, z], "glass")
+
+    def test_tower_rotated_flights_and_signs(self):
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            lines = pack.read("functions/skyscraper.mcfunction").decode().splitlines()
+        for yaw, up, back, sign in [(0, 2, 3, 5), (90, 1, 0, 3),
+                                    (180, 3, 2, 4), (-90, 0, 1, 2)]:
+            selected = dispatch(lines, yaw)
+            slopes = [int(re.search(r'weirdo_direction"=(\d)', line)[1])
+                      for line in selected if "spruce_stairs" in line]
+            self.assertEqual(slopes, ([up]*3 + [back]*3)*8)
+            signs = [line.split()[-1] for line in selected if "wall_sign" in line]
+            self.assertEqual(signs, [f'["facing_direction"={sign}]'])
+            self.assertIn("soul_sand", selected[-2])
 
     def test_castle_gate_and_courtyard(self):
         world = blocks("castle")
@@ -346,7 +440,7 @@ class StructureTests(unittest.TestCase):
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
-        entrances = dict(castle=22, maze=4, pyramid=13, bunker=5, skyscraper=9,
+        entrances = dict(castle=22, maze=4, pyramid=13, bunker=5, skyscraper=13,
                          dungeon=7, treehouse=10, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:

@@ -11,8 +11,8 @@ from build_pack import build_pack
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
-ORIGINAL = {"maze", "pyramid", "bunker", "bridge", "skyscraper"}
-BUILDS = ORIGINAL | {"castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
+ORIGINAL = {"maze", "pyramid", "bunker", "bridge"}
+BUILDS = ORIGINAL | {"skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
 
 
 class PackTests(unittest.TestCase):
@@ -43,11 +43,11 @@ class PackTests(unittest.TestCase):
                 self.assertGreaterEqual(header["min_engine_version"], [1, 20, 10])
 
     def test_original_build_commands(self):
-        # Preserve the five unchanged original functions without shipping the development pack.
+        # Preserve the four unchanged original functions without shipping the development pack.
         commands = b"".join((SOURCE / "functions" / f"{name}.mcfunction").read_bytes()
                             for name in sorted(ORIGINAL))
         self.assertEqual(hashlib.sha256(commands).hexdigest(),
-                         "130cfebde5bd2b327cb5fd4f4184126a29c1bcc794904f0b842a274e8e92d624")
+                         "519ca2badd501f051f43099cde4867507f9786caf8ab570cd14b1d04c2dd6161")
 
     def test_help(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -59,7 +59,8 @@ class PackTests(unittest.TestCase):
         self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.3: Face the build site"))
         self.assertIn("house 15 wide x 17 deep, village 41 x 38", lines[-2])
         self.assertIn("Crownwater Castle: 39 x 39, clear 24 high", lines[-3])
-        self.assertCountEqual(lines[1:-3], [f"say /function {name}" for name in BUILDS])
+        self.assertIn("Squiggle Tower: flat 21 x 21, clear 56 high and 3 below", lines[-4])
+        self.assertCountEqual(lines[1:-4], [f"say /function {name}" for name in BUILDS])
 
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:

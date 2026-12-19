@@ -15,7 +15,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
     "castle": 22, "maze": 4, "pyramid": 13, "bunker": 5,
-    "skyscraper": 9, "dungeon": 7, "treehouse": 10, "arena": 12,
+    "skyscraper": 13, "dungeon": 7, "treehouse": 10, "arena": 12,
     "house": 10, "village": 23,
 }
 
@@ -44,7 +44,7 @@ def commands(path, offset=(0, 0, 0)):
         if parts[0] == "say":
             yield line
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
-              and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower")):
+              and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight")):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
         elif parts[0] in ("fill", "setblock"):
             yield parts, offset
@@ -54,6 +54,7 @@ def commands(path, offset=(0, 0, 0)):
 
 # Bedrock stair states point uphill. Source templates face along +Z.
 STAIR_DIRECTIONS = ("east", "west", "south", "north")
+SIGN_DIRECTIONS = ("north", "south", "west", "east")  # facing_direction 2..5
 COMPASS = ("south", "west", "north", "east")
 
 
@@ -61,13 +62,18 @@ def rotate_state(state, direction):
     turns = ((0, 1), (-1, 0), (0, -1), (1, 0)).index(direction)
     stairs = re.fullmatch(r'\["weirdo_direction"=([0-3]),"upside_down_bit"=false\]', state)
     cardinal = re.fullmatch(r'\["minecraft:cardinal_direction"="(north|south|east|west)"\]', state)
-    if stairs:
+    sign = re.fullmatch(r'\["facing_direction"=([2-5])\]', state)
+    if sign:
+        facing = SIGN_DIRECTIONS[int(sign[1])-2]
+    elif stairs:
         facing = STAIR_DIRECTIONS[int(stairs[1])]
     elif cardinal:
         facing = cardinal[1]
     else:
         raise ValueError(f"Unsupported directional state: {state}")
     rotated = COMPASS[(COMPASS.index(facing) + turns) % 4]
+    if sign:
+        return f'["facing_direction"={SIGN_DIRECTIONS.index(rotated)+2}]'
     if stairs:
         return f'["weirdo_direction"={STAIR_DIRECTIONS.index(rotated)},"upside_down_bit"=false]'
     return f'["minecraft:cardinal_direction"="{rotated}"]'

@@ -46,6 +46,7 @@ class BuilderTests(unittest.TestCase):
                 self.page.set_viewport_size({"width": width, "height": 720})
                 self.assertTrue(card.get_by_role("heading", name="Squiggle Builds").is_visible())
                 self.assertTrue(link.is_visible())
+                self.assertTrue(card.get_by_text("Skyscraper · Squiggle Tower").is_visible())
                 self.assertTrue(card.get_by_text("Crownwater Castle").is_visible())
                 self.assertTrue(card.get_by_text("House · Lantern Cottage").is_visible())
                 self.assertTrue(card.get_by_text("Parkour · Sky Circuit").is_visible())

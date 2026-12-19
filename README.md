@@ -92,7 +92,7 @@ Your starting column is never targeted.
 | `/function pyramid` | 21 × 11 × 21 | −10…10 | −1…9 | 3…23 |
 | `/function bunker` | 15 × 7 × 15 | −12…2 | −6…0 | 3…17 |
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
-| `/function skyscraper` | 13 × 32 × 13 | −6…6 | −1…30 | 3…15 |
+| `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
 | `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
 | `/function dungeon` | 21 × 6 × 21 | −16…4 | −1…4 | 3…23 |
 | `/function treehouse` | 15 × 17 × 18 | −7…7 | −1…15 | 3…20 |
@@ -109,6 +109,28 @@ Use player chat. The manifest targets Bedrock 1.20.10 for the `=` block-state sy
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### Squiggle Tower · `/function skyscraper`
+
+Face a flat, dry site in a non-freezing area. Allow **21 × 21 blocks**, ten to
+either side and 3–23 ahead. The tower clears **56 layers** from foot level
+through the illuminated crown and replaces up to three ground layers for
+the lift. It overwrites blocks without checking the terrain.
+
+Follow the gold floor markers to the two-wide wooden stairs. Turn at the
+glass landing, then cross back to the next gold marker. The nine levels are
+reception, offices, conference suite, reading lounge, café, garden gallery,
+apartment, penthouse and the roof deck. Enjoy the shallow 5 × 4 rooftop pool
+and the view through the glass rail. Use the same stairs to return.
+
+**Express lift (pending Bedrock playtest).** Look for emerald steps and two
+lights beside the glass column in the lobby. The steps lead down to a pair
+of wall signs intended to keep water in the shaft. Check for rising bubbles
+and leaks before entering. Walk through the signs into the column, then
+turn back towards the emerald tile to step out on the roof. There are no
+intermediate stops. If the water is still, frozen or leaking, stay out and
+use the stairs. The pack places water sources before the soul sand. Static
+checks cannot confirm bubble propagation, sign behaviour or player movement.
 
 ### Crownwater Castle · `/function castle`
 
@@ -176,7 +198,8 @@ python -m unittest discover -s tests -p 'test_structures.py' -v
 
 These commands use only the Python standard library.
 The packager expands the cottage into house and village and the watchtower
-into all four corners of the castle before rotating them. Install the built
+into all four corners of the castle. It repeats the tower stair flight eight times
+and rotates wall signs using Bedrock `facing_direction` values 2–5. Install the built
 archive. The helpers stay out of autocomplete. Castle clearance uses two
 18,252-block fills. The generated castle stays below Bedrock’s
 [10,000-command limit](https://learn.microsoft.com/en-us/minecraft/creator/documents/functionsintroduction)
@@ -203,6 +226,7 @@ worlds before removing older copies. Try 1.0.3 alone in a fresh test world.
 - **Multiplayer** — Join as an operator. Stand apart from the host, face different directions and verify each player builds at their own site.
 
 
+- **Skyscraper** — Inspect the entrance and setbacks at several headings, day and night. Walk up and down all eight flights without flying. Check the penthouse, pool lining, guardrails and dry lower floors. In Creative check the lift for bubbles at every level, enter through the signs, exit onto emerald and recheck for leaks after reloading. Repeat on mobile and capture the lobby, roof and a front corner view.
 - **Castle** — Check the gate on multiple headings. Walk to the throne, visit the four workshops and climb both stairways. Complete a circuit through all four lookouts without flight. Inspect the guardrails, lights and fountain for gaps or leaks. Check command errors and missing sections on mobile. Capture a front view and an elevated three-quarter view in Minecraft.
 - **Parkour** — Inspect the full pool and overhead clearance from above in Creative. Switch to Survival with full hunger and no effects. Complete all 29 jumps without flight or placed blocks. Miss jumps at each stage, retry both stairways and check the lit exit for fall damage. Try the stand with a second player, mobile controls and a second heading.
 - **Dungeon** — Enter straight ahead. Follow the lit halls to the far exit. Look behind the front-left room’s pillar for a turning passage and open the empty treasure chest.
