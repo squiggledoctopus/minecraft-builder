@@ -59,5 +59,5 @@ class PackTests(unittest.TestCase):
             for path in archive.namelist():
                 content = archive.read(path)
                 self.assertNotIn(b"internal/house", content)
-                if path not in {"functions/house.mcfunction", "functions/village.mcfunction"}:
+                if path in {"manifest.json", "functions/help.mcfunction"}:
                     self.assertEqual(content, (SOURCE / path).read_bytes())

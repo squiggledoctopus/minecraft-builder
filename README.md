@@ -63,36 +63,50 @@ Check that help shows **Squiggle Builds 1.0.0** and all 12 builds.
 
 ### Placement
 
-Run from player chat. All twelve builds extend east (+X) and south (+Z),
-starting at least three blocks along each axis, independent of facing. The
-offsets below are relative to the block at your feet. Use flat, clear land
-with a walkable approach at foot level for land builds. Keep
-the whole area loaded, within world height limits and clear of other players,
-fluids and falling blocks.
+**Stand, face, build.** In player chat, run a function while facing the site.
+The nearest cardinal direction wins, even when looking up or down. Exact SE
+and SW ties go south, NE goes east and NW goes west. This applies only to
+Squiggle Builds. The browser generator still uses world axes.
 
-Y 0 is foot level. These are inclusive bounds
-of the commands, including air, foundations, roofs and supports. They describe
-the area to check, not a guarantee of clearance or a count of solid blocks.
+For a bridge, stand on the last solid block of the bank and face across.
+The deck starts on the next block at ground level (Y −1), centred on your
+path. It extends 25 blocks with fixed supports. Check the span and headroom.
+All other builds leave two untouched rows ahead. Walk straight towards the
+entrance, steps or start pad. The bunker shaft is five blocks ahead.
+The village starts at the cross street with paths on either side of the well.
 
-| Command | Size X × Y × Z | X offsets | Y offsets | Z offsets |
+**Builds overwrite blocks.** Use level, clear terrain. Check overhead and
+underground, especially for the bunker. Avoid other players, falling blocks
+and fluids except under the bridge. There is no terrain adjustment or collision
+check. Keep the whole site loaded and within world height limits. A completion
+message does not guarantee every command succeeded.
+
+Inclusive offsets from your feet after snapping. Across is negative to your
+left and positive to your right. Y is vertical. Bounds include air and supports.
+Your starting column is never targeted.
+
+| Command | Width × height × depth | Across | Y | Ahead |
 | --- | --- | --- | --- | --- |
-| `/function castle` | 27 × 13 × 27 | +3…+29 | −1…+11 | +3…+29 |
-| `/function maze` | 19 × 4 × 19 | +3…+21 | −1…+2 | +3…+21 |
-| `/function pyramid` | 21 × 11 × 21 | +3…+23 | −1…+9 | +3…+23 |
-| `/function bunker` | 15 × 7 × 15 | +3…+17 | −6…0 | +3…+17 |
-| `/function bridge` | 25 × 7 × 5 | +3…+27 | −5…+1 | +3…+7 |
-| `/function skyscraper` | 13 × 32 × 13 | +3…+15 | −1…+30 | +3…+15 |
-| `/function parkour` | 22 × 7 × 11 | +3…+24 | −1…+5 | +3…+13 |
-| `/function dungeon` | 21 × 6 × 21 | +3…+23 | −1…+4 | +3…+23 |
-| `/function treehouse` | 15 × 17 × 18 | +3…+17 | −1…+15 | +3…+20 |
-| `/function arena` | 19 × 7 × 19 | +3…+21 | −1…+5 | +3…+21 |
-| `/function house` | 7 × 5 × 7 | +3…+9 | −1…+3 | +3…+9 |
-| `/function village` | 23 × 8 × 24 | +3…+25 | −2…+5 | +3…+26 |
+| `/function castle` | 27 × 13 × 27 | −13…13 | −1…11 | 3…29 |
+| `/function maze` | 19 × 4 × 19 | −17…1 | −1…2 | 3…21 |
+| `/function pyramid` | 21 × 11 × 21 | −10…10 | −1…9 | 3…23 |
+| `/function bunker` | 15 × 7 × 15 | −12…2 | −6…0 | 3…17 |
+| `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
+| `/function skyscraper` | 13 × 32 × 13 | −6…6 | −1…30 | 3…15 |
+| `/function parkour` | 11 × 7 × 22 | −2…8 | −1…5 | 3…24 |
+| `/function dungeon` | 21 × 6 × 21 | −16…4 | −1…4 | 3…23 |
+| `/function treehouse` | 15 × 17 × 18 | −7…7 | −1…15 | 3…20 |
+| `/function arena` | 19 × 7 × 19 | −9…9 | −1…5 | 3…21 |
+| `/function house` | 7 × 5 × 7 | −3…3 | −1…3 | 3…9 |
+| `/function village` | 23 × 8 × 24 | −11…11 | −2…5 | 3…26 |
 
-The bridge runs east with its deck at Y −1. The bunker's scaffolding reaches
-foot level at X +5, Z +5. Check underground and overhead before building.
-World height and loaded chunks can limit placement. A completion message alone
-does not confirm that every command succeeded.
+The packager expands each template into four sets of relative coordinates.
+Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
+check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
+(`rym` and `ry`). No nearest-player lookup or shared state is involved.
+Direct command-block and server console calls have no player and cannot build.
+Use player chat. Current templates have no explicit directional block states.
+Any future directional states will need their own rotation handling.
 
 ### Build and test
 
@@ -123,13 +137,20 @@ Confirm the help warning and all twelve public names. Run each build in a separa
 area, check its position against the table, inspect the structure and messages,
 then reopen the world and check activation again.
 
-Check these routes on both devices before accepting the new builds.
+In a fresh Creative world with cheats, check these placements on each device.
+If the unchanged 1.0.0 identity blocks import, back up worlds, deactivate and
+remove the installed copy before importing the rebuilt pack.
 
-- **Parkour** — Start on emerald and jump east across wide pads. Turn south at the lights, then west across single diamond blocks to gold. Complete all 13 intermediate pads without flying. Try a missed jump and walk back along the grass.
-- **Dungeon** — Enter at X +7 on the north wall. Follow the lit halls to the south exit. Look behind the northeast room’s pillar for a turning passage and open the empty treasure chest.
-- **Treehouse** — Climb the wooden steps south from X +10, Z +3. Enter the cabin, walk out to the fenced west lookout and return. Check the canopy remains after reloading.
-- **Arena** — Enter through the north opening, try the floor with a friend and climb both sets of spectator steps in the south corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
-- **House** — Check that only `house` appears for the cottage in autocomplete. Stand on flat ground and run `/function house`. Check the starting column is untouched, enter from the north at X +6 and try the chest and crafting table.
+- **Bridge** — Face each cardinal direction across water. Check deck height, fences, supports, lights and the untouched bank. Repeat near diagonals and looking sharply up and down. Only one bridge should appear each time.
+- **Facing** — Repeat castle, maze and bunker on different headings. Walk through the near openings and descend the shaft. Check your starting column above and below ground.
+- **Multiplayer** — Join as an operator. Stand apart from the host, face different directions and verify each player builds at their own site.
+
+
+- **Parkour** — Start on emerald and jump forward across wide pads. Turn right at the lights, then back across single diamond blocks to gold. Complete all 13 intermediate pads without flying. Try a missed jump and walk back along the grass.
+- **Dungeon** — Enter straight ahead. Follow the lit halls to the far exit. Look behind the front-left room’s pillar for a turning passage and open the empty treasure chest.
+- **Treehouse** — Climb the wooden steps straight ahead. Enter the cabin, walk out to the fenced right-hand lookout and return. Check the canopy remains after reloading.
+- **Arena** — Enter through the near opening, try the floor with a friend and climb both sets of spectator steps in the far corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
+- **House** — Check that only `house` appears for the cottage in autocomplete. Stand on flat ground and run `/function house`. Check the starting column is untouched, enter straight ahead and try the chest and crafting table.
 - **Village** — Follow both streets to all four houses, open each chest and use each crafting table. Walk around the well and check the wheat beds and irrigation.
 
 Static tests model commanded blocks and basic walking clearance. They cannot

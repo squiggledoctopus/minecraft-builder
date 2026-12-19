@@ -50,7 +50,7 @@ Tagline: **Big builds. Tiny commands.**
 - Use Bedrock-compatible commands and vanilla blocks.
 - Keep public function names short, descriptive and stable.
 - Place structures relative to the invocation position.
-- Start structures at least three blocks east and south of the player unless explicitly documented otherwise.
+- Snap player yaw to the nearest cardinal, ignoring pitch. Start three blocks ahead, except the bridge one block ahead.
 - Avoid modifying the player's starting column.
 - Document inclusive construction bounds and terrain requirements.
 - Prioritise playable, accessible structures over purely decorative geometry.
