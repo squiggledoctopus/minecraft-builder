@@ -1,13 +1,20 @@
 """Static checks for the small command subset used by the newer builds."""
 
+import re
 import unittest
 from zipfile import ZipFile
 from itertools import product
 from pathlib import Path
 
 FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
-# Inclusive X, Y, Z bounds relative to the player.
+# Inclusive template bounds before rotation.
 BOUNDS = {
+    "castle": ((3, 29), (-1, 11), (3, 29)),
+    "maze": ((3, 21), (-1, 2), (3, 21)),
+    "pyramid": ((3, 23), (-1, 9), (3, 23)),
+    "bunker": ((3, 17), (-6, 0), (3, 17)),
+    "bridge": ((3, 27), (-5, 1), (3, 7)),
+    "skyscraper": ((3, 15), (-1, 30), (3, 15)),
     "parkour": ((3, 24), (-1, 5), (3, 13)),
     "dungeon": ((3, 23), (-1, 4), (3, 23)),
     "treehouse": ((3, 17), (-1, 15), (3, 20)),
@@ -44,14 +51,19 @@ def blocks(name, origin=(0, 0, 0), source=None):
         end = point(parts[4:7]) if parts[0] == "fill" else start
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
-        if args != ["minecraft:" + block]:
+        mode = args[1:]
+        if args[0] != "minecraft:" + block or mode not in ([], ["hollow"], ["outline"]):
             raise ValueError(line)
         axes = [range(a, b + 1) for a, b in zip(start, end)]
         volume = len(axes[0]) * len(axes[1]) * len(axes[2])
         if not 1 <= volume <= 32768:
             raise ValueError(line)
         for pos in product(*axes):
-            world[pos] = block
+            if mode and all(a < v < b for a, v, b in zip(start, pos, end)):
+                if mode == ["hollow"]:
+                    world[pos] = "air"
+            else:
+                world[pos] = block
     return world
 
 
@@ -132,9 +144,72 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(house[4, 0, 8], "crafting_table")
         self.assertEqual(house[8, 0, 8], "chest")
 
-    def test_packed_cottages_match_source(self):
-        download = FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack"
-        with ZipFile(download) as archive:
-            for name in ("house", "village"):
-                source = archive.read(f"functions/{name}.mcfunction").decode()
-                self.assertEqual(blocks(name, source=source), blocks(name))
+    def test_facing_placements(self):
+        # Expected near-edge centreline in template coordinates, independently
+        # of the packager. Each heading must map every block, including air.
+        entrances = dict(castle=16, maze=4, pyramid=13, bunker=5, skyscraper=9,
+                         dungeon=7, treehouse=10, arena=12, village=14, house=6)
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            for name in BOUNDS:
+                source = blocks(name)
+                lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                for yaw, dx, dz in [(0, 0, 1), (90, -1, 0), (-90, 1, 0), (180, 0, -1)]:
+                    with self.subTest(name=name, yaw=yaw):
+                        selected = dispatch(lines, yaw)
+                        self.assertEqual(len(selected), (len(lines) - 1) // 4 + 1)
+                        self.assertTrue(selected[-1].startswith("say Squiggle Builds:"))
+                        actual = blocks(name, source="\n".join(selected))
+                        aligned = {}
+                        for (x, y, z), block in actual.items():
+                            ahead = dx*x + dz*z
+                            right = dx*z - dz*x
+                            self.assertGreaterEqual(ahead, 1 if name == "bridge" else 3)
+                            if name == "bridge":
+                                key = (ahead + 2, y, 5 + right)
+                            elif name == "parkour":
+                                key = (ahead, y, 5 + right)
+                            else:
+                                key = (entrances[name] - right, y, ahead)
+                            aligned[key] = block
+                        self.assertEqual(aligned, source)
+                        if name == "bridge":
+                            for step in range(1, 26):
+                                self.assertEqual(actual[step*dx, -1, step*dz], "oak_planks")
+                        elif name == "bunker":
+                            self.assertEqual(actual[5*dx, 0, 5*dz], "scaffolding")
+                        elif name in ("house", "castle", "maze", "skyscraper", "dungeon", "arena"):
+                            for y in (0, 1):
+                                self.assertEqual(actual[3*dx, y, 3*dz], "air")
+
+    def test_yaw_boundaries(self):
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            lines = pack.read("functions/bridge.mcfunction").decode().splitlines()
+        for cardinal, samples in {
+            0: [-45, -44.99, 44.99, 45],
+            90: [45.01, 134.99, 135],
+            -90: [-45.01, -134.99, -135],
+            180: [-180, -135.01, 135.01, 179.99],
+        }.items():
+            for yaw in samples:
+                self.assertEqual(dispatch(lines, yaw), dispatch(lines, cardinal), yaw)
+
+
+def dispatch(lines, yaw):
+    """Model inclusive yaw filters on the invoking player only."""
+    active = []
+    for line in lines:
+        prefix, command = line.split(" run ")
+        tokens = prefix.split()
+        assert tokens.pop(0) == "execute" and "type=player" in prefix
+        enabled = True
+        while tokens:
+            condition, entity, selector = tokens[:3]
+            tokens = tokens[3:]
+            assert condition in ("if", "unless") and entity == "entity"
+            match = re.fullmatch(r"@s\[(?:type=player,?)?(?:rym=(-?\d+),ry=(-?\d+))?\]", selector)
+            assert match, selector
+            low, high = map(int, match.groups()) if match[1] else (-180, 180)
+            enabled &= (low <= yaw <= high) == (condition == "if")
+        if enabled:
+            active.append(command)
+    return active

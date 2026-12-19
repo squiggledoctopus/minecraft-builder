@@ -1,4 +1,4 @@
-say Squiggle Builds 1.0.0: Use a clear area in a test world. Builds can overwrite blocks!
+say Squiggle Builds 1.0.0: Face the build site (nearest cardinal). Bridge starts 1 block ahead, others 3. Check above and below. Use a clear area in a test world. Builds can overwrite blocks!
 say /function castle
 say /function maze
 say /function pyramid

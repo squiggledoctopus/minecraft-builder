@@ -9,21 +9,83 @@ SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 
 
-def pack_content(path):
-    # Inline the cottage commands so Bedrock cannot suggest a private function.
-    if path.name not in {"house.mcfunction", "village.mcfunction"}:
-        return path.read_bytes()
-    cottage = SOURCE / "functions/internal/house.mcfunction"
-    commands = [line for line in cottage.read_bytes().splitlines()
-                if line and not line.startswith(b"#")]
-    lines = []
-    for line in path.read_bytes().splitlines():
-        prefix, call, _ = line.partition(b"run function internal/house")
-        if call:
-            lines.extend(prefix + b"run " + command for command in commands)
+# Source X at the near edge (Z=3) aligned with the player's path.
+# Bridge and parkour instead run along +X, with their approach at Z=5.
+APPROACH = {
+    "castle": 16, "maze": 4, "pyramid": 13, "bunker": 5,
+    "skyscraper": 9, "dungeon": 7, "treehouse": 10, "arena": 12,
+    "house": 6, "village": 14,
+}
+
+# Forward unit vector and inclusive Bedrock yaw filters. Exclude shared
+# endpoints explicitly, so fractional angles have neither gaps nor overlaps.
+DIRECTIONS = {
+    (0, 1): "if entity @s[type=player,rym=-45,ry=45]",
+    (-1, 0): "if entity @s[type=player,rym=45,ry=135] unless entity @s[rym=-45,ry=45]",
+    (1, 0): "if entity @s[type=player,rym=-135,ry=-45] unless entity @s[rym=-45,ry=45]",
+    (0, -1): "if entity @s[type=player] unless entity @s[rym=-135,ry=135]",
+}
+
+
+def point(tokens):
+    if len(tokens) != 3 or not all(t.startswith("~") for t in tokens):
+        raise ValueError(tokens)
+    return tuple(int(t[1:] or 0) for t in tokens)
+
+
+def commands(path, offset=(0, 0, 0)):
+    """Flatten cottage calls before rotating their absolute template points."""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if parts[0] == "say":
+            yield line
+        elif parts[:2] == ["execute", "positioned"] and parts[5:] == [
+                "run", "function", "internal/house"]:
+            yield from commands(path.parent / "internal/house.mcfunction", point(parts[2:5]))
+        elif parts[0] in ("fill", "setblock"):
+            yield parts, offset
         else:
-            lines.append(line)
-    return b"\n".join(lines) + b"\n"
+            raise ValueError(line)
+
+
+def oriented(name, command, direction):
+    parts, (ox, oy, oz) = command
+    dx, dz = direction
+
+    def transform(coords):
+        x, y, z = point(coords)
+        x, z = x + ox, z + oz
+        if name in ("bridge", "parkour"):
+            forward, left = x - 3 + (1 if name == "bridge" else 3), 5 - z
+        else:
+            forward, left = z, x - APPROACH[name]
+        if forward < 1:
+            raise ValueError(f"{name} crosses the player's position")
+        return dx * forward + dz * left, y + oy, dz * forward - dx * left
+
+    start = transform(parts[1:4])
+    if parts[0] == "fill":
+        end = transform(parts[4:7])
+        coords = tuple(map(min, start, end)) + tuple(map(max, start, end))
+    else:
+        coords = start
+    return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords),
+                     *parts[1 + len(coords):]])
+
+
+def pack_content(path):
+    if path.suffix != ".mcfunction" or path.stem == "help":
+        return path.read_bytes()
+    lines = []
+    for command in commands(path):
+        if isinstance(command, str):
+            lines.append("execute if entity @s[type=player] run " + command)
+        else:
+            for direction, condition in DIRECTIONS.items():
+                lines.append(f"execute {condition} run {oriented(path.stem, command, direction)}")
+    return ("\n".join(lines) + "\n").encode()
 
 
 def build_pack():
