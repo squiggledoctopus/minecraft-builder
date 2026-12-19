@@ -19,8 +19,8 @@ BOUNDS = {
     "dungeon": ((3, 23), (-1, 4), (3, 23)),
     "treehouse": ((3, 17), (-1, 15), (3, 20)),
     "arena": ((3, 21), (-1, 5), (3, 21)),
-    "house": ((3, 9), (-1, 3), (3, 9)),
-    "village": ((3, 25), (-2, 5), (3, 26)),
+    "house": ((3, 17), (-1, 15), (3, 19)),
+    "village": ((3, 43), (-2, 15), (3, 40)),
 }
 
 
@@ -52,6 +52,16 @@ def blocks(name, origin=(0, 0, 0), source=None):
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
         mode = args[1:]
+        if block in ("dark_oak_stairs", "spruce_stairs"):
+            if len(mode) != 1 or not re.fullmatch(
+                    r'\["weirdo_direction"=[0-3],"upside_down_bit"=false\]', mode[0]):
+                raise ValueError(line)
+            mode = []
+        if block in ("chest", "furnace") and mode:
+            if len(mode) != 1 or not re.fullmatch(
+                    r'\["minecraft:cardinal_direction"="(north|south|east|west)"\]', mode[0]):
+                raise ValueError(line)
+            mode = []
         if args[0] != "minecraft:" + block or mode not in ([], ["hollow"], ["outline"]):
             raise ValueError(line)
         axes = [range(a, b + 1) for a, b in zip(start, end)]
@@ -177,8 +187,8 @@ class StructureTests(unittest.TestCase):
             "dungeon": ((7, -1, 3), [(7, -1, 23), (13, -1, 14)]),
             "treehouse": ((10, 0, 3), [(10, 6, 14), (4, 6, 14)]),
             "arena": ((12, -1, 3), [(12, -1, 11), (12, 2, 19)]),
-            "village": ((12, -1, 3), [(7, -1, 8), (21, -1, 8), (7, -1, 23),
-                                      (21, -1, 23), (12, -1, 13), (17, -1, 14)]),
+            "village": ((23, -1, 3), [(10, -1, 11), (36, -1, 11), (10, -1, 30),
+                                      (36, -1, 30), (21, -1, 11), (19, -1, 31)]),
         }
         for name, (start, destinations) in routes.items():
             with self.subTest(name=name):
@@ -192,16 +202,81 @@ class StructureTests(unittest.TestCase):
     def test_public_house_uses_offset_cottage(self):
         house = blocks("house")
         cottage = blocks("internal/house", (3, 0, 3))
-        self.assertEqual({pos: b for pos, b in house.items() if pos[1] >= 0}, cottage)
-        self.assertIn((6, -1, 6), reachable(house, (6, -1, 3)))
-        self.assertEqual(house[4, 0, 8], "crafting_table")
-        self.assertEqual(house[8, 0, 8], "chest")
+        self.assertEqual(house, cottage)
+        self.assertEqual(house[6, 0, 15], "crafting_table")
+        self.assertEqual(house[8, 0, 15], "chest")
+        self.assertEqual(house[8, 1, 15], "air")
+
+    def test_cottage_shell_and_stairs(self):
+        world = blocks("internal/house")
+        walk = reachable(world, (7, -1, 0))
+        for x in (10, 11):
+            self.assertIn((x, -1, 7), walk)
+            for i in range(4):
+                self.assertEqual(world[x, i, 8+i], "spruce_stairs")
+                self.assertIn((x, i, 8+i), walk)
+            self.assertIn((x, 3, 12), walk)
+        for x in (3, 4, 5):
+            self.assertIn((x, -1, 11), walk)
+        self.assertIn((5, 3, 9), walk)
+        self.assertEqual(world[5, 4, 8], "red_wool")
+        for z in range(4, 17):
+            for x in range(15):
+                y = 7 + min(x, 14-x)
+                if (x, z) == (4, 13):
+                    self.assertTrue(all(world[x, h, z] == "brick_block" for h in range(15)))
+                    continue
+                self.assertEqual(world[x, y, z], "dark_oak_planks" if x == 7 else "dark_oak_stairs")
+                if 0 < x < 14:
+                    self.assertNotEqual(world[x, y-1, z], "air")
+        for x, z in product(range(1, 14), range(5, 16)):
+            if x in (1, 13) or z in (5, 15):
+                for y in range(7 + min(x, 14-x)):
+                    self.assertEqual(world[x, y, z] == "air", (x, z) == (7, 5) and y < 2)
+
+    def test_village_plots_and_paths(self):
+        village = blocks("village")
+        paved = {p: b for p, b in village.items() if b in ("smooth_stone", "air")}
+        paths = reachable(paved, (23, -1, 3))
+        walk = reachable(village, (23, -1, 3))
+        occupied = set()
+        for x, z in product((3, 29), (5, 24)):
+            plot = blocks("internal/house", (x, 0, z))
+            self.assertTrue(occupied.isdisjoint(plot))
+            occupied.update(plot)
+            self.assertTrue(all(village[p] == b for p, b in plot.items()))
+            self.assertIn((x+7, -1, z), paths)
+            self.assertIn((x+5, 3, z+9), walk)
+            self.assertIn((x+5, -1, z+11), walk)
+        self.assertIn((21, -1, 11), paths)
+        self.assertIn((19, -1, 31), paths)
+        self.assertEqual(village[23, 0, 11], "water")
+        for x, z in product(range(20, 27), range(28, 35)):
+            self.assertEqual(village[x, -1, z], "water" if x == 23 else "farmland")
+            if x != 23:
+                self.assertEqual(village[x, 0, z], "wheat")
+
+    def test_rotated_cottage_states(self):
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            for name, count in (("house", 1), ("village", 4)):
+                lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                for yaw, rise, left, right, seat, hearth in [
+                    (0, 2, 0, 1, 3, "north"), (90, 1, 2, 3, 0, "east"),
+                    (180, 3, 1, 0, 2, "south"), (-90, 0, 3, 2, 1, "west"),
+                ]:
+                    chosen = dispatch(lines, yaw)
+                    stairs = [int(re.search(r'weirdo_direction"=(\d)', line)[1])
+                              for line in chosen if "_stairs " in line]
+                    self.assertEqual(stairs, ([left, right]*7 + [rise]*4 + [seat])*count)
+                    for block in ("chest", "furnace"):
+                        self.assertEqual([line.split()[-1] for line in chosen if f":{block} " in line],
+                                         [f'["minecraft:cardinal_direction"="{hearth}"]']*count)
 
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
         entrances = dict(castle=16, maze=4, pyramid=13, bunker=5, skyscraper=9,
-                         dungeon=7, treehouse=10, arena=12, village=14, house=6)
+                         dungeon=7, treehouse=10, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
                 source = blocks(name)

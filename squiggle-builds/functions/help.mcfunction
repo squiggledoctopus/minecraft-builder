@@ -11,4 +11,5 @@ say /function treehouse
 say /function arena
 say /function village
 say /function house
+say Two-storey cottages: house 15 wide x 17 deep, village 41 x 38. Allow 16 high on flat land. Replaces 1 layer below, 2 for village.
 say {pack_name}: Face the build site. Parkour: emerald to gold, 33 ahead x 47 across, clear 24 high.

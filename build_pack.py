@@ -1,6 +1,7 @@
 """Package the Squiggle Builds behaviour pack using only the standard library."""
 
 import json
+import re
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
@@ -15,7 +16,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 APPROACH = {
     "castle": 16, "maze": 4, "pyramid": 13, "bunker": 5,
     "skyscraper": 9, "dungeon": 7, "treehouse": 10, "arena": 12,
-    "house": 6, "village": 14,
+    "house": 10, "village": 23,
 }
 
 # Forward unit vector and inclusive Bedrock yaw filters. Exclude shared
@@ -51,6 +52,27 @@ def commands(path, offset=(0, 0, 0)):
             raise ValueError(line)
 
 
+# Bedrock stair states point uphill. Source templates face along +Z.
+STAIR_DIRECTIONS = ("east", "west", "south", "north")
+COMPASS = ("south", "west", "north", "east")
+
+
+def rotate_state(state, direction):
+    turns = ((0, 1), (-1, 0), (0, -1), (1, 0)).index(direction)
+    stairs = re.fullmatch(r'\["weirdo_direction"=([0-3]),"upside_down_bit"=false\]', state)
+    cardinal = re.fullmatch(r'\["minecraft:cardinal_direction"="(north|south|east|west)"\]', state)
+    if stairs:
+        facing = STAIR_DIRECTIONS[int(stairs[1])]
+    elif cardinal:
+        facing = cardinal[1]
+    else:
+        raise ValueError(f"Unsupported directional state: {state}")
+    rotated = COMPASS[(COMPASS.index(facing) + turns) % 4]
+    if stairs:
+        return f'["weirdo_direction"={STAIR_DIRECTIONS.index(rotated)},"upside_down_bit"=false]'
+    return f'["minecraft:cardinal_direction"="{rotated}"]'
+
+
 def oriented(name, command, direction):
     parts, (ox, oy, oz) = command
     dx, dz = direction
@@ -72,8 +94,10 @@ def oriented(name, command, direction):
         coords = tuple(map(min, start, end)) + tuple(map(max, start, end))
     else:
         coords = start
-    return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords),
-                     *parts[1 + len(coords):]])
+    args = parts[1 + len(coords):]
+    if args[-1].startswith("["):
+        args[-1] = rotate_state(args[-1], direction)
+    return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords), *args])
 
 
 def pack_content(path, manifest):
