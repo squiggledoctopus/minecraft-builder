@@ -1,5 +1,6 @@
 """Package the Squiggle Builds behaviour pack using only the standard library."""
 
+import json
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
@@ -75,9 +76,11 @@ def oriented(name, command, direction):
                      *parts[1 + len(coords):]])
 
 
-def pack_content(path):
-    if path.suffix != ".mcfunction" or path.stem == "help":
-        return path.read_bytes()
+def pack_content(path, manifest):
+    if path.name == "manifest.json":
+        return (json.dumps(manifest, indent=2) + "\n").encode()
+    if path.stem == "help":
+        return path.read_bytes().replace(b"{pack_name}", manifest["header"]["name"].encode())
     lines = []
     for command in commands(path):
         if isinstance(command, str):
@@ -89,6 +92,9 @@ def pack_content(path):
 
 
 def build_pack():
+    manifest = json.loads((SOURCE / "manifest.json").read_bytes())
+    header = manifest["header"]
+    header["name"] += " " + ".".join(map(str, header["version"]))
     functions = sorted((SOURCE / "functions").glob("*.mcfunction"))
     output = BytesIO()
     with ZipFile(output, "w") as archive:
@@ -98,7 +104,7 @@ def build_pack():
             entry = ZipInfo(path.relative_to(SOURCE).as_posix())
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, pack_content(path))
+            archive.writestr(entry, pack_content(path, manifest))
     return output.getvalue()
 
 

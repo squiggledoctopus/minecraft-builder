@@ -66,6 +66,7 @@ Tagline: **Big builds. Tiny commands.**
 - Preserve reproducible packaging.
 - Keep the manifest UUIDs stable after public release.
 - Keep header and module versions consistent.
+- Keep the source name unversioned. Generate the Minecraft display name and help label from the manifest header version (Squiggle Builds X.Y.Z). Keep the website brand and download filename unversioned.
 - Change release versions deliberately, not for every commit.
 - Preserve the existing public download URL unless explicitly requested otherwise.
 
