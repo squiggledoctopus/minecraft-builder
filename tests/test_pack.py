@@ -26,7 +26,7 @@ class PackTests(unittest.TestCase):
         self.assertEqual(module["uuid"], "98f35608-cf99-4460-a8e8-199387747f27")
         for part in (header, module):
             self.assertEqual(UUID(part["uuid"]).version, 4)
-            self.assertEqual(part["version"], [1, 0, 1])
+            self.assertEqual(part["version"], [1, 0, 2])
         self.assertNotEqual(header["uuid"], module["uuid"])
         self.assertEqual(header["name"], "Squiggle Builds")
         self.assertEqual(header["description"], "Instant structures for Minecraft Bedrock.")
@@ -41,12 +41,13 @@ class PackTests(unittest.TestCase):
                          "1f4d9653e95acb7a23f763447f550f7e54f48a69ffe740ebc96e54421497a5f7")
 
     def test_help(self):
-        lines = (SOURCE / "functions/help.mcfunction").read_text().splitlines()
-        self.assertTrue(lines[0].startswith("say Squiggle Builds 1.0.1:"))
+        with ZipFile(DOWNLOAD) as archive:
+            lines = archive.read("functions/help.mcfunction").decode().splitlines()
+        self.assertTrue(lines[0].startswith("say Squiggle Builds 1.0.2:"))
         self.assertIn("clear area", lines[0])
         self.assertIn("test world", lines[0])
         self.assertIn("overwrite", lines[0])
-        self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.1: Face the build site"))
+        self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.2: Face the build site"))
         self.assertCountEqual(lines[1:-1], [f"say /function {name}" for name in BUILDS])
 
     def test_download_matches_source(self):
@@ -60,5 +61,10 @@ class PackTests(unittest.TestCase):
             for path in archive.namelist():
                 content = archive.read(path)
                 self.assertNotIn(b"internal/house", content)
-                if path in {"manifest.json", "functions/help.mcfunction"}:
-                    self.assertEqual(content, (SOURCE / path).read_bytes())
+            expected = json.loads((SOURCE / "manifest.json").read_bytes())
+            version = ".".join(map(str, expected["header"]["version"]))
+            expected["header"]["name"] = f"Squiggle Builds {version}"
+            self.assertEqual(json.loads(archive.read("manifest.json")), expected)
+            template = (SOURCE / "functions/help.mcfunction").read_text()
+            self.assertEqual(archive.read("functions/help.mcfunction").decode(),
+                             template.format(pack_name=expected["header"]["name"]))
