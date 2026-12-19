@@ -26,12 +26,21 @@ class PackTests(unittest.TestCase):
         self.assertEqual(module["uuid"], "98f35608-cf99-4460-a8e8-199387747f27")
         for part in (header, module):
             self.assertEqual(UUID(part["uuid"]).version, 4)
-            self.assertEqual(part["version"], [1, 0, 2])
+            self.assertEqual(part["version"], [1, 0, 3])
         self.assertNotEqual(header["uuid"], module["uuid"])
         self.assertEqual(header["name"], "Squiggle Builds")
         self.assertEqual(header["description"], "Instant structures for Minecraft Bedrock.")
-        self.assertEqual(header["min_engine_version"], [1, 20, 0])
+        self.assertEqual(header["min_engine_version"], [1, 20, 10])
         self.assertEqual(manifest["metadata"]["authors"], ["SquiggleDoctopus"])
+
+    def test_cottage_command_version(self):
+        with ZipFile(DOWNLOAD) as archive:
+            header = json.loads(archive.read("manifest.json"))["header"]
+            for name in ("house", "village"):
+                commands = archive.read(f"functions/{name}.mcfunction")
+                self.assertIn(b'["weirdo_direction"=', commands)
+                self.assertIn(b'["minecraft:cardinal_direction"=', commands)
+                self.assertGreaterEqual(header["min_engine_version"], [1, 20, 10])
 
     def test_original_build_commands(self):
         # Preserve the six original functions without shipping the development pack.
@@ -43,11 +52,11 @@ class PackTests(unittest.TestCase):
     def test_help(self):
         with ZipFile(DOWNLOAD) as archive:
             lines = archive.read("functions/help.mcfunction").decode().splitlines()
-        self.assertTrue(lines[0].startswith("say Squiggle Builds 1.0.2:"))
+        self.assertTrue(lines[0].startswith("say Squiggle Builds 1.0.3:"))
         self.assertIn("clear area", lines[0])
         self.assertIn("test world", lines[0])
         self.assertIn("overwrite", lines[0])
-        self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.2: Face the build site"))
+        self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.3: Face the build site"))
         self.assertIn("house 15 wide x 17 deep, village 41 x 38", lines[-2])
         self.assertCountEqual(lines[1:-2], [f"say /function {name}" for name in BUILDS])
 
