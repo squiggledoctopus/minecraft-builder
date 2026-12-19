@@ -11,4 +11,4 @@ say /function treehouse
 say /function arena
 say /function village
 say /function house
-say {pack_name}: Face the build site before running a command.
+say {pack_name}: Face the build site. Parkour: emerald to gold, 33 ahead x 47 across, clear 24 high.

@@ -50,6 +50,13 @@ class PackTests(unittest.TestCase):
         self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.2: Face the build site"))
         self.assertCountEqual(lines[1:-1], [f"say /function {name}" for name in BUILDS])
 
+    def test_parkour_feedback(self):
+        with ZipFile(DOWNLOAD) as archive:
+            self.assertIn(b"47 across", archive.read("functions/help.mcfunction"))
+            course = archive.read("functions/parkour.mcfunction")
+            self.assertIn(b"Emerald to gold, 29 jumps", course)
+            self.assertNotIn(b"minecraft:lava", course)
+
     def test_download_matches_source(self):
         self.assertEqual(DOWNLOAD.read_bytes(), build_pack(), "Run python build_pack.py")
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
