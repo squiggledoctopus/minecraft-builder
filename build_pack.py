@@ -6,6 +6,8 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
+from bed_structure import bed_structure
+
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
@@ -46,6 +48,8 @@ def commands(path, offset=(0, 0, 0)):
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
               and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight", "internal/bough")):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
+        elif parts[:3] == ["structure", "load", "squiggle:beds_north"] and len(parts) == 6:
+            yield parts, offset
         elif parts[0] in ("fill", "setblock"):
             yield parts, offset
         else:
@@ -56,10 +60,11 @@ def commands(path, offset=(0, 0, 0)):
 STAIR_DIRECTIONS = ("east", "west", "south", "north")
 SIGN_DIRECTIONS = ("north", "south", "west", "east")  # facing_direction 2..5
 COMPASS = ("south", "west", "north", "east")
+VECTORS = ((0, 1), (-1, 0), (0, -1), (1, 0))
 
 
 def rotate_state(state, direction):
-    turns = ((0, 1), (-1, 0), (0, -1), (1, 0)).index(direction)
+    turns = VECTORS.index(direction)
     # Persistent leaves, hanging lanterns and mature vines have no horizontal facing.
     if state in ('["persistent_bit"=true,"update_bit"=false]', '["hanging"=true]',
                  '["growing_plant_age"=25]'):
@@ -107,6 +112,16 @@ def oriented(name, command, direction):
             raise ValueError(f"{name} crosses the player's position")
         return dx * forward + dz * left, y + oy, dz * forward - dx * left
 
+    if parts[0] == "structure":
+        # Load from the minimum corner even when a quarter turn reverses an axis.
+        x, y, z = point(parts[3:])
+        first = transform(parts[3:])
+        last = transform([f"~{x+1}", f"~{y}", f"~{z+1}"])
+        corner = " ".join(f"~{v}" for v in map(min, first, last))
+        # The pillows face back towards the player in both templates.
+        facing = COMPASS[VECTORS.index((-dx, -dz))]
+        return f"structure load squiggle:beds_{facing} {corner}"
+
     start = transform(parts[1:4])
     if parts[0] == "fill":
         end = transform(parts[4:7])
@@ -148,6 +163,10 @@ def build_pack():
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, pack_content(path, manifest))
+        for direction, facing in enumerate(COMPASS):
+            entry = ZipInfo(f"structures/squiggle/beds_{facing}.mcstructure")
+            entry.create_system = 3
+            archive.writestr(entry, bed_structure(direction))
     return output.getvalue()
 
 

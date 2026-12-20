@@ -73,6 +73,7 @@ class PackTests(unittest.TestCase):
     def test_download_matches_source(self):
         self.assertEqual(DOWNLOAD.read_bytes(), build_pack(), "Run python build_pack.py")
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
+        files.extend(f"structures/squiggle/beds_{d}.mcstructure" for d in ("north", "east", "south", "west"))
         with ZipFile(DOWNLOAD) as archive:
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for name in BUILDS:

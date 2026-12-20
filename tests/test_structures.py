@@ -6,6 +6,8 @@ from zipfile import ZipFile
 from itertools import product
 from pathlib import Path
 
+from bed_reader import expand_beds
+
 FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
 # Inclusive template bounds before rotation.
 BOUNDS = {
@@ -36,7 +38,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
     world = {}
     if source is None:
         source = (FUNCTIONS / f"{name}.mcfunction").read_text()
-    for line in source.splitlines():
+    for line in (cmd for raw in source.splitlines() for cmd in expand_beds(raw)):
         if not line or line.startswith(("#", "say ")):
             continue
         parts = line.split()
@@ -524,7 +526,9 @@ class StructureTests(unittest.TestCase):
                         dx, dz = vectors[turn]
                         walk = reachable(world, (3*dx, -1, 3*dz))
                         beds = {}
-                        for line in selected:
+                        loads = [line for line in selected if line.startswith("structure load ")]
+                        self.assertEqual(len(loads), 0 if name == "treehouse" else len(pillows))
+                        for line in (cmd for raw in selected for cmd in expand_beds(raw)):
                             if "minecraft:bed " in line:
                                 parts = line.split()
                                 pos = tuple(int(v[1:] or 0) for v in parts[1:4])

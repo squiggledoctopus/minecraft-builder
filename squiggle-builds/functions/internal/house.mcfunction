@@ -138,10 +138,6 @@ fill ~4 ~ ~7 ~5 ~ ~7 minecraft:spruce_stairs ["weirdo_direction"=3,"upside_down_
 setblock ~7 ~3 ~8 minecraft:sea_lantern
 setblock ~7 ~3 ~13 minecraft:sea_lantern
 # Loft with twin beds, bookshelves and bedside lamps.
-setblock ~4 ~4 ~7 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
-setblock ~4 ~4 ~6 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
-setblock ~5 ~4 ~7 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
-setblock ~5 ~4 ~6 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
 fill ~4 ~4 ~8 ~5 ~4 ~8 minecraft:red_carpet
 setblock ~3 ~4 ~6 minecraft:spruce_planks
 setblock ~3 ~5 ~6 minecraft:lantern
@@ -150,3 +146,4 @@ setblock ~6 ~5 ~6 minecraft:lantern
 fill ~2 ~4 ~11 ~2 ~5 ~13 minecraft:bookshelf
 setblock ~8 ~4 ~14 minecraft:spruce_planks
 setblock ~8 ~5 ~14 minecraft:lantern
+structure load squiggle:beds_north ~4 ~4 ~6
