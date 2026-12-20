@@ -296,10 +296,6 @@ setblock ~10 ~32 ~11 minecraft:sea_lantern
 setblock ~10 ~33 ~11 minecraft:gold_block
 
 # Corner apartment and panoramic penthouse.
-setblock ~8 ~36 ~9 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
-setblock ~8 ~36 ~8 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
-setblock ~9 ~36 ~9 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
-setblock ~9 ~36 ~8 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
 fill ~8 ~36 ~10 ~9 ~36 ~10 minecraft:blue_carpet
 setblock ~10 ~36 ~8 minecraft:spruce_planks
 setblock ~10 ~37 ~8 minecraft:lantern
@@ -307,10 +303,6 @@ setblock ~7 ~36 ~12 minecraft:barrel
 fill ~13 ~36 ~19 ~16 ~36 ~19 minecraft:dark_oak_stairs ["weirdo_direction"=2,"upside_down_bit"=false]
 setblock ~12 ~36 ~19 minecraft:smooth_quartz
 setblock ~12 ~37 ~19 minecraft:lantern
-setblock ~8 ~42 ~9 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
-setblock ~8 ~42 ~8 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
-setblock ~9 ~42 ~9 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
-setblock ~9 ~42 ~8 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
 fill ~8 ~42 ~10 ~9 ~42 ~10 minecraft:red_carpet
 setblock ~10 ~42 ~8 minecraft:spruce_planks
 setblock ~10 ~43 ~8 minecraft:lantern
@@ -369,6 +361,9 @@ setblock ~6 ~48 ~8 minecraft:brick_block
 setblock ~6 ~49 ~8 minecraft:moss_block
 setblock ~11 ~48 ~19 minecraft:brick_block
 setblock ~11 ~49 ~19 minecraft:moss_block
+
+structure load squiggle:beds_north ~8 ~36 ~8
+structure load squiggle:beds_north ~8 ~42 ~8
 
 # Express lift. Recessed emerald steps and two dry signs backed by solid quartz.
 fill ~8 ~-3 ~12 ~10 ~-1 ~17 minecraft:smooth_quartz

@@ -113,10 +113,11 @@ and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/mai
 ### Sleeping in the Overworld
 
 The cottage, all four village homes, both tower apartments and the treehouse
-have pairs of beds. Bedrock sets the colour of command-placed beds, so rugs
-carry the original room colours. To test each room, use both beds to set
+have pairs of red beds with rugs in the original room colours. The cottage
+and tower load both beds together from a 2 × 1 × 2 structure generated for
+each heading. The treehouse keeps its individually placed beds. To test each room, use both beds to set
 spawn, then sleep at night with no monsters nearby. Check the wake-up space
-and confirm spawn in a disposable world. In-game verification is pending.
+and confirm spawn in a disposable world. Setting spawn was confirmed in the treehouse. The other rooms still need in-game verification.
 
 ### Canopy Retreat · `/function treehouse`
 
