@@ -95,7 +95,7 @@ Your starting column is never targeted.
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
 | `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
 | `/function dungeon` | 21 × 6 × 21 | −16…4 | −1…4 | 3…23 |
-| `/function treehouse` | 15 × 17 × 18 | −7…7 | −1…15 | 3…20 |
+| `/function treehouse` | 25 × 30 × 25 | −16…8 | −2…27 | 3…27 |
 | `/function arena` | 19 × 7 × 19 | −9…9 | −1…5 | 3…21 |
 | `/function house` | 15 × 17 × 17 | −7…7 | −1…15 | 3…19 |
 | `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
@@ -109,6 +109,17 @@ Use player chat. The manifest targets Bedrock 1.20.10 for the `=` block-state sy
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### Canopy Retreat · `/function treehouse`
+
+Face a flat, dry, frost-free clearing. Leave 16 blocks to your left and 8 to
+your right, from 3 to 27 blocks ahead. The build clears 28 blocks above
+ground and overwrites up to two layers below for the stone-lined pond.
+
+Follow the lanterns up the winding stairs. At the fork, take the branch walk
+to the pond balcony and cabin, or continue up to the lookout. Retrace the
+stairs to descend. The cabin has a chest and crafting table. The wool bed
+is decorative. The flowering canopy uses persistent azalea leaves.
 
 ### Squiggle Tower · `/function skyscraper`
 
@@ -199,7 +210,7 @@ python -m unittest discover -s tests -p 'test_structures.py' -v
 These commands use only the Python standard library.
 The packager expands the cottage into house and village and the watchtower
 into all four corners of the castle. It repeats the tower stair flight eight times
-and rotates wall signs using Bedrock `facing_direction` values 2–5. Install the built
+and rotates wall signs using Bedrock `facing_direction` values 2–5. It also expands the treehouse boughs and swaps horizontal log axes on quarter turns. Install the built
 archive. The helpers stay out of autocomplete. Castle clearance uses two
 18,252-block fills. The generated castle stays below Bedrock’s
 [10,000-command limit](https://learn.microsoft.com/en-us/minecraft/creator/documents/functionsintroduction)
@@ -230,7 +241,7 @@ worlds before removing older copies. Try 1.0.3 alone in a fresh test world.
 - **Castle** — Check the gate on multiple headings. Walk to the throne, visit the four workshops and climb both stairways. Complete a circuit through all four lookouts without flight. Inspect the guardrails, lights and fountain for gaps or leaks. Check command errors and missing sections on mobile. Capture a front view and an elevated three-quarter view in Minecraft.
 - **Parkour** — Inspect the full pool and overhead clearance from above in Creative. Switch to Survival with full hunger and no effects. Complete all 29 jumps without flight or placed blocks. Miss jumps at each stage, retry both stairways and check the lit exit for fall damage. Try the stand with a second player, mobile controls and a second heading.
 - **Dungeon** — Enter straight ahead. Follow the lit halls to the far exit. Look behind the front-left room’s pillar for a turning passage and open the empty treasure chest.
-- **Treehouse** — Climb the wooden steps straight ahead. Enter the cabin, walk out to the fenced right-hand lookout and return. Check the canopy remains after reloading.
+- **Treehouse** — Try all four headings and check the stairs and chest face correctly. Walk to both cabin entrances, the pond balcony and lookout and back. Check headroom, railings and lights. Inspect the roots and branches from ground level and above at day and dusk. After block updates and a reload, check for leaf loss and pond leaks.
 - **Arena** — Enter through the near opening, try the floor with a friend and climb both sets of spectator steps in the far corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
 - **House** — Run `/function house` on all four headings. Check the starting column and walk straight through the porch. Use the furnace, crafting table and chest. Walk up and down both sides of the stairs without flight. Check the roof slopes, chimney, flower boxes and lights. Capture front and elevated corner screenshots in Minecraft.
 - **Village** — Follow both streets to all four homes, check each loft, walk around the well and inspect the irrigation. Check roof separation from above and capture an aerial screenshot. Repeat on mobile if available.
