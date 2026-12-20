@@ -24,6 +24,9 @@ BOUNDS = {
 }
 
 
+BED_STATE = re.compile(r'\["direction"=([0-3]),"head_piece_bit"=(true|false),"occupied_bit"=false\]')
+
+
 def blocks(name, origin=(0, 0, 0), source=None):
     def point(coords):
         if len(coords) != 3 or not all(v.startswith("~") for v in coords):
@@ -49,6 +52,10 @@ def blocks(name, origin=(0, 0, 0), source=None):
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
         mode = args[1:]
+        if block == "bed":
+            if parts[0] != "setblock" or len(mode) != 1 or not BED_STATE.fullmatch(mode[0]):
+                raise ValueError(line)
+            mode = []
         if block in ("azalea_leaves", "azalea_leaves_flowered"):
             if mode != ['["persistent_bit"=true,"update_bit"=false]']:
                 raise ValueError(line)
@@ -89,7 +96,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
 def reachable(world, start):
     """Walk with two blocks of headroom and up to one block of elevation change."""
     floor = {(x, y, z) for (x, y, z), block in world.items()
-             if block not in {"air", "water", "oak_fence", "wheat", "chest"}
+             if block not in {"air", "water", "oak_fence", "wheat", "chest", "bed"}
              and all(world.get((x, y + h, z), "air") == "air" for h in (1, 2))}
     seen = set()
     todo = [start]
@@ -129,8 +136,8 @@ class StructureTests(unittest.TestCase):
             (8, 0, 9): "spruce_planks", (18, 0, 7): "dark_oak_stairs",
             (7, 6, 18): "crafting_table", (8, 12, 10): "polished_blackstone",
             (6, 19, 12): "bookshelf", (8, 24, 8): "polished_blackstone",
-            (10, 33, 11): "gold_block", (8, 36, 10): "blue_wool",
-            (8, 42, 10): "red_wool", (14, 42, 8): "polished_blackstone",
+            (10, 33, 11): "gold_block", (8, 36, 10): "blue_carpet",
+            (8, 42, 10): "red_carpet", (14, 42, 8): "polished_blackstone",
             (15, 42, 19): "dark_oak_stairs", (7, 48, 19): "dark_oak_stairs",
         }.items():
             self.assertEqual(w[pos], material)
@@ -457,7 +464,7 @@ class StructureTests(unittest.TestCase):
         for x in (3, 4, 5):
             self.assertIn((x, -1, 11), walk)
         self.assertIn((5, 3, 9), walk)
-        self.assertEqual(world[5, 4, 8], "red_wool")
+        self.assertEqual(world[5, 4, 8], "red_carpet")
         for z in range(4, 17):
             for x in range(15):
                 y = 7 + min(x, 14-x)
@@ -493,6 +500,50 @@ class StructureTests(unittest.TestCase):
             self.assertEqual(village[x, -1, z], "water" if x == 23 else "farmland")
             if x != 23:
                 self.assertEqual(village[x, 0, z], "wheat")
+
+    def test_bed_pairs_and_access(self):
+        # Left pillow in each template, including all four cottage offsets.
+        rooms = {
+            "house": [(7, 4, 9)],
+            "village": [(7, 4, 11), (33, 4, 11), (7, 4, 30), (33, 4, 30)],
+            "skyscraper": [(8, 36, 8), (8, 42, 8)],
+            "treehouse": [(10, 11, 12)],
+        }
+        vectors = [(0, 1), (-1, 0), (0, -1), (1, 0)]
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            for name, pillows in rooms.items():
+                lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                source = blocks(name)
+                for x, y, z in pillows:
+                    for side in (0, 1):
+                        self.assertEqual(source[x+side, y, z], "bed")
+                for yaw, turn in [(0, 0), (90, 1), (180, 2), (-90, 3)]:
+                    with self.subTest(name=name, yaw=yaw):
+                        selected = dispatch(lines, yaw)
+                        world = blocks(name, source="\n".join(selected))
+                        dx, dz = vectors[turn]
+                        walk = reachable(world, (3*dx, -1, 3*dz))
+                        beds = {}
+                        for line in selected:
+                            if "minecraft:bed " in line:
+                                parts = line.split()
+                                pos = tuple(int(v[1:] or 0) for v in parts[1:4])
+                                self.assertNotIn(pos, beds)
+                                state = BED_STATE.fullmatch(parts[-1])
+                                beds[pos] = (int(state[1]), state[2] == "true")
+                        self.assertEqual(len(beds), 4*len(pillows))
+                        facing = (turn + (0 if name == "treehouse" else 2)) % 4
+                        fx, fz = vectors[facing]
+                        for (x, y, z), (direction, head) in beds.items():
+                            self.assertEqual(direction, facing)
+                            self.assertEqual(world[x, y, z], "bed")
+                            self.assertIn(world[x, y-1, z], {"oak_planks", "smooth_stone", "sea_lantern"})
+                            for h in (1, 2):
+                                self.assertEqual(world[x, y+h, z], "air")
+                            if head:
+                                continue
+                            self.assertEqual(beds[x+fx, y, z+fz], (direction, True))
+                            self.assertTrue(any((x+a, y-1, z+b) in walk for a, b in vectors))
 
     def test_rotated_cottage_states(self):
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:

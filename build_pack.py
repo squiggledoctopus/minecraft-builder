@@ -64,6 +64,11 @@ def rotate_state(state, direction):
     if state in ('["persistent_bit"=true,"update_bit"=false]', '["hanging"=true]',
                  '["growing_plant_age"=25]'):
         return state
+    # Bed direction points from foot to head in COMPASS order.
+    bed = re.fullmatch(r'\["direction"=([0-3]),"head_piece_bit"=(true|false),"occupied_bit"=false\]', state)
+    if bed:
+        facing = (int(bed[1]) + turns) % 4
+        return f'["direction"={facing},"head_piece_bit"={bed[2]},"occupied_bit"=false]'
     axis = re.fullmatch(r'\["pillar_axis"="([xz])"\]', state)
     if axis:
         rotated = {"x": "z", "z": "x"}[axis[1]] if turns % 2 else axis[1]
