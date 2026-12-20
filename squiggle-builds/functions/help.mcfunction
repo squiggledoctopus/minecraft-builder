@@ -11,6 +11,7 @@ say /function treehouse
 say /function arena
 say /function village
 say /function house
+say Canopy Retreat: face flat dry land, 25 x 25 (16 left, 8 right), clear 28 high. Overwrites 2 layers below. Follow lanterns to the stairs.
 say Squiggle Tower: flat 21 x 21, clear 56 high and 3 below. Gold marks stairs to the pool. Check bubbles before using the emerald lift.
 say Crownwater Castle: 39 x 39, clear 24 high on level ground. Replaces one ground layer. Side stairs lead to the towers.
 say Two-storey cottages: house 15 wide x 17 deep, village 41 x 38. Allow 16 high on flat land. Replaces 1 layer below, 2 for village.

@@ -1,0 +1,11 @@
+# Offset sprays of persistent foliage around a branch tip.
+fill ~-2 ~-1 ~-2 ~2 ~1 ~2 minecraft:azalea_leaves ["persistent_bit"=true,"update_bit"=false]
+fill ~-3 ~ ~-1 ~3 ~1 ~1 minecraft:azalea_leaves ["persistent_bit"=true,"update_bit"=false]
+fill ~-1 ~ ~-3 ~1 ~1 ~3 minecraft:azalea_leaves ["persistent_bit"=true,"update_bit"=false]
+fill ~-2 ~2 ~-1 ~1 ~2 ~2 minecraft:azalea_leaves ["persistent_bit"=true,"update_bit"=false]
+fill ~-1 ~3 ~-1 ~ ~3 ~ minecraft:azalea_leaves ["persistent_bit"=true,"update_bit"=false]
+fill ~-3 ~1 ~ ~-2 ~1 ~2 minecraft:azalea_leaves_flowered ["persistent_bit"=true,"update_bit"=false]
+fill ~1 ~2 ~-2 ~2 ~2 ~-1 minecraft:azalea_leaves_flowered ["persistent_bit"=true,"update_bit"=false]
+fill ~ ~-2 ~1 ~2 ~-2 ~2 minecraft:azalea_leaves ["persistent_bit"=true,"update_bit"=false]
+setblock ~3 ~ ~2 minecraft:azalea_leaves_flowered ["persistent_bit"=true,"update_bit"=false]
+setblock ~-2 ~-1 ~-2 minecraft:azalea_leaves_flowered ["persistent_bit"=true,"update_bit"=false]

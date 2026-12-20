@@ -15,7 +15,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
     "castle": 22, "maze": 4, "pyramid": 13, "bunker": 5,
-    "skyscraper": 13, "dungeon": 7, "treehouse": 10, "arena": 12,
+    "skyscraper": 13, "dungeon": 7, "treehouse": 11, "arena": 12,
     "house": 10, "village": 23,
 }
 
@@ -44,7 +44,7 @@ def commands(path, offset=(0, 0, 0)):
         if parts[0] == "say":
             yield line
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
-              and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight")):
+              and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight", "internal/bough")):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
         elif parts[0] in ("fill", "setblock"):
             yield parts, offset
@@ -60,6 +60,14 @@ COMPASS = ("south", "west", "north", "east")
 
 def rotate_state(state, direction):
     turns = ((0, 1), (-1, 0), (0, -1), (1, 0)).index(direction)
+    # Persistent leaves, hanging lanterns and mature vines have no horizontal facing.
+    if state in ('["persistent_bit"=true,"update_bit"=false]', '["hanging"=true]',
+                 '["growing_plant_age"=25]'):
+        return state
+    axis = re.fullmatch(r'\["pillar_axis"="([xz])"\]', state)
+    if axis:
+        rotated = {"x": "z", "z": "x"}[axis[1]] if turns % 2 else axis[1]
+        return f'["pillar_axis"="{rotated}"]'
     stairs = re.fullmatch(r'\["weirdo_direction"=([0-3]),"upside_down_bit"=false\]', state)
     cardinal = re.fullmatch(r'\["minecraft:cardinal_direction"="(north|south|east|west)"\]', state)
     sign = re.fullmatch(r'\["facing_direction"=([2-5])\]', state)

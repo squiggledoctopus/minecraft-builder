@@ -17,7 +17,7 @@ BOUNDS = {
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
     "parkour": ((3, 35), (-2, 23), (-5, 41)),
     "dungeon": ((3, 23), (-1, 4), (3, 23)),
-    "treehouse": ((3, 17), (-1, 15), (3, 20)),
+    "treehouse": ((3, 27), (-2, 27), (3, 27)),
     "arena": ((3, 21), (-1, 5), (3, 21)),
     "house": ((3, 17), (-1, 15), (3, 19)),
     "village": ((3, 43), (-2, 15), (3, 40)),
@@ -38,7 +38,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             continue
         parts = line.split()
         if parts[:2] == ["execute", "positioned"]:
-            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/tower", "internal/flight"):
+            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/tower", "internal/flight", "internal/bough"):
                 raise ValueError(line)
             world.update(blocks(parts[7], point(parts[2:5])))
             continue
@@ -49,6 +49,14 @@ def blocks(name, origin=(0, 0, 0), source=None):
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
         mode = args[1:]
+        if block in ("azalea_leaves", "azalea_leaves_flowered"):
+            if mode != ['["persistent_bit"=true,"update_bit"=false]']:
+                raise ValueError(line)
+            mode = []
+        if (block == "oak_log" and mode in (['["pillar_axis"="x"]'], ['["pillar_axis"="z"]'])
+                or block == "lantern" and mode == ['["hanging"=true]']
+                or block == "cave_vines_head_with_berries" and mode == ['["growing_plant_age"=25]']):
+            mode = []
         if block == "wall_sign":
             if len(mode) != 1 or not re.fullmatch(r'\["facing_direction"=[2-5]\]', mode[0]):
                 raise ValueError(line)
@@ -344,13 +352,78 @@ class StructureTests(unittest.TestCase):
 
     def test_treehouse_canopy(self):
         world = blocks("treehouse")
-        for y in range(11, 16):
-            self.assertEqual(world[10, y, 14], "moss_block")
+        leaves = [p for p, b in world.items() if b.startswith("azalea_leaves")]
+        self.assertGreater(len(leaves), 1500)
+        self.assertIn("azalea_leaves_flowered", world.values())
+        self.assertEqual(max(y for x, y, z in leaves), 24)
+        for xs, zs in product((range(3, 14), range(17, 28)), repeat=2):
+            quadrant = [world[x, y, z] for x, y, z in product(xs, range(6, 25), zs)]
+            self.assertGreater(quadrant.count("azalea_leaves"), 50)
+            self.assertIn("oak_log", quadrant)
+
+    def test_treehouse_stairs_and_guards(self):
+        world = blocks("treehouse")
+        visited = reachable(world, (11, -1, 3))
+        guards = {"oak_fence", "spruce_log"}
+        # Each flight has two lanes. Check both edges at every rise.
+        flights = [(10, 0, 10, 0, 1, 8), (12, 8, 18, 1, 0, 3),
+                   (15, 11, 20, 0, 1, 3), (14, 14, 23, -1, 0, 6),
+                   (7, 20, 22, 0, -1, 6)]
+        for x, y, z, dx, dz, length in flights:
+            for i in range(length):
+                for lane in (-1, 0, 1, 2):
+                    a, b, c = x+i*dx+lane*abs(dz), y+i, z+i*dz+lane*abs(dx)
+                    if lane in (-1, 2):
+                        self.assertIn(world[a, b+1, c], guards)
+                    else:
+                        self.assertEqual(world[a, b, c], "spruce_stairs")
+                        self.assertIn((a, b, c), visited)
+                        for h in (1, 2, 3):
+                            self.assertEqual(world.get((a, b+h, c), "air"), "air")
+        for x, z in product((19, 20), range(5, 20)):
+            self.assertIn((x, 10, z), visited)
+        for x, z in product(range(5, 12), range(10, 17)):
+            if z == 16 and x in (7, 8):
+                continue
+            if x in (5, 11) or z in (10, 16):
+                self.assertIn(world[x, 26, z], guards)
+        for z in range(10, 16):
+            self.assertIn(world[26, 11, z], guards)
+        for x, z in product(range(21, 27), (10, 15)):
+            self.assertIn(world[x, 11, z], guards)
+
+    def test_treehouse_pond(self):
+        world = blocks("treehouse")
+        pond = [p for p, b in world.items() if b == "water"]
+        self.assertEqual(len(pond), 30)
+        for x, y, z in pond:
+            self.assertEqual(y, -1)
+            self.assertEqual(world[x, y-1, z], "mossy_cobblestone")
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                self.assertIn(world[x+dx, y, z+dz], {"water", "mossy_cobblestone"})
+
+    def test_treehouse_rotations(self):
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            lines = pack.read("functions/treehouse.mcfunction").decode().splitlines()
+        for yaw, east, west, south, north in [(0, 0, 1, 2, 3), (90, 2, 3, 1, 0),
+                                              (180, 1, 0, 3, 2), (-90, 3, 2, 0, 1)]:
+            selected = dispatch(lines, yaw)
+            slopes = [int(re.search(r'weirdo_direction"=([0-3])', line)[1])
+                      for line in selected if "spruce_stairs" in line]
+            self.assertEqual(slopes, [south]*8 + [east]*3 + [south]*3 + [west]*6 + [north]*6)
+            axes = "".join(re.search(r'pillar_axis"="([xz])"', line)[1]
+                           for line in selected if "pillar_axis" in line)
+            if yaw == 0:
+                original = axes
+                self.assertEqual(set(original), {"x", "z"})
+            expected = original.translate(str.maketrans("xz", "zx")) if abs(yaw) == 90 else original
+            self.assertEqual(axes, expected)
 
     def test_access_routes(self):
         routes = {
             "dungeon": ((7, -1, 3), [(7, -1, 23), (13, -1, 14)]),
-            "treehouse": ((10, 0, 3), [(10, 6, 14), (4, 6, 14)]),
+            "treehouse": ((11, -1, 3), [(13, 10, 7), (17, 10, 10), (13, 10, 10),
+                                          (25, 10, 12), (7, 25, 12)]),
             "arena": ((12, -1, 3), [(12, -1, 11), (12, 2, 19)]),
             "village": ((23, -1, 3), [(10, -1, 11), (36, -1, 11), (10, -1, 30),
                                       (36, -1, 30), (21, -1, 11), (19, -1, 31)]),
@@ -441,7 +514,7 @@ class StructureTests(unittest.TestCase):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
         entrances = dict(castle=22, maze=4, pyramid=13, bunker=5, skyscraper=13,
-                         dungeon=7, treehouse=10, arena=12, village=23, house=10)
+                         dungeon=7, treehouse=11, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
                 source = blocks(name)
