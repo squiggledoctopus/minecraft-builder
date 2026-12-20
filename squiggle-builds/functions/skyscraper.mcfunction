@@ -295,17 +295,23 @@ fill ~10 ~30 ~11 ~10 ~31 ~11 minecraft:prismarine
 setblock ~10 ~32 ~11 minecraft:sea_lantern
 setblock ~10 ~33 ~11 minecraft:gold_block
 
-# Corner apartment and panoramic penthouse. Quilts are decorative.
-fill ~8 ~36 ~8 ~9 ~36 ~8 minecraft:white_wool
-fill ~8 ~36 ~9 ~9 ~36 ~10 minecraft:blue_wool
+# Corner apartment and panoramic penthouse.
+setblock ~8 ~36 ~9 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
+setblock ~8 ~36 ~8 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
+setblock ~9 ~36 ~9 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
+setblock ~9 ~36 ~8 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
+fill ~8 ~36 ~10 ~9 ~36 ~10 minecraft:blue_carpet
 setblock ~10 ~36 ~8 minecraft:spruce_planks
 setblock ~10 ~37 ~8 minecraft:lantern
 setblock ~7 ~36 ~12 minecraft:barrel
 fill ~13 ~36 ~19 ~16 ~36 ~19 minecraft:dark_oak_stairs ["weirdo_direction"=2,"upside_down_bit"=false]
 setblock ~12 ~36 ~19 minecraft:smooth_quartz
 setblock ~12 ~37 ~19 minecraft:lantern
-fill ~8 ~42 ~8 ~9 ~42 ~8 minecraft:white_wool
-fill ~8 ~42 ~9 ~9 ~42 ~10 minecraft:red_wool
+setblock ~8 ~42 ~9 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
+setblock ~8 ~42 ~8 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
+setblock ~9 ~42 ~9 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
+setblock ~9 ~42 ~8 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
+fill ~8 ~42 ~10 ~9 ~42 ~10 minecraft:red_carpet
 setblock ~10 ~42 ~8 minecraft:spruce_planks
 setblock ~10 ~43 ~8 minecraft:lantern
 setblock ~7 ~42 ~12 minecraft:barrel

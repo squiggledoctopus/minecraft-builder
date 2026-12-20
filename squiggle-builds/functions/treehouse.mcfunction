@@ -190,8 +190,11 @@ setblock ~13 ~17 ~6 minecraft:sea_lantern
 setblock ~13 ~15 ~10 minecraft:sea_lantern
 setblock ~10 ~11 ~8 minecraft:crafting_table
 setblock ~11 ~11 ~8 minecraft:chest ["minecraft:cardinal_direction"="south"]
-fill ~10 ~11 ~11 ~11 ~11 ~11 minecraft:green_wool
-fill ~10 ~11 ~12 ~11 ~11 ~12 minecraft:white_wool
+setblock ~10 ~11 ~11 minecraft:bed ["direction"=0,"head_piece_bit"=false,"occupied_bit"=false]
+setblock ~10 ~11 ~12 minecraft:bed ["direction"=0,"head_piece_bit"=true,"occupied_bit"=false]
+setblock ~11 ~11 ~11 minecraft:bed ["direction"=0,"head_piece_bit"=false,"occupied_bit"=false]
+setblock ~11 ~11 ~12 minecraft:bed ["direction"=0,"head_piece_bit"=true,"occupied_bit"=false]
+fill ~10 ~11 ~9 ~11 ~11 ~9 minecraft:green_carpet
 fill ~15 ~11 ~8 ~16 ~11 ~8 minecraft:dark_oak_stairs ["weirdo_direction"=3,"upside_down_bit"=false]
 setblock ~15 ~11 ~12 minecraft:bookshelf
 setblock ~15 ~12 ~12 minecraft:lantern

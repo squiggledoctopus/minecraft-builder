@@ -110,6 +110,14 @@ Use player chat. The manifest targets Bedrock 1.20.10 for the `=` block-state sy
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
 
+### Sleeping in the Overworld
+
+The cottage, all four village homes, both tower apartments and the treehouse
+have pairs of beds. Bedrock sets the colour of command-placed beds, so rugs
+carry the original room colours. To test each room, use both beds to set
+spawn, then sleep at night with no monsters nearby. Check the wake-up space
+and confirm spawn in a disposable world. In-game verification is pending.
+
 ### Canopy Retreat · `/function treehouse`
 
 Face a flat, dry, frost-free clearing. Leave 16 blocks to your left and 8 to
@@ -118,8 +126,8 @@ ground and overwrites up to two layers below for the stone-lined pond.
 
 Follow the lanterns up the winding stairs. At the fork, take the branch walk
 to the pond balcony and cabin, or continue up to the lookout. Retrace the
-stairs to descend. The cabin has a chest and crafting table. The wool bed
-is decorative. The flowering canopy uses persistent azalea leaves.
+stairs to descend. The cabin has a chest and crafting table. Two beds face the
+green rug. The flowering canopy uses persistent azalea leaves.
 
 ### Squiggle Tower · `/function skyscraper`
 
@@ -165,8 +173,8 @@ Builds overwrite terrain and existing structures without checking for obstacles.
 
 Follow the flowers through the lantern porch and open doorway. The kitchen
 has a furnace, crafting table and chest. Take the wide spruce staircase
-up to the reading loft. The quilt and pillows are decorative, so bring a
-bed to sleep. In the village, follow the two cross streets to the four
+up to the reading loft. Two beds sit between the lamps. In the village,
+follow the two cross streets to the four
 porches. The central paths run beside the well and irrigated wheat beds.
 
 ### Sky Circuit · `/function parkour`

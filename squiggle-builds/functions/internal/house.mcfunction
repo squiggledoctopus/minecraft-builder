@@ -137,9 +137,12 @@ setblock ~2 ~1 ~8 minecraft:lantern
 fill ~4 ~ ~7 ~5 ~ ~7 minecraft:spruce_stairs ["weirdo_direction"=3,"upside_down_bit"=false]
 setblock ~7 ~3 ~8 minecraft:sea_lantern
 setblock ~7 ~3 ~13 minecraft:sea_lantern
-# Loft with a quilt, pillows, bookshelves and bedside lamps.
-fill ~4 ~4 ~6 ~5 ~4 ~6 minecraft:white_wool
-fill ~4 ~4 ~7 ~5 ~4 ~8 minecraft:red_wool
+# Loft with twin beds, bookshelves and bedside lamps.
+setblock ~4 ~4 ~7 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
+setblock ~4 ~4 ~6 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
+setblock ~5 ~4 ~7 minecraft:bed ["direction"=2,"head_piece_bit"=false,"occupied_bit"=false]
+setblock ~5 ~4 ~6 minecraft:bed ["direction"=2,"head_piece_bit"=true,"occupied_bit"=false]
+fill ~4 ~4 ~8 ~5 ~4 ~8 minecraft:red_carpet
 setblock ~3 ~4 ~6 minecraft:spruce_planks
 setblock ~3 ~5 ~6 minecraft:lantern
 setblock ~6 ~4 ~6 minecraft:spruce_planks
