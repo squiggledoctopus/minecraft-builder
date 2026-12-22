@@ -92,7 +92,7 @@ Your starting column is never targeted.
 | --- | --- | --- | --- | --- |
 | `/function castle` | 39 × 25 × 39 | −19…19 | −1…23 | 3…41 |
 | `/function maze` | 19 × 4 × 19 | −17…1 | −1…2 | 3…21 |
-| `/function pyramid` | 21 × 11 × 21 | −10…10 | −1…9 | 3…23 |
+| `/function pyramid` | 61 × 39 × 68 | −30…30 | −1…37 | 3…70 |
 | `/function bunker` | 15 × 7 × 15 | −12…2 | −6…0 | 3…17 |
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |

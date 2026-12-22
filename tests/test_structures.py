@@ -7,13 +7,14 @@ from itertools import product
 from pathlib import Path
 
 from bed_reader import expand_beds
+import pyramid
 
 FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
 # Inclusive template bounds before rotation.
 BOUNDS = {
     "castle": ((3, 41), (-1, 23), (3, 41)),
     "maze": ((3, 21), (-1, 2), (3, 21)),
-    "pyramid": ((3, 23), (-1, 9), (3, 23)),
+    "pyramid": ((4, 64), (-1, 37), (3, 70)),
     "bunker": ((3, 17), (-6, 0), (3, 17)),
     "bridge": ((3, 27), (-5, 1), (3, 7)),
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
@@ -38,6 +39,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
     world = {}
     if source is None:
         source = (FUNCTIONS / f"{name}.mcfunction").read_text()
+        if name == "pyramid":
+            source = "\n".join(pyramid.generate())
     for line in (cmd for raw in source.splitlines() for cmd in expand_beds(raw)):
         if not line or line.startswith(("#", "say ")):
             continue
@@ -70,7 +73,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             if len(mode) != 1 or not re.fullmatch(r'\["facing_direction"=[2-5]\]', mode[0]):
                 raise ValueError(line)
             mode = []
-        if block in ("dark_oak_stairs", "spruce_stairs"):
+        if block in ("dark_oak_stairs", "spruce_stairs", "sandstone_stairs"):
             if len(mode) != 1 or not re.fullmatch(
                     r'\["weirdo_direction"=[0-3],"upside_down_bit"=false\]', mode[0]):
                 raise ValueError(line)
@@ -430,6 +433,8 @@ class StructureTests(unittest.TestCase):
 
     def test_access_routes(self):
         routes = {
+            "pyramid": ((34, 0, 3), [(34, 6, 11), (34, 0, 22), (46, 10, 45),
+                                      (46, 10, 51), (34, 10, 51)]),
             "dungeon": ((7, -1, 3), [(7, -1, 23), (13, -1, 14)]),
             "treehouse": ((11, -1, 3), [(13, 10, 7), (17, 10, 10), (13, 10, 10),
                                           (25, 10, 12), (7, 25, 12)]),
@@ -583,7 +588,7 @@ class StructureTests(unittest.TestCase):
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
-        entrances = dict(castle=22, maze=4, pyramid=13, bunker=5, skyscraper=13,
+        entrances = dict(castle=22, maze=4, pyramid=34, bunker=5, skyscraper=13,
                          dungeon=7, treehouse=11, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:

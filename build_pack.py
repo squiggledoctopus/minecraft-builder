@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 from bed_structure import bed_structure
+from pyramid import generate as pyramid_commands
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "squiggle-builds"
@@ -16,7 +17,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Source X at the near edge (Z=3) aligned with the player's path.
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
-    "castle": 22, "maze": 4, "pyramid": 13, "bunker": 5,
+    "castle": 22, "maze": 4, "pyramid": 34, "bunker": 5,
     "skyscraper": 13, "dungeon": 7, "treehouse": 11, "arena": 12,
     "house": 10, "village": 23,
 }
@@ -39,7 +40,10 @@ def point(tokens):
 
 def commands(path, offset=(0, 0, 0)):
     """Flatten shared template calls before rotating their absolute template points."""
-    for line in path.read_text(encoding="utf-8").splitlines():
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if path.stem == "pyramid":
+        lines = pyramid_commands() + lines
+    for line in lines:
         if not line or line.startswith("#"):
             continue
         parts = line.split()

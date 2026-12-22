@@ -1,0 +1,175 @@
+"""The Lost Pyramid. Coordinates relative to the shaft, Y measured from player feet."""
+
+CASING = "smooth_sandstone"
+STONE = "cut_sandstone"
+GLYPH = "chiseled_sandstone"
+BLUE = "lapis_block"
+GOLD = "gold_block"
+DARK = "polished_blackstone"
+LIGHT = "shroomlight"
+COPPER = "waxed_cut_copper"
+GEM = "amethyst_block"
+
+
+class Plan:
+    def __init__(self):
+        self.lines = []
+
+    def box(self, x, y, z, end_x, end_y, end_z, material):
+        start, end = (x, y, z), (end_x, end_y, end_z)
+        assert all(a <= b for a, b in zip(start, end))
+        kind = "setblock" if start == end else "fill"
+        coords = " ".join(f"~{a+34} ~{b} ~{c+40}" for a, b, c in
+                          ([start] if start == end else [start, end]))
+        self.lines.append(f"{kind} {coords} minecraft:{material}")
+
+    def put(self, x, y, z, material):
+        self.box(x, y, z, x, y, z, material)
+
+    def air(self, *bounds):
+        self.box(*bounds, "air")
+
+    def steps(self, x, y, z, direction, width=1):
+        block = f'sandstone_stairs ["weirdo_direction"={direction},"upside_down_bit"=false]'
+        self.box(x, y, z, x+(width-1 if direction >= 2 else 0), y,
+                 z+(width-1 if direction < 2 else 0), block)
+
+
+def monument(p):
+    # Split the site into horizontal slices below the 32768 block fill limit.
+    for y in range(0, 38, 7):
+        p.air(-30, y, -37, 30, min(y+6, 37), 30)
+    p.box(-30, -1, -37, 30, -1, 30, "sandstone")
+    for y in range(29):
+        r = 30 - 4*y//5
+        p.box(-r, y, -r, r, y, r, STONE if y in (0, 1, 9, 18, 27) else CASING)
+    p.box(-7, 29, -7, 7, 29, 7, STONE)
+    for y in range(31, 38):
+        r = (37-y)//2
+        p.box(-r, y, -r, r, y, r, GOLD)
+    p.box(-3, 30, -3, 3, 30, 3, GLYPH)
+    for side in (-1, 1):
+        p.box(7*side, 30, -7, 7*side, 30, 7, "oak_fence")
+        p.box(-7, 30, 7*side, 7, 30, 7*side, "oak_fence")
+        for x in (-7, 7):
+            p.put(x, 30, 7*side, GOLD)
+            p.put(x, 31, 7*side, "lantern")
+
+    # Raised processional stair and winged sun lintel.
+    for i in range(7):
+        p.box(-5, 0, -37+i, 5, i, -37+i, STONE)
+        p.steps(-3, i, -37+i, 2, 7)
+        for x in (-4, 4):
+            p.put(x, i+1, -37+i, GLYPH)
+    p.box(-6, 0, -30, 6, 10, -20, STONE)
+    p.box(-5, 7, -30, 5, 10, -30, DARK)
+    p.box(-6, 11, -30, 6, 11, -21, CASING)
+    p.box(-5, 11, -30, 5, 11, -30, BLUE)
+    p.box(-3, 10, -30, 3, 10, -30, BLUE)
+    p.box(-1, 10, -30, 1, 11, -30, GOLD)
+    for side in (-1, 1):
+        # Jackal sentinels with upright ears, gold eyes, collars and long paws.
+        x = side*9
+        p.box(x-2, 0, -37, x+2, 1, -29, GLYPH)
+        p.box(x-2, 2, -33, x+2, 5, -29, DARK)
+        p.box(x-1, 4, -34, x+1, 10, -32, DARK)
+        p.box(x-1, 7, -34, x+1, 7, -32, GOLD)
+        p.box(x, 8, -36, x, 8, -34, DARK)
+        p.put(x, 6, -34, BLUE)
+        for a in (x-1, x+1):
+            p.box(a, 2, -36, a, 3, -33, DARK)
+            p.box(a, 11, -33, a, 12, -32, DARK)
+            p.put(a, 9, -34, GOLD)
+            p.put(a, 2, -36, LIGHT)
+        for a in (side*15, side*21, side*27):
+            for y, h, r, block in [(0, 1, 2, STONE), (2, 8, 1, CASING), (3, 3, 1, GLYPH),
+                                    (8, 8, 1, BLUE), (9, 9, 1, GOLD), (10, 10, 2, STONE)]:
+                p.box(a-r, y, -33-r, a+r, h, -33+r, block)
+            p.put(a, 11, -33, "lantern")
+
+
+def descent(p):
+    p.air(-2, 7, -30, 2, 9, -29)
+    for i in range(6):
+        z = -28+i
+        p.air(-2, 7-i, z, 2, 10-i, z)
+        p.steps(-2, 6-i, z, 3, 5)
+        if i % 2 == 0:
+            p.put(-3, 8-i, z, LIGHT)
+    p.box(-6, 0, -22, 16, 5, -15, "cobblestone")
+    p.air(-5, 1, -21, 15, 4, -16)
+    p.air(-2, 1, -22, 2, 4, -22)
+    for x, z, h in [(-4,-20,2), (-4,-17,4), (4,-17,1), (6,-20,3), (9,-17,2), (14,-20,4)]:
+        p.box(x, 1, z, x, h, z, "mossy_cobblestone")
+        p.put(x, 0, z+1, "gravel")
+        if h < 4:
+            p.put(x, h+1, z, "lantern")
+    for x in (-5, 5, 10):
+        p.put(x, 4, -16, "web")
+        p.put(x, 1, -16, "hardened_clay")
+        p.put(x, 2, -16, "flower_pot")
+    p.box(1, 1, -15, 10, 1, -15, COPPER)
+    p.box(6, 1, -15, 8, 1, -15, "mossy_cobblestone")
+    p.put(-5, 1, -19, "barrel")
+    p.put(-5, 2, -19, "lantern")
+
+
+def gallery(p):
+    # Stagger the corbels with the rise so the ceiling follows the stairs.
+    for z in range(-15, 9):
+        y = min(10, max(0, z+14))
+        p.air(9, y+1, z, 15, y+5, z)
+        p.air(10, y+6, z, 14, y+6, z)
+        p.air(11, y+7, z, 13, y+7, z)
+        p.box(9, y, z, 15, y, z, STONE)
+        if -14 < z <= -4:
+            p.steps(10, y, z, 2, 5)
+        else:
+            p.put(12, y, z, BLUE)
+        if z % 3 == 0:
+            for x in (9, 15):
+                p.box(x, y+1, z, x, y+5, z, GLYPH)
+                p.put(x, y+3, z, LIGHT)
+            p.box(11, y+7, z, 13, y+7, z, GOLD)
+            p.put(12, y+7, z, LIGHT)
+
+
+def chambers(p):
+    # The small sanctuary and its mirrored geode.
+    p.air(9, 11, 9, 16, 15, 16)
+    p.air(11, 16, 10, 14, 17, 14)
+    p.box(11, 11, 15, 13, 14, 15, GEM)
+    p.put(12, 14, 15, "sea_lantern")
+    for x in (10, 14):
+        p.box(x, 11, 15, x, 13, 15, "smooth_quartz")
+        p.put(x, 14, 15, LIGHT)
+        p.put(x, 10, 12, GOLD)
+    p.air(6, 11, 11, 9, 14, 13)
+
+    # Royal hall, sun disk, inlaid processional carpet and stone coffin.
+    p.box(-7, 10, 9, 6, 16, 17, "red_sandstone")
+    p.air(-6, 11, 10, 5, 15, 16)
+    p.air(6, 11, 11, 6, 14, 13)
+    p.box(-4, 10, 12, 5, 10, 14, "red_wool")
+    p.box(-2, 11, 13, 1, 11, 14, DARK)
+    p.box(-2, 12, 13, 1, 12, 14, GOLD)
+    p.box(-1, 12, 13, 0, 12, 14, BLUE)
+    for x in (-5, 4):
+        for z in (11, 15):
+            p.box(x, 11, z, x, 15, z, "polished_granite")
+            p.put(x, 14, z, GOLD)
+            p.put(x, 15, z, LIGHT)
+    for z in (11, 13, 15):
+        p.put(-6, 11, z, "chest")
+        p.put(-7, 13, z, GOLD)
+    p.box(-4, 14, 17, 3, 14, 17, BLUE)
+    p.box(-1, 13, 17, 0, 15, 17, GOLD)
+
+
+def generate():
+    plan = Plan()
+    monument(plan)
+    descent(plan)
+    gallery(plan)
+    chambers(plan)
+    return plan.lines

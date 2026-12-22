@@ -11,8 +11,8 @@ from build_pack import build_pack
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
-ORIGINAL = {"maze", "pyramid", "bunker", "bridge"}
-BUILDS = ORIGINAL | {"skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
+ORIGINAL = {"maze", "bunker", "bridge"}
+BUILDS = ORIGINAL | {"pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
 
 
 class PackTests(unittest.TestCase):
@@ -43,11 +43,11 @@ class PackTests(unittest.TestCase):
                 self.assertGreaterEqual(header["min_engine_version"], [1, 20, 10])
 
     def test_original_build_commands(self):
-        # Preserve the four unchanged original functions without shipping the development pack.
+        # Preserve the three unchanged original functions without shipping the development pack.
         commands = b"".join((SOURCE / "functions" / f"{name}.mcfunction").read_bytes()
                             for name in sorted(ORIGINAL))
         self.assertEqual(hashlib.sha256(commands).hexdigest(),
-                         "519ca2badd501f051f43099cde4867507f9786caf8ab570cd14b1d04c2dd6161")
+                         "011f0089c46adc9482e11efb62c72e2392ce6be9f6ef6baa613f24a4db78702f")
 
     def test_help(self):
         with ZipFile(DOWNLOAD) as archive:
