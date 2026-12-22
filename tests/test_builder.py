@@ -15,8 +15,13 @@ class BuilderTests(unittest.TestCase):
         )
         self.addCleanup(browser.close)
         self.page = browser.new_page(viewport={"width": 320, "height": 650})
-        html = Path(__file__).resolve().parents[1] / "index.html"
-        self.page.set_content(html.read_text(encoding="utf-8"))
+        # Serve the page and its local images offline, including relative URLs.
+        root = Path(__file__).resolve().parents[1]
+        self.page.route("https://builder.test/index.html", lambda route: route.fulfill(path=root / "index.html"))
+        self.page.route("https://builder.test/images/*", lambda route: route.fulfill(
+            path=root / "images" / Path(route.request.url).name
+        ))
+        self.page.goto("https://builder.test/index.html")
         self.generate = self.page.get_by_role("button", name="Generate commands")
         self.commands = self.page.get_by_role("textbox")
 
@@ -98,10 +103,27 @@ class BuilderTests(unittest.TestCase):
                 for feature in ("Treehouse · Canopy Retreat", "Skyscraper · Squiggle Tower",
                                 "House · Lantern Cottage", "Parkour · Sky Circuit", "Crownwater Castle",
                                 "take the stairs down"):
-                    self.assertTrue(self.page.get_by_text(feature).is_visible())
+                    self.assertTrue(self.page.locator(".steps, details").get_by_text(feature).is_visible())
                 self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                 self.page.get_by_text("Places to explore").click()
                 self.page.locator("#space summary").click()
+
+    def test_release_gallery(self):
+        images = self.page.locator(".pack img")
+        self.assertEqual(images.count(), 4)
+        for img in images.all():
+            self.assertTrue(img.get_attribute("alt").strip())
+            self.assertTrue(img.evaluate("el => el.complete && el.naturalWidth > 0"))
+        gallery = self.page.get_by_role("group", name="Gameplay screenshots")
+        links = gallery.get_by_role("link")
+        self.assertEqual(links.count(), 4)
+        for link in links.all():
+            self.assertEqual(link.get_attribute("href"), link.locator("img").get_attribute("src"))
+        for width, columns in [(320, 2), (390, 2), (740, 4), (1280, 4)]:
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 800})
+                self.assertEqual(len({link.bounding_box()["x"] for link in links.all()}), columns)
+                self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
     def test_copy_from_generator(self):
         self.page.evaluate("""Object.defineProperty(navigator, 'clipboard', {

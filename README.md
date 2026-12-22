@@ -34,7 +34,7 @@ python -m playwright install chromium
 python -m unittest discover -s tests -v
 ```
 
-The tests open the local HTML file directly. To use an existing Chromium installation, skip the browser installation and set `CHROMIUM_PATH` to its executable path.
+Playwright serves the local HTML and gallery images through offline request handlers. To use an existing Chromium installation, skip the browser installation and set `CHROMIUM_PATH` to its executable path.
 
 ## Squiggle Builds 1.0.3
 
