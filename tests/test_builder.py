@@ -24,7 +24,7 @@ class BuilderTests(unittest.TestCase):
         card = self.page.get_by_role("region", name="Squiggle Builds")
         for text in ("Big builds. Tiny commands.",
                      "Make entire structures appear in seconds with a single Minecraft command.",
-                     "Free · Minecraft Bedrock Edition", "/function castle"):
+                     "Free .mcpack · Minecraft Bedrock", "/function castle"):
             self.assertTrue(card.get_by_text(text, exact=True).is_visible())
         link = card.get_by_role("link", name="Download Squiggle Builds")
         target = "downloads/SquiggleBuilds.mcpack"
@@ -39,19 +39,17 @@ class BuilderTests(unittest.TestCase):
         ), builds)
         self.assertEqual(items.locator('span[aria-hidden="true"]').count(), len(builds))
         self.assertEqual(link.get_attribute("href"), target)
-        instructions = card.get_by_text("/function help", exact=True)
+        instructions = card.locator("#install ol")
         compatibility = card.get_by_text("Compatibility", exact=True)
-        for width in (320, 520, 1280):
+        for width in (320, 520, 740, 920, 1280):
             with self.subTest(width=width):
                 self.page.set_viewport_size({"width": width, "height": 720})
                 self.assertTrue(card.get_by_role("heading", name="Squiggle Builds").is_visible())
                 self.assertTrue(link.is_visible())
-                self.assertTrue(card.get_by_text("Treehouse · Canopy Retreat").is_visible())
-                self.assertTrue(card.get_by_text("Skyscraper · Squiggle Tower").is_visible())
-                self.assertTrue(card.get_by_text("Crownwater Castle").is_visible())
-                self.assertTrue(card.get_by_text("House · Lantern Cottage").is_visible())
-                self.assertTrue(card.get_by_text("Parkour · Sky Circuit").is_visible())
+                self.assertTrue(card.locator(".steps").get_by_text("/function help", exact=True).is_visible())
                 self.assertTrue(card.get_by_text("For a bridge, stand on the bank").is_visible())
+                self.assertLess(card.locator("aside").bounding_box()["y"], link.bounding_box()["y"])
+                self.assertNotIn("awaiting in-game testing", card.text_content())
                 positions = items.evaluate_all(
                     "nodes => nodes.map(node => [node.offsetLeft, node.offsetTop])"
                 )
@@ -60,20 +58,65 @@ class BuilderTests(unittest.TestCase):
                 self.assertTrue(items.evaluate_all(
                     "nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)"
                 ))
+                self.assertTrue(items.evaluate_all("""nodes => nodes.every(node => {
+                    const range = document.createRange()
+                    range.selectNodeContents(node.lastChild)
+                    return range.getClientRects().length === 1
+                })"""))
                 self.assertTrue(instructions.is_hidden())
                 self.assertTrue(compatibility.is_hidden())
-                toggle = card.locator("summary")
+                toggle = card.locator("#install summary")
                 toggle.click()
                 self.assertTrue(instructions.is_visible())
                 self.assertTrue(compatibility.is_visible())
-                self.assertTrue(card.get_by_text("Download directly on Android").is_visible())
-                self.assertTrue(card.get_by_text("Minecraft Realm").is_visible())
+                self.assertTrue(card.get_by_text("Played on Android and Fire tablets").is_visible())
+                self.assertTrue(card.get_by_text("PS5 through a Minecraft Realm").is_visible())
                 self.assertTrue(self.page.evaluate(
                     "document.documentElement.scrollWidth <= window.innerWidth"
                 ))
                 toggle.press("Enter")
                 self.assertTrue(instructions.is_hidden())
                 self.assertTrue(compatibility.is_hidden())
+
+    def test_navigation_and_build_guide(self):
+        for width in (320, 390, 740, 1280):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 720})
+                self.page.get_by_role("link", name="Command Generator").click()
+                self.assertTrue(self.page.locator("#builder").evaluate("el => el.matches(':target')"))
+                self.assertTrue(self.generate.is_visible())
+                self.page.get_by_role("link", name="Back to Squiggle Builds").click()
+                self.assertTrue(self.page.locator("#pack-title").evaluate("el => el.matches(':target')"))
+                self.page.locator("#space summary").click()
+                rows = self.page.locator("#space tbody tr")
+                self.assertEqual(rows.count(), 12)
+                readme = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+                for row in rows.all():
+                    name, *bounds = row.locator("th, td").all_text_contents()
+                    self.assertIn(f"| `/function {name.lower()}` | " + " | ".join(bounds) + " |", readme)
+                self.page.get_by_text("Places to explore").click()
+                for feature in ("Treehouse · Canopy Retreat", "Skyscraper · Squiggle Tower",
+                                "House · Lantern Cottage", "Parkour · Sky Circuit", "Crownwater Castle",
+                                "take the stairs down"):
+                    self.assertTrue(self.page.get_by_text(feature).is_visible())
+                self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                self.page.get_by_text("Places to explore").click()
+                self.page.locator("#space summary").click()
+
+    def test_copy_from_generator(self):
+        self.page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+            value: {writeText: async line => { window.copied = line }}
+        })""")
+        self.generate.click()
+        copy = self.page.get_by_role("button", name="Copy command 1")
+        copy.click()
+        self.assertEqual(self.page.evaluate("window.copied"), self.commands.input_value())
+        self.page.evaluate("() => { navigator.clipboard.writeText = async () => { throw Error() } }")
+        copy.click()
+        self.assertTrue(self.page.get_by_text("Copy failed.", exact=False).is_visible())
+        self.assertTrue(self.commands.evaluate(
+            "el => el.selectionStart === 0 && el.selectionEnd === el.value.length"
+        ))
 
     def test_default_commands_on_mobile(self):
         examples = {
