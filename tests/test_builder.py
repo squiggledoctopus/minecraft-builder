@@ -83,6 +83,19 @@ class BuilderTests(unittest.TestCase):
                 self.assertTrue(instructions.is_hidden())
                 self.assertTrue(compatibility.is_hidden())
 
+    def test_player_guidance(self):
+        pack = self.page.locator(".pack")
+        self.assertEqual(self.page.locator("table, #space").count(), 0)
+        self.assertNotIn("How much space do I need?", self.page.content())
+        warning = pack.locator("aside").inner_text()
+        for phrase in ("Back up your world", "new Creative world", "large, clear, level",
+                       "above and below", "overwrite blocks", "Cheats may disable achievements"):
+            self.assertIn(phrase, warning)
+        steps = pack.locator(".steps").inner_text()
+        for phrase in ("Stand, face, build", "three blocks ahead", "nearest compass direction",
+                       "stand on the bank and face across", "deck starts one block ahead"):
+            self.assertIn(phrase, steps)
+
     def test_navigation_and_build_guide(self):
         for width in (320, 390, 740, 1280):
             with self.subTest(width=width):
@@ -92,13 +105,6 @@ class BuilderTests(unittest.TestCase):
                 self.assertTrue(self.generate.is_visible())
                 self.page.get_by_role("link", name="Back to Squiggle Builds").click()
                 self.assertTrue(self.page.locator("#pack-title").evaluate("el => el.matches(':target')"))
-                self.page.locator("#space summary").click()
-                rows = self.page.locator("#space tbody tr")
-                self.assertEqual(rows.count(), 12)
-                readme = (Path(__file__).resolve().parents[1] / "README.md").read_text()
-                for row in rows.all():
-                    name, *bounds = row.locator("th, td").all_text_contents()
-                    self.assertIn(f"| `/function {name.lower()}` | " + " | ".join(bounds) + " |", readme)
                 self.page.get_by_text("Places to explore").click()
                 for feature in ("Treehouse · Canopy Retreat", "Skyscraper · Squiggle Tower",
                                 "House · Lantern Cottage", "Parkour · Sky Circuit", "Crownwater Castle",
@@ -106,7 +112,6 @@ class BuilderTests(unittest.TestCase):
                     self.assertTrue(self.page.locator(".steps, details").get_by_text(feature).is_visible())
                 self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                 self.page.get_by_text("Places to explore").click()
-                self.page.locator("#space summary").click()
 
     def test_release_gallery(self):
         images = self.page.locator(".pack img")
