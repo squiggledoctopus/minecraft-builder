@@ -45,7 +45,7 @@ def monument(p):
         p.box(-r, y, -r, r, y, r, STONE if y in (0, 1, 9, 18, 27) else CASING)
     p.box(-7, 29, -7, 7, 29, 7, STONE)
     for y in range(31, 38):
-        r = (37-y)//2
+        r = max(1, (37-y)//2)
         p.box(-r, y, -r, r, y, r, GOLD)
     p.box(-3, 30, -3, 3, 30, 3, GLYPH)
     for side in (-1, 1):
@@ -246,6 +246,146 @@ def summit(p):
     p.put(-6, 30, 6, "oak_fence")
 
 
+LEVER = 'lever ["lever_direction"="up_north_south","open_bit"=false]'
+TORCH = 'redstone_torch ["torch_facing_direction"="top"]'
+PISTON = 'sticky_piston ["facing_direction"={}]'
+# A repeater's cardinal state names its INPUT side.
+EAST = 'unpowered_repeater ["minecraft:cardinal_direction"="west","repeater_delay"=0]'
+SOUTH = 'unpowered_repeater ["minecraft:cardinal_direction"="north","repeater_delay"=0]'
+WEST = 'unpowered_repeater ["minecraft:cardinal_direction"="east","repeater_delay"=0]'
+STATIONS = [(-16, GEM, "gold_block"), (-12, COPPER, "iron_block"),
+            (-8, "prismarine", "packed_ice"), (-4, GOLD, "emerald_block")]
+
+
+def secret(p):
+    # A shared lever in a narrow recess is reachable from either room.
+    p.put(0, 14, 9, PISTON.format(0))
+    p.put(0, 13, 9, "red_sandstone")
+    p.put(3, 13, 9, LEVER)
+    p.put(2, 11, 9, STONE)
+    p.put(2, 12, 9, WEST)
+    p.put(1, 13, 9, TORCH)
+
+
+def station(p, x, z, material, instrument):
+    # The lever strongly powers its plinth, driving the adjacent lamp and note.
+    p.put(x, 11, z, material)
+    p.put(x-1, 11, z, "redstone_lamp")
+    p.put(x+1, 10, z, instrument)
+    p.put(x+1, 11, z, "noteblock")
+    p.put(x, 12, z, LEVER)
+
+
+def interlock(p):
+    for x, material, instrument in STATIONS:
+        station(p, x, -3, material, instrument)
+        p.put(x, 10, -2, STONE)
+        p.put(x, 11, -1, material)
+        p.put(x, 11, -2, SOUTH)
+        p.put(x, 12, -2, "glass")
+    # Any OFF switch feeds the inhibit bus. A repeater isolates the gold
+    # switch so it cannot affect the ready lamp between blue and gold.
+    p.box(-16, 11, 0, -3, 11, 0, DARK)
+    p.box(-16, 12, 0, -8, 12, 0, "redstone_wire")
+    p.put(-7, 12, 0, EAST)
+    p.put(-6, 12, 0, GOLD)
+    p.put(-5, 12, 0, EAST)
+    p.box(-4, 12, 0, -3, 12, 0, "redstone_wire")
+    p.put(-6, 13, -1, "redstone_lamp")
+    p.put(-6, 13, 0, "unlit_" + TORCH)
+    for x, _, _ in STATIONS:
+        p.put(x, 12, -1, TORCH)
+
+
+def finale(p):
+    # The lamp cascade taps the inverse of the same line that holds both
+    # shutters closed. A repeater restores strength before the exit piston.
+    p.box(-4, 11, 1, -4, 11, 4, DARK)
+    p.box(-4, 11, 4, 4, 11, 4, DARK)
+    p.put(-4, 12, 2, STONE)
+    p.put(-4, 12, 3, SOUTH)
+    p.box(-4, 12, 4, 2, 12, 4, "redstone_wire")
+    p.put(3, 12, 4, EAST)
+    p.put(4, 12, 4, STONE)
+    p.put(4, 12, 5, PISTON.format(1))
+    p.put(-4, 12, 1, SOUTH)
+    for x, instrument in [(-2, "packed_ice"), (0, "gold_block"), (2, "emerald_block")]:
+        p.put(x-1, 12, 2, DARK)
+        p.put(x-1, 13, 2, EAST.replace("=0]", "=3]"))
+        p.put(x, 13, 2, instrument)
+        p.put(x, 13, 1, "redstone_lamp")
+        p.put(x, 14, 2, "noteblock")
+        p.put(x, 15, 2, "air")
+    p.put(-4, 13, 2, "unlit_" + TORCH)
+    # Opaque shutter slides into the otherwise transparent axis.
+    p.box(-1, 9, -1, 1, 9, 1, "iron_block")
+    p.air(0, 11, 0, 0, 37, 0)
+    p.put(0, 11, 0, "glass")
+    p.box(0, 13, 0, 0, 37, 0, "yellow_stained_glass")
+    p.put(-1, 12, 0, GOLD)
+    p.put(-2, 12, 0, PISTON.format(4))
+
+
+def machine_housing(p):
+    # The three sigils mirror their switches. Glass keeps the water captive
+    # and separates the player from the timing controls.
+    for x, material, _ in STATIONS:
+        p.box(x-1, 11, -8, x+1, 14, -8, material)
+        p.put(x, 13, -8, "sea_lantern")
+        p.put(x, 10, -5, material)
+        p.put(x, 10, -4, material)
+        p.box(x, 13, -1, x, 14, -1, "glass")
+    for x in (-17, -15):
+        p.box(x, 11, -7, x, 12, -7, GEM)
+    p.box(-16, 11, -7, -16, 14, -7, GEM)
+    for x in (-13, -11):
+        p.box(x, 11, -7, x, 13, -7, COPPER)
+    p.box(-13, 14, -7, -11, 14, -7, COPPER)
+    p.box(-9, 11, -8, -7, 14, -7, "glass")
+    p.box(-8, 11, -8, -8, 13, -8, "water")
+    # Keep a transparent window over the inverted signals and isolate them
+    # from the player's path. No blocks over the eight sounding surfaces.
+    p.box(-17, 11, 1, -5, 13, 1, "glass")
+    p.box(-17, 11, 0, -17, 13, 0, COPPER)
+    p.box(-16, 13, 0, -3, 13, 0, "glass")
+    p.box(-16, 14, 0, -3, 14, 0, COPPER)
+    for x in (-15, -13, -11, -9, -7, -5, -3):
+        p.box(x, 11, -1, x, 13, -1, "glass")
+    p.box(-4, 13, 4, 2, 13, 4, "glass")
+    p.box(-4, 11, 5, 2, 13, 5, "glass")
+    p.box(-4, 14, 5, 2, 14, 5, COPPER)
+    for x in (-3, -1, 1):
+        p.put(x, 14, 2, "glass")
+        p.box(x, 11, 3, x, 14, 3, "glass")
+    # Concentric copper collars and luminous ribs around the central tube.
+    for y in (16, 19):
+        p.box(-2, y, -2, 2, y, 2, COPPER)
+        p.air(-1, y, -1, 1, y, 1)
+        for x in (-2, 2):
+            for z in (-2, 2):
+                p.put(x, y, z, "sea_lantern")
+    for x in (-2, 2):
+        p.box(x, 13, -2, x, 18, -2, GEM)
+        p.box(x, 11, -2, x, 12, -2, COPPER)
+        p.put(x, 15, -2, "sea_lantern")
+    p.box(-1, 11, -1, 1, 11, -1, "glass")
+    p.box(-1, 12, -1, 1, 12, -1, "glass")
+    p.box(1, 11, 0, 1, 13, 0, "glass")
+    p.box(-1, 11, 1, 1, 12, 1, "glass")
+    p.put(-1, 11, 0, COPPER)
+    p.put(4, 16, 5, GOLD)
+
+
+def mechanisms(p):
+    station(p, 12, 14, GEM, GOLD)
+    secret(p)
+    machine_housing(p)
+    finale(p)
+    interlock(p)
+    # Install the beacon only after its blocker and control line exist.
+    p.put(0, 10, 0, "beacon")
+
+
 def generate():
     plan = Plan()
     monument(plan)
@@ -254,4 +394,5 @@ def generate():
     chambers(plan)
     void(plan)
     summit(plan)
+    mechanisms(plan)
     return plan.lines

@@ -113,6 +113,14 @@ Use player chat. The manifest targets Bedrock 1.20.10 for the `=` block-state sy
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
 
+### The Lost Pyramid · `/function pyramid`
+
+Choose a large, flat, dry site in the Overworld with open sky. Allow 30
+blocks on either side, 3–70 ahead and 38 clear above the surface. The build
+replaces one ground layer and clears the whole rectangle, including the
+forecourt. Keep the far edge loaded (increase simulation distance if needed).
+Enter between the guardians. Leave room between separate builds.
+
 ### Sleeping in the Overworld
 
 The cottage, all four village homes, both tower apartments and the treehouse
@@ -214,6 +222,7 @@ arrays together for releases. From the repository root with Python 3.12, run
 python build_pack.py
 python -m unittest discover -s tests -p 'test_pack.py'
 python -m unittest discover -s tests -p 'test_structures.py' -v
+python -m unittest discover -s tests -p 'test_pyramid.py' -v
 ```
 
 These commands use only the Python standard library.
@@ -228,6 +237,52 @@ including all four headings.
 Commit the rebuilt download with
 the source. GitHub Actions runs the pack tests alongside the browser tests
 and compares a fresh in-memory build with the committed archive.
+
+<details>
+<summary>Developer notes and Bedrock acceptance checklist for the Lost Pyramid (spoilers)</summary>
+
+`pyramid.py` expands at pack time. Local (0, 0, 0) is at foot height,
+40 blocks ahead. X increases left, Z forward. The generated structure
+uses X −30…30, Z −37…30, Y −1…37. The core is fictional.
+
+| Area | X | Z | Floor Y |
+| --- | --- | --- | --- |
+| Forecourt and descent | −5…5 | −37…−22 | −1 → 6 → 0 |
+| Excavation | −5…15 | −21…−16 | 0 |
+| Grand Gallery | 9…15 | −15…8 | 0 → 10 |
+| Queen’s sanctuary | 9…16 | 9…16 | 10 |
+| King’s hall | −6…5 | 10…16 | 10 |
+| Void and switches | −18…7 | −8…8 | 10 |
+| Shaft and interlock | −17…4 | −3…5 | machinery Y 9…15 |
+| West turn and summit | −7…7 | −7…7 | 13 → 29 |
+
+Each station lever powers a lamp, instrument and repeater. Any off station
+keeps the first wire powered. Its inverter lights the ready lamp only when
+all three stations are on. A second repeater isolates the gold lever.
+That lever can be armed early. Both shutters release only when all four
+are on. The last inverter starts three delayed instrument and lamp pairs.
+The chamber lever is shared through the wall. The short drop beside the
+summit stair lands in water if another player resets the machine.
+
+Manual Bedrock checks remain open. The Python tests check geometry and
+expected steady states, not redstone updates, note playback or beacon timing.
+
+1. In a disposable flat world, try all four headings with different pitch.
+   Check the starting column, full casing and clear sky. Confirm no command
+   errors, beam, lit station lamps, leaks or open gates on first load.
+2. Walk in Survival through the descent and Gallery. Use the Queen’s lever
+   for light and sound. Try the amethyst-marked switch near the coffin from
+   both sides. Check the return route.
+3. Try gold early, then off. Try the three stations in different orders.
+   Listen for distinct sounds and check lamps. With gold on, check the eight
+   combinations from 000 through 111. Only 111 should open the summit and
+   light the beam. Listen for three notes and watch the lights.
+4. Climb up and return. With the stair empty at the shutter, reset from below
+   while a second player is upstairs and check the water landing. Turn all
+   levers off, replay, reload mid-puzzle and verify a second non-overlapping
+   pyramid starts dormant and stays independent.
+
+</details>
 
 ### Manual device checks
 

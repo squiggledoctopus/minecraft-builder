@@ -27,6 +27,14 @@ BOUNDS = {
 }
 
 
+REDSTONE_STATES = {
+    "sticky_piston": r'\["facing_direction"=[0-5]\]',
+    "lever": r'\["lever_direction"="up_(north_south|east_west)","open_bit"=false\]',
+    "unpowered_repeater": r'\["minecraft:cardinal_direction"="(north|south|east|west)","repeater_delay"=[0-3]\]',
+    "redstone_torch": r'\["torch_facing_direction"="top"\]',
+    "unlit_redstone_torch": r'\["torch_facing_direction"="top"\]',
+}
+
 BED_STATE = re.compile(r'\["direction"=([0-3]),"head_piece_bit"=(true|false),"occupied_bit"=false\]')
 
 
@@ -57,6 +65,10 @@ def blocks(name, origin=(0, 0, 0), source=None):
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
         mode = args[1:]
+        if block in REDSTONE_STATES:
+            if len(mode) != 1 or not re.fullmatch(REDSTONE_STATES[block], mode[0]):
+                raise ValueError(line)
+            mode = []
         if block == "bed":
             if parts[0] != "setblock" or len(mode) != 1 or not BED_STATE.fullmatch(mode[0]):
                 raise ValueError(line)

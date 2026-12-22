@@ -67,8 +67,25 @@ COMPASS = ("south", "west", "north", "east")
 VECTORS = ((0, 1), (-1, 0), (0, -1), (1, 0))
 
 
-def rotate_state(state, direction):
+def rotate_state(state, direction, block=None):
     turns = VECTORS.index(direction)
+    if block == "minecraft:sticky_piston":
+        # Horizontal piston codes differ from wall signs. 0 and 1 are vertical.
+        code = int(re.fullmatch(r'\["facing_direction"=([0-5])\]', state)[1])
+        sides = (2, 5, 3, 4)
+        if code >= 2:
+            code = sides[(sides.index(code) + turns) % 4]
+        return f'["facing_direction"={code}]'
+    if block == "minecraft:lever":
+        axes = ("north_south", "east_west")
+        return f'["lever_direction"="up_{axes[turns % 2]}","open_bit"=false]'
+    if block == "minecraft:unpowered_repeater":
+        side, delay = re.fullmatch(
+            r'\["minecraft:cardinal_direction"="([a-z]+)","repeater_delay"=([0-3])\]', state).groups()
+        side = COMPASS[(COMPASS.index(side)+turns) % 4]
+        return f'["minecraft:cardinal_direction"="{side}","repeater_delay"={delay}]'
+    if state == '["torch_facing_direction"="top"]':
+        return state
     # Persistent leaves, hanging lanterns and mature vines have no horizontal facing.
     if state in ('["persistent_bit"=true,"update_bit"=false]', '["hanging"=true]',
                  '["growing_plant_age"=25]'):
@@ -134,7 +151,7 @@ def oriented(name, command, direction):
         coords = start
     args = parts[1 + len(coords):]
     if args[-1].startswith("["):
-        args[-1] = rotate_state(args[-1], direction)
+        args[-1] = rotate_state(args[-1], direction, args[0])
     return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords), *args])
 
 
