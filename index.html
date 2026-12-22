@@ -8,13 +8,11 @@
 :root{--ink:#172e38;--green:#006954;--line:#c5d4ce}
 body{margin:0;color:var(--ink);font:16px/1.5 system-ui,sans-serif;background-color:#f3f7ef;
  background-image:linear-gradient(#25463608 1px,transparent 1px),linear-gradient(90deg,#25463608 1px,transparent 1px);background-size:24px 24px}
-main{width:min(720px,94%);margin:26px auto}
 header,footer{text-align:center}
-.brand{font-weight:850;color:var(--green);display:flex;align-items:center;justify-content:center;gap:8px}
-h1{font-size:clamp(28px,6vw,44px);letter-spacing:-.05em;line-height:1.15;margin:10px 0 4px;font-weight:900}
+.brand{font-weight:850;color:var(--green);justify-content:center}
+h1{letter-spacing:-.05em;line-height:1.15;font-weight:900;font-size:20px;margin:0}
 p{margin:4px 0}
-aside,form,section{margin-top:20px;border:2px solid var(--ink);border-radius:14px;padding:clamp(14px,4vw,26px);background:white;box-shadow:0 4px var(--ink)}
-aside{background:#fff1c8;padding:12px 16px;font-size:14px;border-color:#94600d;box-shadow:none;color:#603e08}
+form,section{margin-top:20px;border:2px solid var(--ink);border-radius:14px;padding:clamp(14px,4vw,26px);background:white;box-shadow:0 4px var(--ink)}
 h2{font-size:18px;margin:0 0 12px}
 button,input,select{font:inherit;color:inherit;border:2px solid var(--line);border-radius:9px;background:white;padding:10px;min-width:0}
 button,select{cursor:pointer}
@@ -33,22 +31,77 @@ input,select{display:block;width:100%;margin-top:5px;font-size:16px;font-weight:
 #summary.error{color:#a12716}
 #generate{background:#ffca51;border-color:var(--ink);box-shadow:0 3px var(--ink);width:100%;font-size:18px}
 #generate:hover{background:#ffda78}
-.pack{background:#f7fffa;color:var(--ink);border-color:var(--line);font-size:15px;padding:16px}
-.pack .tagline{font-weight:800;color:var(--green)}
-.catalogue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:12px 0}
-.catalogue li{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:6px 2px;background:#edf5fa;border-radius:8px;font-size:clamp(12px,3.7vw,15px);font-weight:700;overflow-wrap:anywhere}
+main{width:min(980px,94%);margin:18px auto}
+header,.brand,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}
+.brand{font-size:14px;gap:6px}
+nav a,summary,footer a{color:var(--green);font-weight:750}
+nav a{padding:10px 0;text-underline-offset:4px;font-size:14px}
+.pack{padding:0;background:white;overflow:hidden}
+.hero{background:#10433e;color:white;padding:clamp(18px,4vw,36px);display:grid;gap:18px;
+ background-image:linear-gradient(90deg,#10433e 30%,transparent),linear-gradient(#ffffff08 2px,transparent 2px),linear-gradient(90deg,#ffffff08 2px,transparent 2px);
+ background-size:auto,32px 32px,32px 32px}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:24px}
+.gallery a{display:block;border-radius:10px;background:#102e36;color:white;text-decoration:none}
+.gallery img{width:100%;height:auto;aspect-ratio:16/10;display:block;object-fit:cover;border-radius:10px 10px 0 0}
+.gallery span{display:block;padding:7px 8px;font-size:clamp(12px,2.4vw,14px);font-weight:750;text-align:center}
+.gallery a:hover span{text-decoration:underline}
+.emblem{width:86px;height:auto;border-radius:16%;justify-self:center}
+.hero h2{font-size:clamp(27px,6.8vw,60px);letter-spacing:-.055em;font-weight:900;line-height:1.08;margin:6px 0}
+.tagline{font-size:clamp(18px,3vw,26px);font-weight:800;color:#ffda78;letter-spacing:-.03em}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:850;color:#9beaca}
+.hero aside{border-radius:12px;padding:12px 16px;background:#08332f;color:#f2fffc;border:1px solid #559486;font-size:14px;align-self:center}
+.hero aside strong{color:#ffda78;display:block;margin-bottom:4px}
+.download{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;font-weight:850;text-decoration:none;background:#ffcf51;color:#142e33;border-radius:9px;box-shadow:0 4px #ad701a;text-align:center;line-height:1.3}
+.download:hover{background:#ffe486}
+.download:focus-visible{outline-color:white}
+.hero small{display:block;color:#ceeee5;margin-top:12px}
+.inside{padding:clamp(14px,3vw,28px)}
+h3,#builder h2{font-size:22px;letter-spacing:-.035em;margin:0 0 10px;line-height:1.2}
+.catalogue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:0}
+.catalogue li{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:7px 2px;background:#edf7f0;border-radius:8px;font-size:clamp(12px,3.7vw,15px);font-weight:700;overflow-wrap:anywhere}
 .catalogue span{font-size:22px;line-height:1.3}
-@media(min-width:520px){.catalogue li{flex-direction:row;gap:8px;padding-left:12px}}
-.pack code{background:#edf5fa;padding:3px 6px;border-radius:6px;font-size:14px}
-.pack small{display:block;color:#445960;font-size:14px;margin-top:5px}
-.pack h3{margin:8px 0 4px;font-size:16px}
-.pack h2{margin-bottom:4px}
-.pack a,.pack summary{color:var(--green);font-weight:750;cursor:pointer}
-.pack a{display:inline-block;text-align:center;padding:10px 14px;border:2px solid;border-radius:9px;margin-top:8px;background:#dcf7e8}
-.pack a:hover{background:#bff3d8}
-.pack summary{padding:10px 0}
-.pack ol{margin:0 0 12px}
-.pack ol li{margin-top:5px}
+.overview{display:grid;gap:24px;margin-bottom:20px}
+.steps p,details{font-size:15px}
+.steps p+p{margin-top:10px}
+code{display:inline-block;background:#e5f1ef;color:#10534b;font-weight:bold;padding:2px 6px;border-radius:5px}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:14px 0}
+details:last-child summary{padding-bottom:8px}
+details ol{margin:0 0 14px}
+details li{margin-top:5px}
+details p{margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px}
+tr:nth-child(odd){background:#edf7f0}
+#builder,#results{max-width:740px;margin:28px auto 0}
+#builder{scroll-margin:16px;border-top:8px solid #30669b}
+#builder .kicker{color:#295d8e}
+#builder p{margin-bottom:12px}
+@media(min-width:740px){
+ .hero{grid-template-columns:1.6fr 1fr;align-items:center}
+ .hero .emblem{grid-area:1/2/4/3;width:100%;box-shadow:0 4px 0 #072b2c}
+ .gallery{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .overview{grid-template-columns:1.2fr 1fr;gap:32px}
+}
+@media(min-width:920px){
+ .catalogue li{flex-direction:row;padding-left:9px;gap:6px;font-size:14px}
+}
+@media(max-width:739px){
+ header{justify-content:center;gap:6px 14px}
+ nav{width:100%;justify-content:center;gap:20px}
+ .pack{margin-top:4px}
+ .download{width:100%}
+ .hero small{text-align:center}
+}
+@media(max-width:540px){
+ table,tbody,tr{display:block}
+ thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ tr{display:grid;grid-template-columns:repeat(3,1fr);padding:4px}
+ th[scope=row]{grid-column:span 3}
+ td:first-of-type{grid-column:span 3;padding-top:0}
+ td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:#445960}
+}
 #results{background:var(--ink);color:white;box-shadow:none}
 ol{padding-left:24px;margin-bottom:0}
 li{margin-top:14px}
@@ -64,11 +117,102 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 <path fill="white" d="M4 4h2v3H4zm6 0h2v3h-2z"/>
 </svg>SquiggleDoctopus</div>
 <h1>Minecraft Builder</h1>
-<p>Make a Bedrock Edition command in a few taps.</p>
+<nav aria-label="Page sections"><a href="#pack-title">Instant builds</a><a href="#builder">Command Generator ↓</a></nav>
 </header>
-<aside><strong>⚠ Build safely.</strong> Use a new Creative world. Commands can overwrite builds. You’ll need permission to use cheats, which may disable achievements.</aside>
-<form id="builder" novalidate>
-<h2>What do you want to build?</h2>
+<section class="pack" aria-labelledby="pack-title">
+<div class="hero">
+<img class="emblem" width="1254" height="1254" src="images/squiggle-builds.webp" alt="Squiggle Builds castle with turquoise towers and a golden gateway">
+<div>
+<div class="kicker">Instant structures</div>
+<h2 id="pack-title">Squiggle Builds</h2>
+<p class="tagline">Big builds. Tiny commands.</p>
+<p>Make entire structures appear in seconds with a single Minecraft command.</p>
+</div>
+<aside><strong>Before you build</strong>Back up your world or start a new Creative one. Builds overwrite blocks without checking terrain or collisions. Choose clear, level ground with room above and below. Cheats may disable achievements.</aside>
+<div>
+<a class="download" href="downloads/SquiggleBuilds.mcpack" download><span aria-hidden="true">↓</span> Download Squiggle Builds</a>
+<small>Free .mcpack · Minecraft Bedrock</small>
+</div>
+</div>
+<div class="inside">
+<div class="gallery" role="group" aria-label="Gameplay screenshots">
+<a href="images/castle.webp"><img src="images/castle.webp" width="2424" height="1080" alt="Four turquoise towers around the courtyard of Crownwater Castle"><span>Crownwater Castle</span></a>
+<a href="images/cottage.webp"><img src="images/cottage.webp" width="2424" height="1080" alt="Timber cottage with a steep gable and flower boxes by the door"><span>Lantern Cottage</span></a>
+<a href="images/treehouse.webp"><img src="images/treehouse.webp" width="2424" height="1080" alt="Lantern-lit treehouse with stairs winding up the trunk"><span>Canopy Retreat</span></a>
+<a href="images/tower.webp"><img src="images/tower.webp" width="2424" height="1080" alt="Squiggle Tower with illuminated balconies at night"><span>Squiggle Tower</span></a>
+</div>
+<div class="overview">
+<div>
+<h3>12 instant builds</h3>
+<ul class="catalogue" aria-label="Available structures">
+<li><span aria-hidden="true">🏰</span>Castle</li>
+<li><span aria-hidden="true">🏠</span>House</li>
+<li><span aria-hidden="true">🏘️</span>Village</li>
+<li><span aria-hidden="true">🌳</span>Treehouse</li>
+<li><span aria-hidden="true">🏙️</span>Skyscraper</li>
+<li><span aria-hidden="true">🌉</span>Bridge</li>
+<li><span aria-hidden="true">🧩</span>Maze</li>
+<li><span aria-hidden="true">🏃</span>Parkour</li>
+<li><span aria-hidden="true">🏟️</span>Arena</li>
+<li><span aria-hidden="true">🏜️</span>Pyramid</li>
+<li><span aria-hidden="true">🛡️</span>Bunker</li>
+<li><span aria-hidden="true">🗝️</span>Dungeon</li>
+</ul>
+</div>
+<div class="steps">
+<h3>Stand, face, build</h3>
+<p><strong>Stand</strong> on level ground. Leave two empty rows before the build starts three blocks ahead.</p>
+<p><strong>Face</strong> your site. Builds snap to the nearest compass direction. For a bridge, stand on the bank and face across. The deck starts one block ahead.</p>
+<p><strong>Build</strong> Crownwater Castle with <code>/function castle</code> in player chat. Type <code>/function help</code> for all 12 commands.</p>
+</div>
+</div>
+<details id="install">
+<summary>How to install &amp; play</summary>
+<ol>
+<li>Download the pack and open it with Minecraft. On Android or Fire, use a file manager if needed.</li>
+<li>In your world settings, activate Squiggle Builds under <strong>Behaviour Packs</strong>.</li>
+<li>Enable cheats and make sure you have command permissions. Cheats may disable achievements.</li>
+<li>Open player chat and type <code>/function help</code>.</li>
+</ol>
+<h3>Compatibility</h3>
+<p>Played on Android and Fire tablets, and on PS5 through a Minecraft Realm with the pack enabled and operator permissions.</p>
+<p>Bedrock on iOS and Windows may also work. PS5, Xbox and Switch can’t install the pack directly.</p>
+</details>
+<details id="space">
+<summary>How much space do I need?</summary>
+<p>Dimensions include air and foundations. Count from your feet, including both ends. Across runs left (−) to right (+). Y runs down (−) to up (+). Keep the entire site loaded and within world height limits.</p>
+<table aria-label="Space in blocks">
+<thead><tr><th>Build</th><th>Width × height × depth</th><th>Across</th><th>Y</th><th>Ahead</th></tr></thead>
+<tbody>
+<tr><th scope="row">Castle</th><td>39 × 25 × 39</td><td data-label="Across">−19…19</td><td data-label="Y">−1…23</td><td data-label="Ahead">3…41</td></tr>
+<tr><th scope="row">Maze</th><td>19 × 4 × 19</td><td data-label="Across">−17…1</td><td data-label="Y">−1…2</td><td data-label="Ahead">3…21</td></tr>
+<tr><th scope="row">Pyramid</th><td>21 × 11 × 21</td><td data-label="Across">−10…10</td><td data-label="Y">−1…9</td><td data-label="Ahead">3…23</td></tr>
+<tr><th scope="row">Bunker</th><td>15 × 7 × 15</td><td data-label="Across">−12…2</td><td data-label="Y">−6…0</td><td data-label="Ahead">3…17</td></tr>
+<tr><th scope="row">Bridge</th><td>5 × 7 × 25</td><td data-label="Across">−2…2</td><td data-label="Y">−5…1</td><td data-label="Ahead">1…25</td></tr>
+<tr><th scope="row">Skyscraper</th><td>21 × 59 × 21</td><td data-label="Across">−10…10</td><td data-label="Y">−3…55</td><td data-label="Ahead">3…23</td></tr>
+<tr><th scope="row">Parkour</th><td>47 × 26 × 33</td><td data-label="Across">−10…36</td><td data-label="Y">−2…23</td><td data-label="Ahead">3…35</td></tr>
+<tr><th scope="row">Dungeon</th><td>21 × 6 × 21</td><td data-label="Across">−16…4</td><td data-label="Y">−1…4</td><td data-label="Ahead">3…23</td></tr>
+<tr><th scope="row">Treehouse</th><td>25 × 30 × 25</td><td data-label="Across">−16…8</td><td data-label="Y">−2…27</td><td data-label="Ahead">3…27</td></tr>
+<tr><th scope="row">Arena</th><td>19 × 7 × 19</td><td data-label="Across">−9…9</td><td data-label="Y">−1…5</td><td data-label="Ahead">3…21</td></tr>
+<tr><th scope="row">House</th><td>15 × 17 × 17</td><td data-label="Across">−7…7</td><td data-label="Y">−1…15</td><td data-label="Ahead">3…19</td></tr>
+<tr><th scope="row">Village</th><td>41 × 18 × 38</td><td data-label="Across">−20…20</td><td data-label="Y">−2…15</td><td data-label="Ahead">3…40</td></tr>
+</tbody></table>
+</details>
+<details>
+<summary>Places to explore</summary>
+<p><strong>House · Lantern Cottage</strong> — Follow the flowers to the reading loft, or explore four cottages around the village well.</p>
+<p><strong>Treehouse · Canopy Retreat</strong> — Climb past the cabin to the lookout. Pick a dry, frost-free site for the pond.</p>
+<p><strong>Skyscraper · Squiggle Tower</strong> — Follow the emerald steps to the bubble lift. Ride straight to the rooftop pool and take the stairs down.</p>
+<p><strong>Parkour · Sky Circuit</strong> — Take 29 leaps from emerald to gold. Retry from the white stairs.</p>
+</details>
+</div>
+</section>
+<form id="builder" tabindex="-1" aria-labelledby="generator" novalidate>
+<div class="kicker">Custom fills</div>
+<h2 id="generator">Command Generator</h2>
+<p>Choose a shape, size and material. Copy each <code>/fill</code> into player chat in order, staying still. No pack needed.</p>
+<p>Use a backup or a new Creative world. Commands can overwrite blocks. You need command permissions and cheats, which may disable achievements.</p>
+<p><strong>Limit of 32,768 blocks per fill</strong>, including empty space inside a house. World height and loaded chunks can limit builds too.</p>
 <div id="choices" role="group" aria-label="Structure"></div>
 <div id="sizes"></div>
 <label id="materialLabel">Material
@@ -87,50 +231,8 @@ For generated commands, width goes east (+X), length goes south (+Z), and up is 
 <p>Paste one command at a time into Minecraft chat, in order. Stay still between commands. This tool never runs them for you.</p>
 <ol id="commands"></ol>
 </section>
-<section class="pack" aria-labelledby="pack-title">
-<h2 id="pack-title">Squiggle Builds</h2>
-<p class="tagline">Big builds. Tiny commands.</p>
-<p>Make entire structures appear in seconds with a single Minecraft command.</p>
-<ul class="catalogue" aria-label="Available structures">
-<li><span aria-hidden="true">🏰</span>Castle</li>
-<li><span aria-hidden="true">🏠</span>House</li>
-<li><span aria-hidden="true">🏘️</span>Village</li>
-<li><span aria-hidden="true">🌳</span>Treehouse</li>
-<li><span aria-hidden="true">🏙️</span>Skyscraper</li>
-<li><span aria-hidden="true">🌉</span>Bridge</li>
-<li><span aria-hidden="true">🧩</span>Maze</li>
-<li><span aria-hidden="true">🏃</span>Parkour</li>
-<li><span aria-hidden="true">🏟️</span>Arena</li>
-<li><span aria-hidden="true">🏜️</span>Pyramid</li>
-<li><span aria-hidden="true">🛡️</span>Bunker</li>
-<li><span aria-hidden="true">🗝️</span>Dungeon</li>
-</ul>
-<p>Face a clear, flat site. Builds snap to the nearest compass direction (N, E, S or W) and start three blocks ahead. For a bridge, stand on the bank and face across. The deck starts one block ahead.</p>
-<p><strong>House · Lantern Cottage</strong> — Follow the flowers to a two-storey home, or build a village of four. Allow 15 × 17 blocks for one or 41 × 38 for the village, with 16 blocks of headroom.</p>
-<p><strong>Treehouse · Canopy Retreat</strong> — Wind past a lantern-lit cabin to a treetop lookout. Allow 25 × 25 blocks and 28 clear above ground.</p>
-<p><strong>Skyscraper · Squiggle Tower</strong> — Follow the gold markers up nine levels to a rooftop pool. Allow 21 × 21 blocks and 56 clear above ground.</p>
-<p><strong>Parkour · Sky Circuit</strong> — Jump from emerald to gold in 29 leaps. Climb 18 blocks, retry from the white stairs or cheer from the stands. Allow 47 blocks across, 33 deep and 24 clear above ground.</p>
-<p>Type <code>/function castle</code> in Minecraft and watch <strong>Crownwater Castle</strong> appear! Climb four towers and claim the throne. Allow 39 × 39 blocks and 24 clear above ground.</p>
-<a href="downloads/SquiggleBuilds.mcpack" download>Download Squiggle Builds</a>
-<small>Free · Minecraft Bedrock Edition</small>
-<details>
-<summary>How to install</summary>
-<p>Builds overwrite blocks without checking the terrain. Leave room above and below. Castles and cottages replace one ground layer and villages replace up to two.</p>
-<ol>
-<li>Open the download with Minecraft. Android and Fire may need a file manager.</li>
-<li>In a new Creative world, activate Squiggle Builds under <strong>Behaviour Packs</strong>.</li>
-<li>Enable cheats. Type <code>/function help</code> in chat for all builds.</li>
-</ol>
-<p>For the treehouse, face a flat, dry, frost-free site. Leave 16 blocks to your left and 8 to your right. The pond replaces two ground layers.</p>
-<h3>Squiggle Tower</h3>
-<p>Keep three layers clear below ground for the lift. The emerald steps lead to a lobby-to-roof bubble lift awaiting in-game testing. Check for bubbles and leaks first. Use the stairs for every floor and the trip down.</p>
-<h3>Compatibility</h3>
-<p>Download directly on Android, Fire tablets, iOS and Windows (Bedrock Edition).</p>
-<p>Playing on PS5, Xbox or Switch? You can’t install this pack directly, but you may be able to use it by joining a Minecraft Realm with the pack enabled.</p>
-</details>
-</section>
 <footer>
-<p>Limit of 32,768 blocks per fill, including empty space inside a house. World height, loaded chunks and game settings can limit builds too.</p>
+<a href="#pack-title">Back to Squiggle Builds ↑</a>
 <p>Unofficial fan tool by SquiggleDoctopus. No affiliation with Mojang or Microsoft.</p>
 </footer>
 </main>

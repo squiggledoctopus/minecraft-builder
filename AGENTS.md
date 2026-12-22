@@ -102,6 +102,8 @@ Static geometry tests do not establish actual Minecraft runtime behaviour. They 
 
 Clearly distinguish automated verification from manual device testing. Do not claim compatibility that has not been established.
 
+When the owner reports a successful or failed playtest, reconcile the product copy and record the actual scope in the README testing section or dedicated test notes. Keep evidence, manual acceptance status, unverified devices and versions, and engineering limitations there. Never infer coverage of other devices, headings or releases. Remove obsolete pending-test wording for confirmed features.
+
 ## User experience
 
 - Keep the website playful, compact and easy to understand.
@@ -110,7 +112,8 @@ Clearly distinguish automated verification from manual device testing. Do not cl
 - Keep detailed instructions collapsible where appropriate.
 - Preserve warnings about overwriting blocks, cheats and achievements.
 - Do not claim direct installation support on consoles.
-- Treat Realm and console compatibility as unverified until tested.
+- Describe the available product in straightforward player language on the website, in installation instructions and in release descriptions. Keep internal progress, pending tests and developer commentary out of this copy.
+- Keep safety, compatibility requirements and known limitations affecting play visible. Distinguish the behaviour pack from the browser generator and Realm play from direct installation.
 
 ## Development workflow
 
@@ -130,6 +133,7 @@ Do not silently expand scope or merge PRs without instruction.
 ## Definition of done
 
 - Acceptance criteria satisfied.
+- For every user-visible feature or release change, review the affected website, in-game help, README and distribution notes together. Correct only affected stale claims, contradictions, obsolete warnings and incorrect feature or version references. Check that the generator and pack remain distinct and players can readily find current safety and compatibility limits.
 - Existing functionality preserved unless intentionally changed.
 - Relevant tests passing.
 - Generated artifacts match source.

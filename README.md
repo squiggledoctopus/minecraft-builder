@@ -3,7 +3,7 @@
 [Open Minecraft Builder](https://squiggledoctopus.github.io/minecraft-builder/) or open `index.html` locally. The entire unofficial SquiggleDoctopus tool runs in the browser without dependencies or a Minecraft connection. It is not affiliated with Mojang or Microsoft.
 
 
-## Using the commands
+## Command Generator · custom fills
 
 Try a separate Creative world or a backup. Commands need cheats and appropriate permissions. Enabling cheats may disable achievements. Fills can overwrite builds, excavate terrain or clear a house interior.
 
@@ -24,7 +24,7 @@ Set platform length to 1. Widths 1 and 32768 should work. Blank, negative, zero,
 
 ## Automated browser tests
 
-GitHub Actions runs the Chromium tests on every push and pull request. You can also run Browser tests manually from the Actions tab once the workflow is on main.
+GitHub Actions runs the Chromium tests on every push and pull request. You can also run Browser tests manually from the Actions tab.
 
 Run these commands from the repository root in a Python virtual environment.
 
@@ -34,7 +34,7 @@ python -m playwright install chromium
 python -m unittest discover -s tests -v
 ```
 
-The tests open the local HTML file directly. To use an existing Chromium installation, skip the browser installation and set `CHROMIUM_PATH` to its executable path.
+Playwright serves the local HTML and gallery images through offline request handlers. To use an existing Chromium installation, skip the browser installation and set `CHROMIUM_PATH` to its executable path.
 
 ## Squiggle Builds 1.0.3
 
@@ -44,11 +44,14 @@ Instant structures for Minecraft Bedrock. Requires Bedrock 1.20.10 or later.
 by SquiggleDoctopus. For review before deployment, use
 [the pack in this branch](downloads/SquiggleBuilds.mcpack).
 
+### Compatibility
+
+Played on Android and Fire tablets, and on PS5 through a Realm with the pack enabled and operator permissions. Consoles cannot import the pack directly. Bedrock on Windows and iOS may also work.
+
 ### Before installing
 
-Squiggle Builds has new pack and module UUIDs. Minecraft treats it as a
-separate pack, so **uninstall development packs first** to avoid duplicate commands.
-Back up your worlds, deactivate Instant Builds or PaulCraft in each world’s
+Back up your worlds. If you have an older development pack, avoid duplicate
+commands by deactivating Instant Builds or PaulCraft in each world’s
 **Behaviour Packs**, then remove those packs under **Settings → Storage → Behaviour Packs**.
 Removing a pack leaves existing structures in place.
 
@@ -56,8 +59,8 @@ Removing a pack leaves existing structures in place.
 
 1. Open the downloaded `.mcpack` with Minecraft Bedrock and wait for the import result.
 2. Create a disposable Creative world. In its settings, open **Behaviour Packs → My Packs**, select **Squiggle Builds 1.0.3** and activate it. Check the active packs before entering the world.
-3. Enable cheats in the test world and make sure you have command permissions. Cheats may disable achievements.
-4. Type `/function help` in chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
+3. Enable cheats in your Creative world and make sure you have command permissions. Cheats may disable achievements.
+4. Type `/function help` in player chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
 
 Check that help shows **Squiggle Builds 1.0.3** and all 12 builds.
 
@@ -115,9 +118,7 @@ and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/mai
 The cottage, all four village homes, both tower apartments and the treehouse
 have pairs of red beds with rugs in the original room colours. The cottage
 and tower load both beds together from a 2 × 1 × 2 structure generated for
-each heading. The treehouse keeps its individually placed beds. To test each room, use both beds to set
-spawn, then sleep at night with no monsters nearby. Check the wake-up space
-and confirm spawn in a disposable world. Setting spawn was confirmed in the treehouse. The other rooms still need in-game verification.
+each heading. The treehouse keeps its individually placed beds.
 
 ### Canopy Retreat · `/function treehouse`
 
@@ -143,14 +144,13 @@ reception, offices, conference suite, reading lounge, café, garden gallery,
 apartment, penthouse and the roof deck. Enjoy the shallow 5 × 4 rooftop pool
 and the view through the glass rail. Use the same stairs to return.
 
-**Express lift (pending Bedrock playtest).** Look for emerald steps and two
+**Express lift.** Look for emerald steps and two
 lights beside the glass column in the lobby. The steps lead down to a pair
 of wall signs intended to keep water in the shaft. Check for rising bubbles
 and leaks before entering. Walk through the signs into the column, then
 turn back towards the emerald tile to step out on the roof. There are no
 intermediate stops. If the water is still, frozen or leaking, stay out and
-use the stairs. The pack places water sources before the soul sand. Static
-checks cannot confirm bubble propagation, sign behaviour or player movement.
+use the stairs.
 
 ### Crownwater Castle · `/function castle`
 
@@ -257,5 +257,16 @@ worlds before removing older copies. Try 1.0.3 alone in a fresh test world.
 
 Static tests model commanded blocks and basic walking clearance. They cannot
 verify Bedrock parsing, jump timing, fluid updates or device performance.
-Android and Fire acceptance for 1.0.3 is pending. Realm and PS5 compatibility
-remain unverified.
+
+### Reported playtests
+
+The owner has played on Android and Fire tablets and on PS5 through a
+Realm with the pack enabled and operator permissions. This does not establish
+direct console installation, iOS or Windows testing, or coverage of every
+version, build and heading on each device.
+
+The owner rode the tower lift up and set spawn in the treehouse.
+Beds were missing in the house, village and tower after #41. The owner
+reported the #42 fix worked. For full coverage, check both beds in each
+room for setting spawn, sleeping at night, waking safely and respawning
+in a disposable world. The manual checklist above remains a test plan.
