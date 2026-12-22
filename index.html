@@ -46,6 +46,7 @@ nav a{padding:10px 0;text-underline-offset:4px;font-size:14px}
 .gallery img{width:100%;height:auto;aspect-ratio:16/10;display:block;object-fit:cover;border-radius:10px 10px 0 0}
 .gallery span{display:block;padding:7px 8px;font-size:clamp(12px,2.4vw,14px);font-weight:750;text-align:center}
 .gallery a:hover span{text-decoration:underline}
+.emblem{width:86px;height:auto;border-radius:16%;justify-self:center}
 .hero h2{font-size:clamp(27px,6.8vw,60px);letter-spacing:-.055em;font-weight:900;line-height:1.08;margin:6px 0}
 .tagline{font-size:clamp(18px,3vw,26px);font-weight:800;color:#ffda78;letter-spacing:-.03em}
 .kicker{font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:850;color:#9beaca}
@@ -79,7 +80,7 @@ tr:nth-child(odd){background:#edf7f0}
 #builder p{margin-bottom:12px}
 @media(min-width:740px){
  .hero{grid-template-columns:1.6fr 1fr;align-items:center}
- .hero aside{grid-area:1/2/3/3;padding:20px}
+ .hero .emblem{grid-area:1/2/4/3;width:100%;box-shadow:0 4px 0 #072b2c}
  .gallery{grid-template-columns:repeat(4,minmax(0,1fr))}
  .overview{grid-template-columns:1.2fr 1fr;gap:32px}
 }
@@ -120,6 +121,7 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 </header>
 <section class="pack" aria-labelledby="pack-title">
 <div class="hero">
+<img class="emblem" width="1254" height="1254" src="images/squiggle-builds.webp" alt="Squiggle Builds castle with turquoise towers and a golden gateway">
 <div>
 <div class="kicker">Instant structures</div>
 <h2 id="pack-title">Squiggle Builds</h2>

@@ -110,7 +110,7 @@ class BuilderTests(unittest.TestCase):
 
     def test_release_gallery(self):
         images = self.page.locator(".pack img")
-        self.assertEqual(images.count(), 4)
+        self.assertEqual(images.count(), 5)
         for img in images.all():
             self.assertTrue(img.get_attribute("alt").strip())
             self.assertTrue(img.evaluate("el => el.complete && el.naturalWidth > 0"))
