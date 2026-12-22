@@ -107,7 +107,7 @@ When the owner reports a successful or failed playtest, reconcile the product co
 ## User experience
 
 - Keep the website playful, compact and easy to understand.
-- Prefer simple language over technical jargon.
+- Every detail on the product page should help players decide, install or play. Keep implementation details and engineering verification in developer documentation. Explain important safety and compatibility limits in concise, player-friendly language.
 - Make downloads and installation straightforward.
 - Keep detailed instructions collapsible where appropriate.
 - Preserve warnings about overwriting blocks, cheats and achievements.

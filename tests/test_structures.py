@@ -565,6 +565,21 @@ class StructureTests(unittest.TestCase):
                         self.assertEqual([line.split()[-1] for line in chosen if f":{block} " in line],
                                          [f'["minecraft:cardinal_direction"="{hearth}"]']*count)
 
+    def test_readme_clearances(self):
+        root = FUNCTIONS.parents[1]
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        with ZipFile(root / "downloads/SquiggleBuilds.mcpack") as pack:
+            for name in BOUNDS:
+                with self.subTest(name=name):
+                    lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                    world = blocks(name, source="\n".join(dispatch(lines, 0)))
+                    # Facing south, positive X is left. README uses positive right.
+                    axes = zip(*((-x, y, z) for x, y, z in world))
+                    bounds = [(min(axis), max(axis)) for axis in axes]
+                    size = " × ".join(str(high-low+1) for low, high in bounds)
+                    offsets = " | ".join(f"{low}…{high}" for low, high in bounds).replace("-", "−")
+                    self.assertIn(f"| `/function {name}` | {size} | {offsets} |", readme)
+
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.

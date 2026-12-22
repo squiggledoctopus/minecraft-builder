@@ -71,9 +71,6 @@ details:last-child summary{padding-bottom:8px}
 details ol{margin:0 0 14px}
 details li{margin-top:5px}
 details p{margin-bottom:12px}
-table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;font-variant-numeric:tabular-nums}
-th,td{padding:6px 4px}
-tr:nth-child(odd){background:#edf7f0}
 #builder,#results{max-width:740px;margin:28px auto 0}
 #builder{scroll-margin:16px;border-top:8px solid #30669b}
 #builder .kicker{color:#295d8e}
@@ -93,14 +90,6 @@ tr:nth-child(odd){background:#edf7f0}
  .pack{margin-top:4px}
  .download{width:100%}
  .hero small{text-align:center}
-}
-@media(max-width:540px){
- table,tbody,tr{display:block}
- thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- tr{display:grid;grid-template-columns:repeat(3,1fr);padding:4px}
- th[scope=row]{grid-column:span 3}
- td:first-of-type{grid-column:span 3;padding-top:0}
- td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:#445960}
 }
 #results{background:var(--ink);color:white;box-shadow:none}
 ol{padding-left:24px;margin-bottom:0}
@@ -128,7 +117,7 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 <p class="tagline">Big builds. Tiny commands.</p>
 <p>Make entire structures appear in seconds with a single Minecraft command.</p>
 </div>
-<aside><strong>Before you build</strong>Back up your world or start a new Creative one. Builds overwrite blocks without checking terrain or collisions. Choose clear, level ground with room above and below. Cheats may disable achievements.</aside>
+<aside><strong>Before you build</strong>Back up your world or start a new Creative world. Choose a large, clear, level site with room above and below. Builds can overwrite blocks without warning. Cheats may disable achievements.</aside>
 <div>
 <a class="download" href="downloads/SquiggleBuilds.mcpack" download><span aria-hidden="true">↓</span> Download Squiggle Builds</a>
 <small>Free .mcpack · Minecraft Bedrock</small>
@@ -177,26 +166,6 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 <h3>Compatibility</h3>
 <p>Played on Android and Fire tablets, and on PS5 through a Minecraft Realm with the pack enabled and operator permissions.</p>
 <p>Bedrock on iOS and Windows may also work. PS5, Xbox and Switch can’t install the pack directly.</p>
-</details>
-<details id="space">
-<summary>How much space do I need?</summary>
-<p>Dimensions include air and foundations. Count from your feet, including both ends. Across runs left (−) to right (+). Y runs down (−) to up (+). Keep the entire site loaded and within world height limits.</p>
-<table aria-label="Space in blocks">
-<thead><tr><th>Build</th><th>Width × height × depth</th><th>Across</th><th>Y</th><th>Ahead</th></tr></thead>
-<tbody>
-<tr><th scope="row">Castle</th><td>39 × 25 × 39</td><td data-label="Across">−19…19</td><td data-label="Y">−1…23</td><td data-label="Ahead">3…41</td></tr>
-<tr><th scope="row">Maze</th><td>19 × 4 × 19</td><td data-label="Across">−17…1</td><td data-label="Y">−1…2</td><td data-label="Ahead">3…21</td></tr>
-<tr><th scope="row">Pyramid</th><td>21 × 11 × 21</td><td data-label="Across">−10…10</td><td data-label="Y">−1…9</td><td data-label="Ahead">3…23</td></tr>
-<tr><th scope="row">Bunker</th><td>15 × 7 × 15</td><td data-label="Across">−12…2</td><td data-label="Y">−6…0</td><td data-label="Ahead">3…17</td></tr>
-<tr><th scope="row">Bridge</th><td>5 × 7 × 25</td><td data-label="Across">−2…2</td><td data-label="Y">−5…1</td><td data-label="Ahead">1…25</td></tr>
-<tr><th scope="row">Skyscraper</th><td>21 × 59 × 21</td><td data-label="Across">−10…10</td><td data-label="Y">−3…55</td><td data-label="Ahead">3…23</td></tr>
-<tr><th scope="row">Parkour</th><td>47 × 26 × 33</td><td data-label="Across">−10…36</td><td data-label="Y">−2…23</td><td data-label="Ahead">3…35</td></tr>
-<tr><th scope="row">Dungeon</th><td>21 × 6 × 21</td><td data-label="Across">−16…4</td><td data-label="Y">−1…4</td><td data-label="Ahead">3…23</td></tr>
-<tr><th scope="row">Treehouse</th><td>25 × 30 × 25</td><td data-label="Across">−16…8</td><td data-label="Y">−2…27</td><td data-label="Ahead">3…27</td></tr>
-<tr><th scope="row">Arena</th><td>19 × 7 × 19</td><td data-label="Across">−9…9</td><td data-label="Y">−1…5</td><td data-label="Ahead">3…21</td></tr>
-<tr><th scope="row">House</th><td>15 × 17 × 17</td><td data-label="Across">−7…7</td><td data-label="Y">−1…15</td><td data-label="Ahead">3…19</td></tr>
-<tr><th scope="row">Village</th><td>41 × 18 × 38</td><td data-label="Across">−20…20</td><td data-label="Y">−2…15</td><td data-label="Ahead">3…40</td></tr>
-</tbody></table>
 </details>
 <details>
 <summary>Places to explore</summary>
