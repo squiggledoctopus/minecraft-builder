@@ -166,10 +166,92 @@ def chambers(p):
     p.box(-1, 13, 17, 0, 15, 17, GOLD)
 
 
+def void(p):
+    # Keep one full wall between the machine and the ascending gallery.
+    p.box(-18, 10, -8, 8, 10, 8, DARK)
+    p.air(-18, 11, -8, 7, 14, 8)
+    p.air(-16, 15, -7, 7, 16, 7)
+    p.air(-13, 17, -6, 6, 18, 6)
+    p.air(-9, 19, -5, 5, 20, 5)
+    for x in range(-16, 8, 4):
+        for z in (-8, 8):
+            if z == 8 and x in (0, 4):
+                continue
+            p.box(x, 11, z, x, 14, z, COPPER)
+            p.put(x, 13, z, "sea_lantern")
+            p.put(x, 14, z, GEM)
+        p.box(x, 10, -7, x, 10, -4, COPPER)
+    for x in (-12, -6, 0, 5):
+        p.box(x, 18, -6, x, 18, 6, COPPER)
+        p.put(x, 18, -4, "sea_lantern")
+    # Flush open channels in a continuous stone bed. Fill after lining.
+    for x1, x2 in ((-15, -2), (1, 5)):
+        p.box(x1, 9, -6, x2, 9, -6, "prismarine")
+        for a in range(x1, x2+1, 3):
+            p.put(a, 9, -6, "sea_lantern")
+        p.box(x1, 10, -6, x2, 10, -6, "water")
+    for x, z in [(-14, 4), (-11, 3), (-8, 4), (3, -4)]:
+        for i, h in enumerate((2, 4, 1)):
+            p.box(x+i, 11, z, x+i, 10+h, z, GEM)
+        p.put(x+1, 11, z, "sea_lantern")
+    # Twin amethyst marks repeat the sanctuary clue on both sides.
+    for z in (8, 10):
+        p.put(3, 10, z, GEM)
+        p.put(0, 10, z, COPPER)
+    p.box(-1, 11, 9, 1, 13, 9, "red_sandstone")
+    p.air(0, 11, 9, 0, 12, 9)
+    p.put(3, 12, 9, GEM)
+    p.put(3, 13, 9, "air")
+    p.put(3, 14, 9, COPPER)
+
+
+def summit(p):
+    # Raised approach to the shutter, isolated from the lower return route.
+    for i in range(3):
+        p.box(6, 10, i+1, 7, 10+i, i+1, STONE)
+        p.steps(6, 11+i, i+1, 2, 2)
+    p.box(4, 10, 4, 7, 13, 4, STONE)
+    p.box(4, 10, 5, 4, 13, 7, STONE)
+    p.box(3, 14, 5, 5, 16, 5, DARK)
+    p.air(4, 14, 5, 4, 15, 5)
+    p.box(3, 14, 4, 3, 14, 4, "oak_fence")
+    p.box(5, 14, 1, 5, 14, 3, "glass")
+    p.box(5, 11, 1, 5, 13, 3, COPPER)
+    p.box(5, 10, 6, 6, 10, 6, "water")
+    p.put(5, 9, 6, "sea_lantern")
+    # A one-way splash landing beside the first turn allows return after reset.
+    p.box(4, 13, 8, 5, 13, 8, STONE)
+    p.put(5, 13, 7, STONE)
+    p.put(3, 13, 4, COPPER)
+    p.put(5, 14, 7, "oak_fence")
+    p.box(4, 14, 8, 5, 14, 8, "oak_fence")
+    for i in range(10):
+        x, y = 3-i, 14+i
+        p.box(x, y-1, 7, x, y+3, 7, STONE)
+        p.air(x, y+1, 7, x, y+3, 7)
+        p.steps(x, y, 7, 1)
+        for z in (6, 8):
+            p.box(x, y, z, x, y+3, z, STONE)
+            if i % 3 == 1:
+                p.put(x, y+2, z, LIGHT)
+    # Turn at X -6. Rise six more blocks inside the cap perimeter.
+    for z in range(6, 0, -1):
+        y = 30-z
+        p.box(-6, y-1, z, -6, y, z, STONE)
+        p.air(-6, y+1, z, -6, y+3, z)
+        p.steps(-6, y, z, 3)
+        if z in (3, 6):
+            p.put(-5, y+1, z, LIGHT)
+    p.box(-5, 30, 2, -5, 30, 6, "oak_fence")
+    p.put(-6, 30, 6, "oak_fence")
+
+
 def generate():
     plan = Plan()
     monument(plan)
     descent(plan)
     gallery(plan)
     chambers(plan)
+    void(plan)
+    summit(plan)
     return plan.lines
