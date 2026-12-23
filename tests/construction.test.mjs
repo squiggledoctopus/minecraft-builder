@@ -10,6 +10,8 @@ const source = name => readFileSync(new URL(name + ".js", scripts), "utf8");
 const code = source("construction").replace("export function", "function") +
     source("main").replace(/^import .*$/gm, "");
 
+const completion = "Squiggle Builds: pyramid complete! Walk between the guardians to enter the Lost Pyramid.";
+
 function fixture() {
     const areas = new Set(), requests = [], logs = [], probes = [], timers = new Map();
     const dimension = {
@@ -36,7 +38,7 @@ function fixture() {
         commands = [];
         getRotation() { return { y: this.yaw }; }
         sendMessage(message) { this.messages.push(message); }
-        addTag(tag) { this.tags.add(tag); }
+        addTag(tag) { this.tags.add(tag); return true; }
         removeTag(tag) { this.tags.delete(tag); }
         hasTag(tag) { return this.tags.has(tag); }
         runCommand(cmd) {
@@ -68,10 +70,10 @@ function fixture() {
     function clean() {
         assert.equal(areas.size + timers.size + player.tags.size, 0);
     }
-    return { player, Player, requests, manager, dimension, logs, probes, start, clean, tick };
+    return { system, player, Player, requests, manager, dimension, logs, probes, start, clean, tick };
 }
 
-test("all starting chunk offsets, headings and yaw ties use the original site, quietly", async () => {
+test("all starting chunk offsets, headings and yaw ties use the original site and send one message", async () => {
     const { player, requests, start, probes, logs, clean } = fixture();
     for (const [heading, dx, dz, angles] of [
         ["south", 0, 1, [-45, 0, 45]], ["west", -1, 0, [45.1, 90, 135]],
@@ -90,6 +92,7 @@ test("all starting chunk offsets, headings and yaw ties use the original site, q
             assert.equal(player.commands.length, 0);
             ready();
             await setImmediate();
+            assert.deepEqual(player.messages.splice(0), [completion]);
             assert.equal(player.commands.pop(), 'execute positioned ' + x + ' 65 ' + z +
                 ' run function sq/pyramid/' + heading);
             const expected = new Set();
@@ -121,7 +124,7 @@ test("timeout unlocks, late completion cannot release a newer area or construct"
         current.ready();
         await setImmediate();
         assert.equal(player.commands.length, 1);
-        assert.equal(player.messages.length, 1);
+        assert.deepEqual(player.messages.slice(1), [completion]);
         assert.match(logs[0], /timed out/);
         clean();
     }
@@ -159,6 +162,7 @@ test("abort before writes on invalid state and clean up command failures", async
         else requests[0].ready();
         await setImmediate();
         assert.equal(player.commands.length, 0);
+        assert.ok(!player.messages.includes(completion));
         if (!["disconnect", "dimension", "move"].includes(mode)) {
             assert.equal(logs.length, 1);
             assert.doesNotMatch(logs[0], /dispatch exception|load exception/);
@@ -179,4 +183,23 @@ test("transient cleanup error gets one bounded retry", async () => {
     manager.removeTickingArea = remove;
     tick(1);
     clean();
+});
+
+test("completion waits for placement checks and skips disconnected players", async () => {
+    for (const disconnect of [false, true]) {
+        const { player, requests, start, system, clean, logs } = fixture();
+        let finish;
+        system.waitTicks = () => new Promise(resolve => { finish = resolve; });
+        start();
+        requests[0].ready();
+        await setImmediate();
+        assert.equal(player.commands.length, 1);
+        assert.deepEqual(player.messages, []);
+        player.isValid = !disconnect;
+        finish();
+        await setImmediate();
+        assert.deepEqual(player.messages, disconnect ? [] : [completion]);
+        assert.deepEqual(logs, []);
+        clean();
+    }
 });

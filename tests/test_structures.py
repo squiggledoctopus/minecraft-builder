@@ -659,7 +659,15 @@ def pyramid_lines(pack):
     for yaw, heading in [(0, "south"), (90, "west"), (-90, "east"), (180, "north")]:
         tag = "sq_pyramid_" + heading
         lines = pack.read(f"functions/sq/pyramid/{heading}.mcfunction").decode().splitlines()
-        assert lines.pop() == f"tag @s remove {tag}"
+        confirmation = lines.pop()
+        assert confirmation.startswith(f"execute if entity @s[type=player,tag={tag}] if block ")
+        assert confirmation.endswith(f" run tag @s remove {tag}")
+        checks = re.findall(r"if block ~(-?\d+) ~(-?\d+) ~(-?\d+) minecraft:(\w+)", confirmation)
+        dx, dz = {0: (0, 1), 90: (-1, 0), -90: (1, 0), 180: (0, -1)}[yaw]
+        expected = {(dx*36, 10, dz*36, "beacon")}
+        expected.update((dx*f+dz*s, -1, dz*f-dx*s, "sandstone")
+                        for s in (-30, 30) for f in (3, 63))
+        assert {(int(x), int(y), int(z), b) for x, y, z, b in checks} == expected
         guard = f"execute if entity @s[type=player,tag={tag}] run "
         assert all(line.startswith(guard) for line in lines)
         headings[yaw] = [line[len(guard):] for line in lines]

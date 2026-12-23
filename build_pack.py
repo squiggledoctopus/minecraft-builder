@@ -163,7 +163,15 @@ def pyramid_functions():
         tag = f"sq_pyramid_{heading}"
         guard = f"execute if entity @s[type=player,tag={tag}] run "
         lines = [guard + oriented("pyramid", cmd, direction) for cmd in template]
-        lines.append(f"tag @s remove {tag}")
+        # Acknowledge only after the last placement and all foundation corners
+        # are present. A missing acknowledgement takes the loader's failure path.
+        dx, dz = direction
+        checks = [f"if block ~{36*dx} ~10 ~{36*dz} minecraft:beacon"]
+        for side in (-30, 30):
+            for ahead in (3, 63):
+                x, z = dx*ahead + dz*side, dz*ahead - dx*side
+                checks.append(f"if block ~{x} ~-1 ~{z} minecraft:sandstone")
+        lines.append(f"execute if entity @s[type=player,tag={tag}] {' '.join(checks)} run tag @s remove {tag}")
         yield f"functions/sq/pyramid/{heading}.mcfunction", ("\n".join(lines)+"\n").encode()
 
 

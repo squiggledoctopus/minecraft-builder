@@ -253,7 +253,9 @@ The manifest uses engine [1, 26, 10] and the stable
 Only the pyramid sends a script event. JavaScript saves the site and orientation,
 checks capacity and requests the exact rectangle from `world.tickingAreaManager`.
 It verifies each intersecting chunk before dispatching one generated function.
-A temporary player tag gates the placements. Reaching the final tag removal
+A temporary player tag gates the placements. The final command removes it only
+if the beacon and all four foundation corners are present. After that check,
+the loader sends the player one friendly completion message. These checks
 cannot prove every individual command worked. Failed writes cannot be rolled back.
 
 One request runs at a time per world. After 200 game ticks the loader stops waiting
@@ -301,7 +303,9 @@ placement followed by intermittent missing corners and floors. Unloaded
 chunks are suspected. In standalone beta 8b5f046 the owner reported five intact
 pyramids, working puzzles and no noticeable delay. Device, game version,
 simulation distance, headings and cleanup were not independently verified.
-The integrated pack still needs the checks below.
+The owner reported that the integrated pack (53c5d36) worked well. The
+pyramid showed only native command feedback, while the village also displayed
+its completion message. Retest the restored pyramid message in Bedrock.
 
 The Python tests check geometry and
 expected steady states, not redstone updates, note playback or beacon timing.
@@ -309,7 +313,9 @@ expected steady states, not redstone updates, note playback or beacon timing.
 1. Activate only this pack in a fresh flat Creative world with cheats on and
    experiments off. Use the normal simulation distance. Try four headings
    from different chunk offsets, then turn immediately after invoking.
-   Expect quiet construction at the original site with intact rear corners and floors.
+   Check the original site has intact rear corners and floors. Expect one
+   Squiggle Builds completion message after placement, alongside any native
+   feedback. Failed or cancelled requests should never announce completion.
    Check the starting column, full casing and clear sky. Confirm no command
    errors, beam, lit station lamps, leaks or open gates on first load.
 2. Walk in Survival through the descent and Gallery. Use the Queen’s lever

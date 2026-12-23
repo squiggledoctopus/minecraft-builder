@@ -65,7 +65,9 @@ Tagline: **Big builds. Tiny commands.**
 - Use stable Bedrock APIs without experiments. Verify the minimum engine version against Mojang's release metadata and assess compatibility across the whole pack.
 - Capture the invoking player's position, dimension and heading before waiting. Load only intersecting chunks, verify readiness before writing, and release promptly. Avoid background loops and permanent ticking areas.
 - Serialize requests, bound the wait, isolate request IDs and clean up on errors, disconnects and late resolution. A timed-out request must never build or release another request's area.
-- Keep success quiet. Give actionable player errors. Use the native Content Log for technical exceptions and opt-in debug detail. Never log player data, add telemetry or infer placement success from dispatch.
+- Quiet success means no unnecessary technical logging. Every structure gives one friendly player message after successful construction, following `Squiggle Builds: <name> complete!` with an optional gameplay hint.
+- For asynchronous builds, wait for the placement acknowledgement. Never announce completion on dispatch, failure, cancellation, timeout or late resolution. Give concise, actionable player errors.
+- Direct diagnostics to Minecraft’s native Content Log. Keep debug details opt-in. Never log player data, add telemetry or change global game settings to suppress Minecraft’s own command feedback.
 - Exercise loading, rotation, failure and cleanup paths. Confirm real engine behaviour separately from simulated API tests.
 
 ## Packaging and releases

@@ -45,14 +45,14 @@ function checkChunks({ dimension, from, to }) {
 async function place(system, player, name, { origin, heading }) {
     const tag = "sq_" + name + "_" + heading;
     try {
-        player.addTag(tag);
+        if (!player.addTag(tag)) throw new ConstructionError("Could not arm placement");
         const result = player.runCommand(
             "execute positioned " + origin.join(" ") + " run function sq/" + name + "/" + heading
         );
         if (!result.successCount) throw new ConstructionError("Function dispatch failed");
-        // The last command removes the tag. This checks dispatch, not every fill.
+        // Only the final block checks can acknowledge placement by removing the tag.
         await system.waitTicks(4);
-        if (player.isValid && player.hasTag(tag)) throw new ConstructionError("Function did not reach its end");
+        if (player.isValid && player.hasTag(tag)) throw new ConstructionError("Placement was not confirmed");
     } finally {
         if (player.isValid) player.removeTag(tag);
     }
@@ -125,6 +125,8 @@ export function construction(system, world) {
             debug("Chunks ready after " + (system.currentTick-start) + " ticks");
             stage = "running function";
             await place(system, player, spec.name, site);
+            if (!player.isValid || player.dimension.id !== dimension.id) return;
+            player.sendMessage("Squiggle Builds: " + spec.name + " complete! " + spec.hint);
             debug("Function returned after " + (system.currentTick-start) + " ticks");
         } catch (error) {
             report(stage, error);
