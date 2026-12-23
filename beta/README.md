@@ -21,3 +21,10 @@ or the world is closed. Larger sites are subject to pack chunk capacity.
 
 From the repo root run `python -B -m beta.build` and `node beta/test.mjs`.
 The Node test simulates the API. Actual loading and redstone require Bedrock.
+
+## Beta 1 playtest
+
+The owner tested five placements in Bedrock with build 8b5f046. All five
+pyramids were intact, all puzzles worked and there was no noticeable delay.
+Device, game version, headings and simulation distance were unspecified.
+Larger builds and temporary area cleanup still need independent verification.
