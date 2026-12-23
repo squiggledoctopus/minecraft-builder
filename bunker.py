@@ -40,7 +40,8 @@ class Plan:
 
 def surface(p, layout):
     if layout == "hill":
-        # Terraced turf wraps the walls. Leave the existing ground under the skirt.
+        # Terraced turf wraps the walls. Bridge dips under the skirt.
+        p.box(-18, 0, 3, 18, 0, 41, "grass_block")
         p.air(-18, 1, 3, 18, 8, 41)
         for y in range(1, 8):
             r = 19-y

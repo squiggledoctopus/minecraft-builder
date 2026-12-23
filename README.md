@@ -119,19 +119,22 @@ and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/mai
 
 ### The Last Bunker · `/function bunker`
 
-Stand on dry, level Overworld grass or stone. Face an open site extending
-18 blocks each side and 3–41 ahead, with eight blocks clear above.
-Keep everyone outside until construction finishes. Use the lever beside
-the blast door. Try the map desk, workshop, four beds, kitchen and irrigated
-farm. Switch on the generator lights and look for another way out.
+Stand on dry Overworld land away from cliffs and water. Allow 18 blocks
+each side and 3–41 ahead. Keep everyone outside until construction
+finishes. Use the lever beside the blast door. Try the map desk, workshop,
+four beds, kitchen and irrigated farm. Switch on the generator lights and
+look for another way out.
 
-The bunker digs eight blocks down if solid ground supports the rooms and
-both stairways. Otherwise it tries a landscaped hill with a floor one block
-below your feet. Both layouts need solid support one layer below the floor.
-Bedrock can support the floor but cannot be replaced. Trees, water, uneven
-ground, caves or unrecognised blocks can rule out a site. Try a different
-clearing if prompted. The checks cannot distinguish player-built stone
-from natural stone.
+The bunker digs eight blocks down. Its enclosed shell can cross caves,
+and the stairs cut through small rises. On shallow ground or when digging
+would hit bedrock, it tries a grassy hill instead. The hill levels the
+whole 37 × 39 footprint from one block below your feet to seven above.
+Both layouts check for ground contact below the floor and avoid digging
+through liquids. Allow a one-block inspection margin around the site.
+
+**Choose somewhere expendable.** Trees, ores and player builds can be
+overwritten. Steep slopes can leave exposed walls or obstruct the paths
+beyond the site. Keep clear of falling blocks and nearby sources of flooding.
 
 ### The Lost Pyramid · `/function pyramid`
 
@@ -292,11 +295,14 @@ For local diagnostics enable Minecraft's Content Log. Set `DEBUG` in
 Keep debug off in distributed packs. The loader sends no external data.
 
 <details>
-<summary>The Last Bunker · manual Bedrock checks pending</summary>
+<summary>The Last Bunker · Bedrock playtest notes</summary>
 
-Automated tests replay commands and simulate the loader. Verify gameplay in spare worlds.
+The owner could build on flat terrain but reported that ordinary world
+sites were rejected in the first review build. The relaxed checks still need
+device testing. Automated tests replay commands and simulate the loader.
+Verify gameplay in spare worlds.
 
-1. Try all four headings on deep, level ground and a shallow flat world. Check the starting column, both approaches, hill cover, foundations, intact bedrock and one completion.
+1. Try all four headings on rolling ground with caves or gravel and in a shallow flat world. Check the starting column, both approaches, hill cover, foundations, intact bedrock and one completion.
 2. Try unsupported ground, flooded sites and insufficient height for either layout. Expect a helpful refusal and no changes.
 3. In Survival, operate the door from each side, use all four beds, storage, kitchen, workstations and desk. Harvest and replant, then check growth and water containment.
 4. Cycle power and the door, save and reload with both off. Check the lamps, permanent lighting and both ways out without breaking blocks or flying.

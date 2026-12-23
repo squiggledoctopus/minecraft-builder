@@ -65,6 +65,17 @@ class LastBunker(unittest.TestCase):
                 if layout == "hill" and world[x,y,z] in {"grass_block", "oak_leaves"}:
                     self.assertNotEqual(world.get((x,y-1,z)), "air", (x,y,z))
 
+    def test_hill_bridges_dips_and_both_shells_span_caves(self):
+        for layout in ("deep", "hill"):
+            world = model(layout)
+            radius, near, far = (18, 3, 41) if layout == "hill" else (12, 11, 33)
+            for x in range(-radius, radius+1):
+                for z in range(near, far+1):
+                    self.assertNotIn(world.get((x, 0, z)), (None, "air", "water"))
+            for x in range(-12, 13):
+                for z in range(11, 34):
+                    self.assertEqual(world[x, 6, z], "stone_bricks")
+
     def test_routes_and_closed_door(self):
         for layout, height in (("hill", 0), ("deep", 7)):
             world = model(layout)
@@ -72,10 +83,14 @@ class LastBunker(unittest.TestCase):
             rooms = {(-3,0,14), (0,0,16), (7,0,16), (-7,0,16), (-8,0,28), (6,0,26)}
             self.assertTrue((rooms | {exit_pad}) <= reachable(world, entry))
             world[0,2,13] = "iron_block"
+            self.assertTrue(rooms <= reachable(world, exit_pad))
+            # The continuous hill base lets the walker go around outside
+            # and re-enter through the escape tunnel. Isolate the door test.
+            for y in range(1, 4):
+                world[8,y,33] = "stone_bricks"
             outside = reachable(world, entry)
             self.assertIn((-3,0,12), outside)
             self.assertFalse(rooms & outside)
-            self.assertTrue(rooms <= reachable(world, exit_pad))
 
     def test_equipment_lighting_and_irrigation(self):
         for layout in ("hill", "deep"):

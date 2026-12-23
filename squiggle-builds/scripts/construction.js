@@ -147,7 +147,7 @@ export function construction(system, world) {
                 }
                 variant = spec.choose(site);
                 if (!variant) {
-                    return player.sendMessage("Choose flat, dry grass or stone with 37 × 39 clear ahead. Stand on the ground.");
+                    return player.sendMessage("Stand on dry land away from water or cliffs. Allow 37 × 39 ahead.");
                 }
                 debug("Selected " + variant.layout);
             }
