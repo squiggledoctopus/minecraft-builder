@@ -100,7 +100,7 @@ def garden(p, sx, sz, gem, wall, floor, accent, light):
             box(u-1, 8, v-1, u+1, 8, v+1, FLOWERS)
             p.put(sx*(u+1), 6, 43+sz*(v+1), 'cave_vines_head_with_berries ["growing_plant_age"=25]')
     # The centre of a cell may contain a landmark, never its exits.
-    for i, j in [(11, 21), (16, 31), (21, 11), (26, 26), (31, 16), (36, 36)]:
+    for i, j in [(11, 21), (16, 31), (21, 11), (16, 16), (31, 16), (36, 36)]:
         x, z = sx*i, 43+sz*j
         if gem == "emerald_block":
             p.box(x, 0, z, x, 3, z, "mossy_cobblestone")
@@ -120,6 +120,12 @@ def garden(p, sx, sz, gem, wall, floor, accent, light):
             p.put(x, 1, z, light)
             p.put(x, 4, z, gem)
             box(i, 6, j, i+1, 6, j+1, accent)
+
+    # Three cache alcoves. The longest detour gets the extra reward.
+    for u, v in ((30, 26), (15, 36), (30, 11)):
+        p.put(u*sx, 0, 43+v*sz, 'chest ["minecraft:cardinal_direction"="south"]')
+        p.put(u*sx, 3, 43+v*sz, light)
+        p.put(u*sx, 4, 43+v*sz, accent)
 
 
 def sanctuary(p):
@@ -161,14 +167,15 @@ def sanctuary(p):
             p.put(x, 1, z, "lantern")
 
 
-def shrine(p, sx, sz, gem, wall, floor, accent, light):
+def shrine(p, offset, sx, sz, gem, wall, floor, accent, light):
     # A lodestone with a buried signature and a gem one step ahead
     # identifies both the realm and the local forward vector after rotation.
-    x, z = 31*sx, 43+31*sz
+    x, z = offset*sx, 43+31*sz
     p.put(x, -1, z, gem)
     p.put(x, 0, z, "lodestone")
     p.put(x, 1, z, 'lever ["lever_direction"="up_north_south","open_bit"=false]')
-    p.put(x, 0, z+1, accent)
+    # The marker base identifies the alternate socket even after a reload.
+    p.put(x, 0, z+1, "chiseled_stone_bricks" if offset == 21 else accent)
     p.put(x, 1, z+1, gem)
     p.put(x, 2, z+1, "redstone_lamp")
     for dx in (-1, 1):
@@ -177,12 +184,6 @@ def shrine(p, sx, sz, gem, wall, floor, accent, light):
     p.box(x-1, 4, z, x+1, 4, z+1, wall)
     p.put(x, 5, z, gem)
     p.put(x, 6, z, light)
-    # Three cache alcoves. The longest detour gets the extra reward.
-    for u, v in ((35, 26), (15, 36), (30, 11)):
-        p.put(u*sx, 0, 43+v*sz, 'chest ["minecraft:cardinal_direction"="south"]')
-        p.put(u*sx, 3, 43+v*sz, light)
-        p.put(u*sx, 4, 43+v*sz, accent)
-
 
 
 def vault(p):
@@ -240,22 +241,32 @@ def vault(p):
         p.put(-3+2*i, 12, 78, realm[2])
 
 
-def solar_gates(p, sx, sz):
-    # The generator reserves 8–14 and 21–27, mirrored with the realm.
-    # A glass light well keeps each adjacent sensor exposed to the sky.
-    for u, v, sensor, lintel in [(20, 19, "daylight_detector", "gold_block"),
-                                 (25, 29, "daylight_detector_inverted", "amethyst_block")]:
+def solar_gates(p, power, checks, sx, sz):
+    # A raised sill lifts a player into three clear blocks. The approach
+    # steps are half a block below the lowered sill, 1.5 below the raised one.
+    day, night = "daylight_detector", "daylight_detector_inverted"
+    for u, v, panel, close, illuminate in [(21, 19, "gold_block", night, day),
+                                           (26, 29, "amethyst_block", day, night)]:
         z = 43+sz*v
-        x = min(sx*(u+1), sx*(u+2))
-        p.air(x, 0, z, x+1, 1, z)
-        p.box(x, 2, z, x+1, 2, z, lintel)
-        p.lines.append(f"structure load squiggle:gate_north {p.point(x, 0, z)}")
+        x = min(sx*u, sx*(u+1))
+        p.box(x-1, -2, z, x+2, -2, z, STONE)
+        p.air(x, 1, z, x+1, 4, z)
+        p.box(x, 5, z, x+1, 5, z, panel)
+        p.box(x, 6, z, x+1, 6, z, "redstone_lamp")
+        p.box(x, 7, z, x+1, 7, z, illuminate)
+        for side in (-1, 1):
+            p.box(x, 0, z+side, x+1, 0, z+side, "stone_brick_slab")
+        for a in (x, x+1):
+            p.put(a, -1, z, 'sticky_piston ["facing_direction"=1]')
+            p.put(a, 0, z, panel)
+            checks.append((a, 0, z, panel))
         for a, b in ((x-1, x-2), (x+2, x+3)):
-            p.air(a, 0, z, a, 8, z)
-            p.box(a, 1, z, a, 6, z, "glass")
-            p.put(b, 0, z, "redstone_lamp")
-            p.put(b, 1, z, lintel)
-            p.put(a, 0, z, sensor)
+            p.box(a, 0, z, a, 6, z, "glass")
+            p.air(a, 7, z, a, 8, z)
+            p.box(b, 1, z, b, 7, z, panel)
+            p.put(b, 3, z, LIGHT)
+            # Power only after the first phase has checked the moving blocks.
+            power.put(a, -1, z, close)
 
 
 def canal(p):
@@ -271,26 +282,28 @@ def canal(p):
             p.put(-37, -1, start+2, LIGHT)
 
 
-def generate():
-    p = Plan()
-    ramparts(p)
-    for realm in REALMS:
-        garden(p, *realm)
-        shrine(p, *realm)
-        solar_gates(p, *realm[:2])
-    canal(p)
-    sanctuary(p)
-    vault(p)
-    return p.lines
-
-
 def plans():
-    plant = Plan()
-    plant.box(-22, 0, 40, -21, 0, 45, "wheat")
-    plant.box(-19, 0, 40, -18, 0, 45, "carrots")
+    walls, finish = Plan(), Plan()
     checks = [(x, 0, z, DARK) for x in (-40, 40) for z in (3, 83)]
     checks += [(18, 0, 41, "bed"), (0, 2, 43, LIGHT)]
-    checks += [(31*r[0], 1, 43+31*r[1], "lever") for r in REALMS]
     checks += [(0, 0, 51, "iron_block"), (0, 12, 76, "spruce_planks")]
-    return {"walls": (generate(), checks),
-            "plant": (plant.lines, [(-22, 0, 40, "wheat"), (-18, 0, 45, "carrots")])}
+    ramparts(walls)
+    for realm in REALMS:
+        garden(walls, *realm)
+        solar_gates(walls, finish, checks, *realm[:2])
+    canal(walls)
+    sanctuary(walls)
+    vault(walls)
+    plans = {"walls": (walls.lines, checks)}
+    finish.box(-22, 0, 40, -21, 0, 45, "wheat")
+    finish.box(-19, 0, 40, -18, 0, 45, "carrots")
+    # Rotate two nearer and two farther shrines between the four gardens.
+    for pattern in range(4):
+        shrines = Plan()
+        checks = [(-22, 0, 40, "wheat"), (-18, 0, 45, "carrots")]
+        for i, realm in enumerate(REALMS):
+            offset = 21 if (pattern+i)%4 < 2 else 31
+            shrine(shrines, offset, *realm)
+            checks.append((offset*realm[0], 1, 43+31*realm[1], "lever"))
+        plans[f"finish{pattern}"] = (finish.lines + shrines.lines, checks)
+    return plans

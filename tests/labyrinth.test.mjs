@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { generateMaze, passages, validateMaze } from "../squiggle-builds/scripts/labyrinth.js";
+import { generateMaze, passages, shrineCell, validateMaze } from "../squiggle-builds/scripts/labyrinth.js";
 
 test("1,024 reproducible layouts, each realm connected with any combination of shortcuts", () => {
     const variants = new Set();
+    let moderate = 0, faster = 0;
     for (let seed = 0; seed < 1024; seed++) {
         const layout = generateMaze(seed);
         assert.deepEqual(layout, generateMaze(seed));
         variants.add(JSON.stringify(layout));
         assert.equal(passages(layout).length, 152);
-        for (const links of layout) {
+        for (const [index,links] of layout.entries()) {
+            let baseline;
             assert.equal(links.length, 38);
             for (let mask = 0; mask < 4; mask++) {
                 const neighbors = Array.from({ length: 36 }, () => []);
@@ -22,7 +24,18 @@ test("1,024 reproducible layouts, each realm connected with any combination of s
                     neighbors[b].push(a);
                 }
                 const seen = new Set([0]);
-                for (const v of seen) for (const n of neighbors[v]) seen.add(n);
+                const steps = [0];
+                for (const v of seen) for (const n of neighbors[v]) {
+                    if (!seen.has(n)) steps[n] = steps[v]+1;
+                    seen.add(n);
+                }
+                const walk = steps[shrineCell(seed,index)];
+                if (!mask) {
+                    baseline = walk;
+                    if (walk >= 10 && walk <= 18) moderate++;
+                } else if (mask === 3 && walk < baseline) {
+                    faster++;
+                }
                 assert.equal(seen.size, 36);
                 if (!mask) {
                     assert.ok(neighbors.some(ns => ns.length === 1));
@@ -33,6 +46,9 @@ test("1,024 reproducible layouts, each realm connected with any combination of s
         }
     }
     assert.equal(variants.size, 1024);
+    // Guard the overall balance without requiring every garden to play alike.
+    assert.ok(moderate > 0.85*4096);
+    assert.ok(faster > 0.4*4096);
 });
 
 test("reject malformed or disconnected graphs even with the correct edge count", () => {

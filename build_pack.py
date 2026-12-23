@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo
 
 import bunker
 import maze
-from bed_structure import bed_structure, gate_structure
+from bed_structure import bed_structure
 from pyramid import generate as pyramid_commands, shrine_commands
 
 ROOT = Path(__file__).resolve().parent
@@ -58,8 +58,7 @@ def parse_commands(path, lines, offset=(0, 0, 0)):
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
               and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight", "internal/bough")):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
-        elif (len(parts) == 6 and parts[:2] == ["structure", "load"] and
-              parts[2] in ("squiggle:beds_north", "squiggle:gate_north")):
+        elif parts[:3] == ["structure", "load", "squiggle:beds_north"] and len(parts) == 6:
             yield parts, offset
         elif parts[0] in ("fill", "setblock"):
             yield parts, offset
@@ -146,13 +145,11 @@ def oriented(name, command, direction):
         # Load from the minimum corner even when a quarter turn reverses an axis.
         x, y, z = point(parts[3:])
         first = transform(parts[3:])
-        kind = parts[2].removesuffix("_north")
-        depth = 1 if kind == "squiggle:beds" else 0
-        last = transform([f"~{x+1}", f"~{y}", f"~{z+depth}"])
+        last = transform([f"~{x+1}", f"~{y}", f"~{z+1}"])
         corner = " ".join(f"~{v}" for v in map(min, first, last))
-        # Pillows and doors face back towards the player.
+        # The pillows face back towards the player in both templates.
         facing = COMPASS[VECTORS.index((-dx, -dz))]
-        return f"structure load {kind}_{facing} {corner}"
+        return f"structure load squiggle:beds_{facing} {corner}"
 
     start = transform(parts[1:4])
     if parts[0] == "fill":
@@ -260,9 +257,6 @@ def build_pack():
             entry = ZipInfo(f"structures/squiggle/beds_{facing}.mcstructure")
             entry.create_system = 3
             archive.writestr(entry, bed_structure(direction))
-            entry = ZipInfo(f"structures/squiggle/gate_{facing}.mcstructure")
-            entry.create_system = 3
-            archive.writestr(entry, gate_structure(facing))
     return output.getvalue()
 
 

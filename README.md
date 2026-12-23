@@ -125,8 +125,9 @@ between adventures. If loading capacity is busy, try again later.
 
 Follow the lanterns to the fountain. Rest, gather supplies and head through
 the four gateways. Light the emerald, amethyst, diamond and gold seals in
-any order. Look for matching lights back at the sanctuary. Shortcuts change
-with daylight, but you can always finish on foot and leave by the entrance.
+any order. Look for matching lights back at the sanctuary. Watch for gold
+shortcuts by day and amethyst by night. When the wall drops, walk up the
+steps to cross. There’s always another way around and the entrance stays open.
 Build on a fresh site to try another layout. Building over an old maze
 replaces its progress.
 
@@ -315,32 +316,46 @@ nothing. Never infer the device's available capacity from the static tests.
 
 Local X points left and Z forward. The fountain is at (0, 43).
 `maze.py` builds four mirrored 6 × 6 grids, four-wide cells, two solar
-doors per garden, a sanctuary and a walled treasury. The protected
+gates per garden, a sanctuary and a walled treasury. The protected
 approach and final gate occupy the central strip. Local Y runs from −2
-(channel bottoms) to 16. The fixed geometry and planting are separate
-guarded phases of the same public function.
+(channel bottoms and piston foundations) to 16. The first phase checks
+all moving panels before the finishing phase powers them, plants crops
+and places one of four shrine arrangements.
 
 `scripts/labyrinth.js` starts from a fresh 32-bit seed. Set the loader's
 DEBUG flag locally to capture it in Content Log. Call `generateMaze(seed)`
 to reproduce the graph. Randomised depth-first search reserves the solar
-edges, then adds three permanent loops per realm. Validation checks legal,
-unique edges and connectivity before placement. The loader cuts 152
-openings in batches of at most 32 per tick and checks the resulting air.
-Each shortcut can only add to that connected graph. Glass shafts above
-normal and inverted daylight detectors provide sky access. The paired
-iron doors use no pistons, clocks or JavaScript polling.
+edges, then adds three permanent loops per realm. Up to three candidates
+per realm favour a walk of about 14 cell crossings with useful shortcuts.
+Validation checks legal, unique edges and connectivity before placement.
+The loader cuts 152 staggered openings in batches of at most 32 per tick
+and checks the resulting air. Openings are three blocks wide except at
+canal crossings where both dry banks stay clear.
+
+Each shortcut can only add to that connected graph. Daylight detectors
+under glass drive upward sticky pistons. Inverted detectors raise the gold
+panels in darkness, normal detectors raise the amethyst panels in daylight.
+Separate detectors light the arches. Weather and shade can affect timing.
+Half-steps approach each lowered panel from both sides. A raised panel
+leaves three blocks of headroom. There are no clocks or background scripts.
 
 The lever event recognises the shrine's lodestone, buried gem and matching
-forward marker. It reconstructs the local gate position and checks the
+forward marker. The block beneath the marker distinguishes two possible
+shrine positions. The script reconstructs the local gate position and checks the
 keystone and indicator signatures. Each seal changes a physical lamp to a
 sea lantern. Both lever edges are safe to repeat. The four lit blocks
 persist progress without a registry. All four are required for the light
 sequence, iron gate opening and six-note chime. Rebuilding or manually
 changing these blocks can reset or disrupt the puzzle.
 
-**Device checks pending.** Tests exercise the generator, packaged commands,
-door data and simulated Script API. They cannot establish actual door updates,
-lighting, fluid behaviour, chunk budgets or mobile performance.
+**Playtest so far.** The owner explored the first 81 × 81 preview and
+confirmed the four levers opened the sanctuary gate. The scale felt good,
+the routes felt easy, the iron doors looked staggered and a night change
+was hard to spot. The revised routes, shrine positions and lifting walls
+still need an in-game check. The device, version and heading were not
+recorded. Automated checks cover packaged geometry and simulated Script API
+events. They cannot establish piston motion, lighting, fluid behaviour,
+chunk budgets or mobile performance.
 
 1. In spare flat and ordinary worlds try all four headings at different
    chunk offsets and minimum simulation distance. Turn while loading.
@@ -348,8 +363,10 @@ lighting, fluid behaviour, chunk budgets or mobile performance.
    Repeat on a lower-powered phone or tablet. Watch for stalls or Content Log errors.
 2. Walk every garden in Survival. Check the beds, supplies, crops, canals,
    dry alternatives and ordinary exit. Compare at least two layouts.
-3. Observe gold and amethyst lintels across dawn and dusk with open sky.
-   Cross from both sides with friends. Confirm no trapping, even at transitions.
+3. Under open sky in clear weather, watch one gold and one amethyst gate
+   at midday and midnight. Check the lamps, piston sounds and opposite
+   movement. Walk both ways without jumping and stand on a panel as it
+   rises. Try crossing together during a change and check for trapping.
 4. Work on two separate mazes in different orders, toggle a seal twice and
    reload midway. Check local and sanctuary feedback. Only the fourth seal
    should open each gate. Check the chime, loot, stairs, rails and return.

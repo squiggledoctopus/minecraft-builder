@@ -21,7 +21,7 @@ function mazePlan() {
             }
         }
     }
-    return { floor: 0, seed, layout, phases: ["walls", carve, "plant"] };
+    return { floor: 0, seed, layout, phases: ["walls", carve, "finish" + seed%4] };
 }
 
 function checkGround({ position, bounds: { dimension } }) {
@@ -34,15 +34,16 @@ function checkGround({ position, bounds: { dimension } }) {
     }
 }
 
-// A failed structure load is not necessarily a failed function dispatch.
+// The first phase checks the panels before power is applied. Only inspect
+// stationary components here, since the panels may already be moving.
 function verifyMaze(at) {
     for (const r of realms) {
-        for (const [u,v] of [[21,19],[26,29]]) {
-            for (const x of [u,u+1]) {
-                for (const y of [0,1]) {
-                    if (at(x*r.x,y,43+v*r.z)?.typeId !== "minecraft:iron_door") {
-                        throw Error("Incomplete solar gate");
-                    }
+        for (const [u,v,sensor] of [[21,19,"daylight_detector_inverted"],[26,29,"daylight_detector"]]) {
+            const z = 43+v*r.z;
+            for (const [x,side] of [[u,u-1],[u+1,u+2]]) {
+                if (at(x*r.x,-1,z)?.typeId !== "minecraft:sticky_piston" ||
+                    at(side*r.x,-1,z)?.typeId !== "minecraft:" + sensor) {
+                    throw Error("Incomplete solar gate");
                 }
             }
         }
@@ -106,8 +107,10 @@ export function activateSeal(system, player, block) {
         dimension.getBlock({ x: location.x+dx, y: location.y, z: location.z+dz })?.typeId === "minecraft:" + r.gem);
     if (!facing) return;
     const [dx,dz] = facing;
+    const marker = dimension.getBlock({ x: location.x+dx, y: location.y-1, z: location.z+dz });
+    const side = (marker?.typeId === "minecraft:chiseled_stone_bricks" ? 21 : 31)*r.x;
     function at(x,y,z) {
-        const s = x-31*r.x, f = z-43-31*r.z;
+        const s = x-side, f = z-43-31*r.z;
         return dimension.getBlock({ x: location.x+dz*s+dx*f, y: location.y+y-1, z: location.z+dz*f-dx*s });
     }
     if (at(0,5,51)?.typeId !== "minecraft:lodestone") return;
@@ -115,7 +118,7 @@ export function activateSeal(system, player, block) {
         if (at(realm.indicator,1,50)?.typeId !== "minecraft:" + realm.gem) throw Error("Missing seal");
         return at(realm.indicator,2,50);
     });
-    light(at(31*r.x,2,44+31*r.z));
+    light(at(side,2,44+31*r.z));
     light(lamps[realms.indexOf(r)]);
     const count = lamps.filter(lamp => lamp.typeId === lit).length;
     player.playSound("note.bell", { pitch: 0.6 + count*0.25 });
@@ -144,5 +147,5 @@ export function activateSeal(system, player, block) {
 export const maze = {
     name: "maze", side: [-40,40], forward: [3,83], height: [-2,16],
     plan: mazePlan, checkGround, verify: verifyMaze, furnish: supplyMaze,
-    hint: "Follow the lanterns to the fountain. Light all four seals!"
+    hint: "Light all four seals! Look for gold shortcuts by day and amethyst by night."
 };

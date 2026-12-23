@@ -409,7 +409,7 @@ test("bunker stops before placement on missing chunks", async () => {
 // Simulate persistent world blocks separately from each script VM.
 const seals = [[-31,12,-6,"emerald_block"], [31,12,-3,"amethyst_block"],
                [-31,74,3,"diamond_block"], [31,74,6,"gold_block"]];
-function sanctuary(dx, dz, offset, blocks = new Map()) {
+function sanctuary(dx, dz, offset, blocks = new Map(), near = false) {
     const pos = (s,y,f) => ({ x: offset+dz*s+dx*f, y: 80+y, z: dz*f-dx*s });
     const sounds = [];
     const dimension = {
@@ -432,6 +432,10 @@ function sanctuary(dx, dz, offset, blocks = new Map()) {
     for (let x=-6;x<=6;x++) set(x,6,50,"redstone_lamp");
     for (let x=-1;x<=1;x++) for (let y=0;y<5;y++) set(x,y,51,"iron_block");
     const levers = seals.map(([s,f,i,gem]) => {
+        if (near) {
+            s = 21*Math.sign(s);
+            set(s,0,f+1,"chiseled_stone_bricks");
+        }
         set(s,0,f,"lodestone");
         set(s,-1,f,gem);
         set(s,1,f+1,gem);
@@ -449,6 +453,18 @@ function sanctuary(dx, dz, offset, blocks = new Map()) {
     }
     return { at, use, sounds };
 }
+
+test("alternate shrine sockets reach the same gate after reload in every heading", () => {
+    for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {
+        const site = sanctuary(dx,dz,0,new Map(),true);
+        for (const [i,[s,f,x]] of seals.entries()) {
+            site.use(fixture(), i);
+            assert.equal(site.at(21*Math.sign(s),2,f+1).typeId, "minecraft:sea_lantern");
+            assert.equal(site.at(x,2,50).typeId, "minecraft:sea_lantern");
+        }
+        assert.equal(site.at(0,0,51).typeId, "minecraft:air");
+    }
+});
 
 test("all seal subsets, every next lever, reload, four headings and independent gates", () => {
     for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {
@@ -490,9 +506,11 @@ function mazeSite() {
     const get = f.dimension.getBlock;
     f.dimension.getBlock = point => {
         if (point.y === -58) return { typeId: "minecraft:redstone_lamp" };
-        const distance = Math.max(Math.abs(point.x+8),Math.abs(point.z-8));
-        if ([24,26,27,62,72].includes(distance)) {
-            return { typeId: "minecraft:iron_door" };
+        if (point.y === -61) {
+            const distances = [Math.abs(point.x+8), Math.abs(point.z-8)];
+            if (distances.includes(20) || distances.includes(23)) return { typeId: "minecraft:daylight_detector_inverted" };
+            if (distances.includes(25) || distances.includes(28)) return { typeId: "minecraft:daylight_detector" };
+            return { typeId: "minecraft:sticky_piston" };
         }
         return get(point);
     };
@@ -548,7 +566,9 @@ test("maze carves only validated grid seams in batches at the captured heading",
         f.requests[0].ready();
         await setImmediate();
         assert.deepEqual(f.logs,[]);
-        assert.deepEqual(f.phases, ["sq_maze_walls_"+heading, "sq_maze_plant_"+heading]);
+        assert.equal(f.phases.length, 2);
+        assert.equal(f.phases[0], "sq_maze_walls_"+heading);
+        assert.match(f.phases[1], new RegExp("^sq_maze_finish[0-3]_"+heading+"$"));
         assert.deepEqual(f.waits,[4,1,1,1,1,4]);
         assert.equal(f.volumes.length, 152);
         const unique = new Set();
@@ -556,8 +576,9 @@ test("maze carves only validated grid seams in batches at the captured heading",
             const [[x,y,z],[u,v,t]] = points.map(p =>
                 [dz*(p.x+8)-dx*(p.z-8),p.y+60,dx*(p.x+8)+dz*(p.z-8)]);
             assert.equal(y,0);
-            assert.equal(v,4);
-            assert.equal(Math.abs(u-x)+Math.abs(t-z),3);
+            assert.equal(v,3);
+            const canal = z === t && x <= -35 && z > 43;
+            assert.equal(Math.abs(u-x)+Math.abs(t-z),canal ? 3 : 2);
             assert.ok(x === u ? Math.abs(x)%5 === 4 : Math.abs(z-43)%5 === 4);
             assert.ok(Math.abs(x) <= 38 && Math.abs(z-43) <= 38);
             unique.add([x,z].join());
@@ -570,7 +591,7 @@ test("maze carves only validated grid seams in batches at the captured heading",
     }
 });
 
-test("incomplete solar doors cannot produce a maze completion", async () => {
+test("incomplete solar gates cannot produce a maze completion", async () => {
     const f = mazeSite();
     f.dimension.getBlock = () => ({ typeId: "minecraft:air" });
     f.maze();

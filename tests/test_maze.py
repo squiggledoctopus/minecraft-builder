@@ -1,4 +1,4 @@
-"""Walk the packaged geometry, counting water and closed doors as impassable."""
+"""Walk the packaged geometry, counting water and raised gates as impassable."""
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -7,7 +7,6 @@ import subprocess
 import unittest
 from zipfile import ZipFile
 
-from bed_reader import decode
 from test_structures import blocks, reachable
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,32 +16,8 @@ GEMS = ["emerald_block", "amethyst_block", "diamond_block", "gold_block"]
 DIRECTIONS = [("south",0,1), ("west",-1,0), ("north",0,-1), ("east",1,0)]
 
 
-def expand(line, archive):
-    if not line.startswith("structure load squiggle:gate_"):
-        yield line
-        return
-    _, _, name, *coords = line.split()
-    x, y, z = (int(v[1:] or 0) for v in coords)
-    root = decode(archive.read("structures/" + name.replace(":", "/") + ".mcstructure"))
-    width, height, depth = root["size"]
-    assert width*depth == 2 and height == 2
-    data = root["structure"]
-    palette = data["palette"]["default"]["block_palette"]
-    hinges = set()
-    for i, index in enumerate(data["block_indices"][0]):
-        dx, rem = divmod(i, 2*depth)
-        dy, dz = divmod(rem, depth)
-        state = palette[index]["states"]
-        assert palette[index]["name"] == "minecraft:iron_door"
-        assert state["upper_block_bit"] == dy and state["open_bit"] == 0
-        assert state["minecraft:cardinal_direction"] == name.split("_")[-1]
-        hinges.add(state["door_hinge_bit"])
-        yield f"setblock ~{x+dx} ~{y+dy} ~{z+dz} minecraft:iron_door"
-    assert hinges == {0, 1}
-
-
-@lru_cache(maxsize=1)
-def packaged():
+@lru_cache(maxsize=4)
+def packaged(pattern):
     with ZipFile(PACK) as pack:
         header, *lines = pack.read("functions/maze.mcfunction").decode().splitlines()
         assert header.endswith("run scriptevent squiggle:maze start")
@@ -51,7 +26,7 @@ def packaged():
         base = None
         for turn, (heading, dx, dz) in enumerate(DIRECTIONS):
             commands, checks = [], []
-            for phase in ("walls", "plant"):
+            for phase in ("walls", "finish0", "finish1", "finish2", "finish3"):
                 tag = "sq_maze_" + phase + "_" + heading
                 assert "tag=!" + tag in header
                 guard = f"execute if entity @s[type=player,tag={tag}]"
@@ -59,18 +34,19 @@ def packaged():
                 count += len(variant)
                 last = variant.pop()
                 assert last.endswith("run tag @s remove " + tag)
+                if phase not in ("walls", f"finish{pattern}"):
+                    continue
                 checks.extend(re.findall(r"if block ~(-?\d+) ~(-?\d+) ~(-?\d+) minecraft:(\w+)", last))
                 for line in variant:
-                    commands.extend(expand(line.removeprefix(guard + " run "), pack))
+                    commands.append(line.removeprefix(guard + " run "))
             facing = ["north", "east", "south", "west"][turn]
             text = "\n".join(commands)
             assert text.count("structure load squiggle:beds_"+facing) == 1
             assert text.count('lever_direction"="up_' + ("east_west" if dx else "north_south")) == 4
             assert text.count('weirdo_direction"=' + str([2,1,3,0][turn])) == 13
-            assert sum("structure load squiggle:gate_" + facing in line for line in lines if
-                       "tag=sq_maze_walls_" + heading + "]" in line) == 8
+            assert text.count('sticky_piston ["facing_direction"=1]') == 16
             world = blocks("maze", source=text)
-            assert len(checks) >= 14
+            assert len(checks) == 30
             for x,y,z,block in checks:
                 assert world[int(x),int(y),int(z)] == block
             if base is None:
@@ -84,10 +60,12 @@ def packaged():
 
 def corpus():
     js = """
-        import { generateMaze, passages } from './squiggle-builds/scripts/labyrinth.js';
+        import { caches, generateMaze, passages, shrineCell } from './squiggle-builds/scripts/labyrinth.js';
         for (let seed=0; seed<128; seed++) {
-            const layout = generateMaze(Math.imul(seed,0x9e3779b9));
-            console.log(JSON.stringify([layout,passages(layout)]));
+            const n = Math.imul(seed,0x9e3779b9) >>> 0;
+            const layout = generateMaze(n);
+            const targets = layout.map((_,i) => shrineCell(n,i));
+            console.log(JSON.stringify([n%4, layout, passages(layout), targets, layout.map(caches)]));
         }
     """
     output = subprocess.check_output(["node","--input-type=module","-e",js], cwd=ROOT, text=True)
@@ -119,35 +97,51 @@ def gap(sx, sz, a, b):
 
 class LivingLabyrinth(unittest.TestCase):
     def test_bounds_shrines_and_solar_gates(self):
-        w = packaged()
+        w = packaged(0)
         bounds = [(min(axis),max(axis)) for axis in zip(*w)]
         self.assertEqual(bounds, [(-40,40),(-2,16),(3,83)])
         self.assertIn("| `/function maze` | 81 × 19 × 81 | −40…40 | −2…16 | 3…83 |", (ROOT/"README.md").read_text())
-        for (sx,sz), gem, indicator in zip(SIGNS, GEMS, (-6,-3,3,6)):
-            x,z = sx*31,43+sz*31
-            self.assertEqual([w[x,h,z] for h in (-1,0,1)], [gem,"lodestone","lever"])
-            self.assertEqual(w[x,1,z+1], gem)
-            self.assertEqual(w[x,2,z+1], "redstone_lamp")
-            self.assertEqual(w[indicator,1,50], gem)
-            self.assertEqual(w[indicator,2,50], "redstone_lamp")
-            self.assertEqual(w[sx*35,0,43+sz*26], "chest")
-            for a, sensor in [(8,"daylight_detector"), (21,"daylight_detector_inverted")]:
+        for pattern in range(4):
+            w = packaged(pattern)
+            for i, ((sx,sz), gem, indicator) in enumerate(zip(SIGNS, GEMS, (-6,-3,3,6))):
+                near = (pattern+i)%4 < 2
+                x,z = sx*(21 if near else 31),43+sz*31
+                self.assertEqual([w[x,h,z] for h in (-1,0,1)], [gem,"lodestone","lever"])
+                self.assertEqual(w[x,0,z+1] == "chiseled_stone_bricks", near)
+                self.assertEqual(w[x,1,z+1], gem)
+                self.assertEqual(w[x,2,z+1], "redstone_lamp")
+                self.assertEqual(w[indicator,1,50], gem)
+                self.assertEqual(w[indicator,2,50], "redstone_lamp")
+                self.assertEqual(w[sx*30,0,43+sz*26], "chest")
+
+    def test_solar_gate_steps_and_headroom(self):
+        w = packaged(0)
+        day, night = "daylight_detector", "daylight_detector_inverted"
+        for sx,sz in SIGNS:
+            for a, panel, close, illuminate in [(8,"gold_block",night,day), (21,"amethyst_block",day,night)]:
                 for i,(u,v) in enumerate(sorted(gap(sx,sz,a,a+6))):
+                    self.assertEqual(w[u,-2,v], "stone_bricks")
                     if i in (0,3):
-                        self.assertEqual(w[u,0,v], sensor)
-                        self.assertTrue(all(w[u,h,v] in ("air","glass") for h in range(1,17)))
-                    else:
-                        self.assertEqual(w[u,0,v], "iron_door")
-                        self.assertEqual(w[u,1,v], "iron_door")
-                        self.assertNotIn(w[u,-1,v], ("air","water"))
-                        for side in (-1,1):
-                            self.assertEqual(w[u,0,v+side], "air")
+                        self.assertEqual(w[u,-1,v], close)
+                        self.assertTrue(all(w[u,h,v] in ("air","glass") for h in range(17)))
+                        continue
+                    self.assertEqual(w[u,-1,v], "sticky_piston")
+                    self.assertEqual(w[u,0,v], panel)
+                    self.assertTrue(all(w[u,h,v] == "air" for h in range(1,5)))
+                    self.assertEqual(w[u,5,v], panel)
+                    self.assertEqual(w[u,6,v], "redstone_lamp")
+                    self.assertEqual(w[u,7,v], illuminate)
+                    self.assertTrue(all(w[u,h,v] == "air" for h in range(8,17)))
+                    for side in (-1,1):
+                        self.assertEqual(w[u,0,v+side], "stone_brick_slab")
+                        self.assertTrue(all(w[u,h,v+side] == "air" for h in range(1,4)))
+                        self.assertTrue(all(w[u,h,v+2*side] == "air" for h in range(3)))
 
     def test_every_physical_cut_and_dry_routes(self):
-        w = packaged()
-        floor = dry(w)
+        floors = [dry(packaged(i)) for i in range(4)]
         all_edges = set()
-        for seed, (layout,cuts) in enumerate(corpus()):
+        for seed, (pattern,layout,cuts,targets,caches) in enumerate(corpus()):
+            w, floor = packaged(pattern), floors[pattern]
             opened = set()
             for index, (first, last) in enumerate(cuts):
                 i,j = divmod(index,38)
@@ -156,25 +150,34 @@ class LivingLabyrinth(unittest.TestCase):
                 x,y,z = first
                 u,v,t = last
                 actual = {(s,f) for s in range(min(x,u),max(x,u)+1) for f in range(min(z,t),max(z,t)+1)}
-                self.assertEqual((y,v), (0,4))
-                self.assertEqual(actual, gap(*SIGNS[i],a,b))
-                for s,f in actual:
+                self.assertEqual((y,v), (0,3))
+                self.assertEqual(len(actual), 4 if i == 2 and a%6 == 5 else 3)
+                self.assertLessEqual(actual, gap(*SIGNS[i],a,b))
+                for s,f in gap(*SIGNS[i],a,b):
                     self.assertTrue(all(w[s,h,f] != "air" for h in range(5)))
                     self.assertNotIn(w[s,-1,f], ("water","air"))
                 opened.update(actual)
             path = walk(floor | opened, (0,3))
             self.assertNotIn((0,55), path)
-            for sx,sz in SIGNS:
+            for i,(sx,sz) in enumerate(SIGNS):
                 for a in range(36):
                     cell = {(sx*(10+5*(a%6)+u),43+sz*(10+5*(a//6)+v)) for u in range(4) for v in range(4)}
                     self.assertTrue(path & cell, (seed,sx,sz,a))
-                self.assertIn((sx*31,43+sz*31-1), path)
+                shrine = sx*(11+5*(targets[i]%6)), 43+sz*(11+5*(targets[i]//6))
+                self.assertEqual(w[shrine[0],1,shrine[1]], "lever")
+                self.assertIn((shrine[0],shrine[1]-1), path)
+                for u,v in caches[i]:
+                    self.assertEqual(w[sx*u,0,43+sz*v], "chest")
+                    self.assertIn((sx*(u+1),43+sz*v), path)
+                for u,v in ((21,19), (26,29)):
+                    for side in (-1,1):
+                        self.assertIn((sx*(u+1),43+sz*v+side*2), path)
             self.assertIn((19,43), path)
             self.assertIn((0,49), path)
         self.assertEqual(len(all_edges), 4*58)
 
     def test_containment_and_final_ascent(self):
-        w = packaged().copy()
+        w = packaged(0).copy()
         for (x,y,z), block in w.items():
             if block == "water":
                 for dx,dy,dz in ((1,0,0),(-1,0,0),(0,0,1),(0,0,-1),(0,-1,0)):

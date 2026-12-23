@@ -70,12 +70,36 @@ export function validateMaze(layout) {
             links.some(([a,b]) => !edges.some(([u,v]) => u === a && v === b))) {
             throw Error("Invalid passage");
         }
-        // Both doors shut is the least connected state. Any subset of
-        // open doors (including asynchronous transitions) only adds edges.
+        // Both gates raised is the least connected state. Any subset of
+        // lowered gates (including asynchronous transitions) only adds edges.
         if (distances(network(links), 0).filter(Number.isFinite).length !== 36) {
             throw Error("Disconnected realm");
         }
     }
+}
+
+// Match the four finish templates in maze.py. Two shrines move in by two cells.
+export function shrineCell(seed, index) {
+    return (seed + index)%4 < 2 ? 26 : 28;
+}
+
+function gardenRoutes(random, target) {
+    // Prefer a moderate walk and shortcuts that save more than one corner.
+    // Three tries bound the work and every candidate is playable.
+    let best, lowest = Infinity;
+    for (let i = 0; i < 3; i++) {
+        const links = grow(random);
+        const graph = network(links);
+        const walk = distances(graph, 0)[target];
+        const score = Math.abs(walk - 14) + (distances(graph, 8)[14] === 3 ? 2 : 0)
+            + (distances(graph, 21)[27] === 3 ? 2 : 0);
+        if (score < lowest) {
+            best = links;
+            lowest = score;
+        }
+        if (!score) break;
+    }
+    return best;
 }
 
 export function generateMaze(seed) {
@@ -84,7 +108,7 @@ export function generateMaze(seed) {
         n = (Math.imul(n, 1664525) + 1013904223) >>> 0;
         return n / 4294967296;
     };
-    const layout = realms.map(() => grow(random));
+    const layout = realms.map((_, i) => gardenRoutes(random, shrineCell(seed, i)));
     validateMaze(layout);
     return layout;
 }
@@ -95,9 +119,15 @@ export function passages(layout) {
         const { x, z } = realms[i];
         return links.map(([a,b]) => {
             const u = 10 + a%6*5, v = 10 + Math.floor(a/6)*5;
-            return b === a+1
-                ? [[x*(u+4), 0, 43+z*v], [x*(u+4), 4, 43+z*(v+3)]]
-                : [[x*u, 0, 43+z*(v+4)], [x*(u+3), 4, 43+z*(v+4)]];
+            // Stagger openings to break long sightlines. Keep both dry
+            // banks at canal crossings, including beside the stepping stones.
+            const offset = (a + Math.floor(a/6)) % 2;
+            if (b === a+1) {
+                return [[x*(u+4), 0, 43+z*(v+offset)], [x*(u+4), 3, 43+z*(v+offset+2)]];
+            }
+            const canal = i === 2 && a%6 === 5;
+            const start = canal ? u : u+offset;
+            return [[x*start, 0, 43+z*(v+4)], [x*(canal ? u+3 : start+2), 3, 43+z*(v+4)]];
         });
     });
 }
@@ -106,6 +136,6 @@ export function passages(layout) {
 // longest permanent route, so the bonus follows the generated topology.
 export function caches(links) {
     const distance = distances(network(links), 0);
-    return [23,31,4].sort((a,b) => distance[b]-distance[a]).map(cell =>
+    return [22,31,4].sort((a,b) => distance[b]-distance[a]).map(cell =>
         [10+5*(cell%6), 11+5*Math.floor(cell/6)]);
 }
