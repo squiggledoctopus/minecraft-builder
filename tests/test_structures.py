@@ -69,6 +69,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
             if len(mode) != 1 or not re.fullmatch(REDSTONE_STATES[block], mode[0]):
                 raise ValueError(line)
             mode = []
+        if block == "farmland" and mode == ['["moisturized_amount"=7]']:
+            mode = []
         if block == "bed":
             if parts[0] != "setblock" or len(mode) != 1 or not BED_STATE.fullmatch(mode[0]):
                 raise ValueError(line)

@@ -47,15 +47,15 @@ function checkChunks({ dimension, from, to }) {
     }
 }
 
-async function place(system, player, name, { origin, heading }, variant) {
+async function place(system, player, name, { origin, heading, position }, variant) {
     const suffix = variant ? variant.layout + "_" + heading : heading;
     const tag = "sq_" + name + "_" + suffix;
-    const anchor = [...origin];
-    if (variant) anchor[1] += variant.floor;
+    const anchor = variant ? position(0, variant.floor, variant.ahead ?? 0)
+                           : { x: origin[0], y: origin[1], z: origin[2] };
     try {
         if (!player.addTag(tag)) throw new ConstructionError("Could not arm placement");
         const result = player.runCommand(
-            "execute positioned " + anchor.join(" ") + " run function " + name
+            "execute positioned " + [anchor.x, anchor.y, anchor.z].join(" ") + " run function " + name
         );
         if (!result.successCount) throw new ConstructionError("Function dispatch failed");
         // Only the final block checks can acknowledge placement by removing the tag.
@@ -147,13 +147,20 @@ export function construction(system, world) {
                 }
                 variant = spec.choose(site);
                 if (!variant) {
-                    return player.sendMessage("Stand on dry land away from water or cliffs. Allow 37 × 39 ahead.");
+                    return player.sendMessage("Stand on dry land away from water or cliffs. Allow 37 × 55 ahead.");
                 }
                 debug("Selected " + variant.layout);
             }
             stage = "running function";
-            await place(system, player, spec.name, site, variant);
+            for (const phase of variant?.phases ?? [variant]) {
+                if (!player.isValid || player.dimension.id !== dimension.id) return;
+                await place(system, player, spec.name, site, phase);
+            }
             if (!player.isValid || player.dimension.id !== dimension.id) return;
+            if (spec.verify) {
+                stage = "checking finished build";
+                spec.verify(site.at, variant);
+            }
             if (spec.furnish) {
                 stage = "furnishing";
                 spec.furnish(site.at);

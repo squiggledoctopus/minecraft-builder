@@ -96,7 +96,7 @@ Your starting column is never targeted.
 | `/function castle` | 39 × 25 × 39 | −19…19 | −1…23 | 3…41 |
 | `/function maze` | 19 × 4 × 19 | −17…1 | −1…2 | 3…21 |
 | `/function pyramid` | 61 × 39 × 61 | −30…30 | −1…37 | 3…63 |
-| `/function bunker` (underground) | 25 × 12 × 39 | −12…12 | −8…3 | 3…41 |
+| `/function bunker` (underground) | 25 × 20 × 55 | −12…12 | variable, −14…11 overall | 3…57 |
 | `/function bunker` (hill) | 37 × 9 × 39 | −18…18 | −1…7 | 3…41 |
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
@@ -120,17 +120,18 @@ and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/mai
 ### The Last Bunker · `/function bunker`
 
 Stand on dry Overworld land away from cliffs and water. Allow 18 blocks
-each side and 3–41 ahead. Keep everyone outside until construction
+each side and 3–57 ahead. Keep everyone outside until construction
 finishes. Use the lever beside the blast door. Try the map desk, workshop,
 four beds, kitchen and irrigated farm. Switch on the generator lights and
 look for another way out.
 
-The bunker digs eight blocks down. Its enclosed shell can cross caves,
-and the stairs cut through small rises. On shallow ground or when digging
-would hit bedrock, it tries a grassy hill instead. The hill levels the
-whole 37 × 39 footprint from one block below your feet to seven above.
-Both layouts check for ground contact below the floor and avoid digging
-through liquids. Allow a one-block inspection margin around the site.
+The bunker samples the land beneath trees and digs 8–14 blocks down.
+The two stairways adjust independently to the ground outside. The buried
+build spans 20 vertical blocks including overhead clearing above the paths.
+If burial is unsafe, the pack tries a grassy hill on reasonably even ground.
+The hill levels a 37 × 39 footprint from one block below your feet to seven
+above. Keep a one-block margin clear for the terrain checks. If neither
+layout fits, choose a gentler slope with dry, open approaches.
 
 **Choose somewhere expendable.** Trees, ores and player builds can be
 overwritten. Steep slopes can leave exposed walls or obstruct the paths
@@ -282,7 +283,9 @@ The bunker shares this loader. After checking chunks in the combined footprint,
 `scripts/bunker.js` checks the dimension limits and queries block volumes
 before choosing a layout and floor offset. The packager rotates the shared
 rooms and two approaches from `bunker.py` into one guarded public function.
-Its final checks sample both paths, the door, farm, generator and beds.
+The buried rooms start seven blocks farther forward to allow extra stairs.
+The loader waits four ticks after each phase. It plants after irrigation
+and lights are in place, then checks all 18 crops before reporting completion.
 
 One request runs at a time per world. After 200 game ticks the loader stops waiting
 and accepts new builds. Late completion only cleans up the old area. Normal cleanup
@@ -298,11 +301,12 @@ Keep debug off in distributed packs. The loader sends no external data.
 <summary>The Last Bunker · Bedrock playtest notes</summary>
 
 The owner could build on flat terrain but reported that ordinary world
-sites were rejected in the first review build. The relaxed checks still need
-device testing. Automated tests replay commands and simulate the loader.
+sites were rejected in the first review build. With the relaxed checks the owner reported better
+placement but exposed rooms, a blocked exit and dropped crops. The adaptive
+stairs, burial depth and delayed planting still need device testing. Automated tests replay commands and simulate the loader.
 Verify gameplay in spare worlds.
 
-1. Try all four headings on rolling ground with caves or gravel and in a shallow flat world. Check the starting column, both approaches, hill cover, foundations, intact bedrock and one completion.
+1. Try all four headings uphill and downhill on rolling ground with caves or gravel and in a shallow flat world. Check the starting column, both approaches, hill cover, foundations, intact bedrock and one completion.
 2. Try unsupported ground, flooded sites and insufficient height for either layout. Expect a helpful refusal and no changes.
 3. In Survival, operate the door from each side, use all four beds, storage, kitchen, workstations and desk. Harvest and replant, then check growth and water containment.
 4. Cycle power and the door, save and reload with both off. Check the lamps, permanent lighting and both ways out without breaking blocks or flying.

@@ -297,6 +297,25 @@ function terrain(y, depth, overrides = new Map()) {
     const f = fixture();
     f.player.location = { x: 0, y, z: 0 };
     const seen = new Set();
+    const cell = (x,h,z) => overrides.get([x,h-y,z].join()) ??
+        (h >= y ? "air" : h < y-depth ? "bedrock" : "dirt");
+    f.dimension.getBlock = ({ x,y,z }) => {
+        if (f.player.armedTag?.includes("plant")) {
+            const turn = ["south","west","north","east"].findIndex(h => f.player.armedTag.endsWith(h));
+            const side = [x,z,-x,-z][turn];
+            const ahead = [z,-x,-z,x][turn] - (f.player.phases[0].includes("deep") ? 7 : 0);
+            if (ahead >= 24 && ahead <= 29 && [7,8,10].includes(side)) {
+                return { typeId: side === 10 ? "minecraft:carrots" : "minecraft:wheat" };
+            }
+        }
+        return { typeId: "minecraft:" + cell(x,y,z) };
+    };
+    f.player.phases = [];
+    const run = f.player.runCommand.bind(f.player);
+    f.player.runCommand = cmd => {
+        f.player.phases.push([...f.player.tags][0]);
+        return run(cmd);
+    };
     f.dimension.containsBlock = ({ a, b }, { includeTypes }) => {
         assert.equal(f.requests.length, 1);
         assert.ok(f.probes.length, "terrain read before loaded chunks verified");
@@ -308,8 +327,7 @@ function terrain(y, depth, overrides = new Map()) {
                     assert.ok(h >= min && h < max);
                     const key = [x, h-y, z].join();
                     seen.add(key);
-                    const type = overrides.get(key) ??
-                        (h >= y ? "air" : h < y-depth ? "bedrock" : "dirt");
+                    const type = cell(x,h,z);
                     if (matching.has("minecraft:" + type)) return true;
                 }
         return false;
@@ -331,16 +349,21 @@ test("bunker inspects loaded terrain and preserves both layouts in all headings"
             f.player.location.x = -0.5;
             const { from, to } = f.requests[0].bounds;
             assert.deepEqual([from.x, from.z, to.x, to.z],
-                [22*dx-(dx ? 20 : 19), 22*dz-(dz ? 20 : 19),
-                 22*dx+(dx ? 20 : 19), 22*dz+(dz ? 20 : 19)]);
+                [30*dx-(dx ? 28 : 19), 30*dz-(dz ? 28 : 19),
+                 30*dx+(dx ? 28 : 19), 30*dz+(dz ? 28 : 19)]);
             f.requests[0].ready();
             await setImmediate();
-            assert.equal(f.player.armedTag, 'sq_bunker_' + layout + '_' + heading);
-            assert.deepEqual(f.player.commands, [
-                'execute positioned 0 ' + (y-(layout === "deep" ? 8 : 1)) + ' 0 run function bunker'
-            ]);
-            for (const [side, forward] of [[0,3],[8,41],[12,33],[-12,11]]) {
-                assert.ok(f.seen.has([dx*forward+dz*side, layout === "deep" ? -2 : -1, dz*forward-dx*side].join()));
+            const deep = layout === "deep";
+            const plans = deep ? ["deep","front0","rear0","plant"] : ["hill","plant"];
+            assert.deepEqual(f.player.phases, plans.map(plan => "sq_bunker_" + plan + "_" + heading));
+            for (const [i, plan] of plans.entries()) {
+                const shift = deep && (plan === "deep" || plan === "plant") ? 7 : 0;
+                assert.equal(f.player.commands[i],
+                    `execute positioned ${dx*shift} ${y-(deep ? 8 : 1)} ${dz*shift} run function bunker`);
+            }
+            for (const [side, forward] of deep ? [[0,3],[8,57],[12,40],[-12,18]] :
+                [[0,3],[8,41],[12,33],[-12,11]]) {
+                assert.ok(f.seen.has([dx*forward+dz*side, -1, dz*forward-dx*side].join()));
             }
             assert.equal(f.player.messages.length, 1);
             assert.match(f.player.messages[0], /bunker complete!/);
@@ -362,9 +385,65 @@ test("caves, gravel, plants and slopes can be excavated, including at the stairs
         f.bunker();
         f.requests[0].ready();
         await setImmediate();
-        assert.equal(f.player.armedTag, "sq_bunker_" + layout + "_south");
+        assert.equal(f.player.phases[0], "sq_bunker_" + layout + "_south");
         f.clean();
     }
+});
+
+test("survey follows slopes both ways, ignores canopy and checks the outside landing", async () => {
+    for (const [end, front, rear] of [[-6,5,0], [5,0,6], [-1,0,0]]) {
+        const cells = new Map();
+        for (let z = 2; z <= 58; z++) {
+            const floor = Math.round(-1 + (end+1)*(z-2)/56);
+            for (let x = -12; x <= 12; x++) {
+                for (let h = -6; h <= 5; h++) cells.set([x,h,z].join(), h <= floor ? "stone" : "air");
+            }
+        }
+        cells.set("0,7,29", "oak_leaves");
+        const f = terrain(70, 30, cells);
+        f.bunker();
+        f.requests[0].ready();
+        await setImmediate();
+        assert.deepEqual(f.player.phases, ["deep","front"+front,"rear"+rear,"plant"]
+            .map(plan => "sq_bunker_" + plan + "_south"));
+        assert.equal(f.player.commands[0], `execute positioned 0 ${62-front} 7 run function bunker`);
+        f.clean();
+    }
+    const f = terrain(70, 30, new Map([["8,0,58","oak_log"], ["8,0,42","oak_log"]]));
+    f.bunker();
+    f.requests[0].ready();
+    await setImmediate();
+    assert.deepEqual(f.player.commands, []);
+    f.clean();
+});
+
+test("planting waits for placement and a missed crop check never reports success", async () => {
+    const f = terrain(70, 3);
+    const run = f.player.runCommand;
+    f.player.runCommand = cmd => {
+        const result = run(cmd);
+        if (f.player.armedTag.includes("plant")) f.player.tags.add(f.player.armedTag);
+        return result;
+    };
+    f.bunker();
+    f.requests[0].ready();
+    await setImmediate();
+    assert.equal(f.player.commands.length, 2);
+    assert.match(f.player.messages.join(), /stopped/);
+    f.clean();
+});
+
+test("a carrot lost after planting prevents the completion message", async () => {
+    const f = terrain(70, 30);
+    const get = f.dimension.getBlock;
+    f.dimension.getBlock = point => point.x === 10 && point.z === 33 && point.y === 64
+        ? { typeId: "minecraft:air" } : get(point);
+    f.bunker();
+    f.requests[0].ready();
+    await setImmediate();
+    assert.match(f.logs[0], /checking finished build/);
+    assert.deepEqual(f.player.messages, ["Build stopped. Check the site before retrying."]);
+    f.clean();
 });
 
 test("a completely unsupported site cannot float above the void", async () => {
@@ -380,12 +459,12 @@ test("a completely unsupported site cannot float above the void", async () => {
 
 test("obstructions under either exit or the main room select a hill without digging", async () => {
     for (const [key, type] of [["9,-6,41","bedrock"],["12,-8,33","water"],
-        ["0,-4,20","lava"],["-7,-3,14","chest"]]) {
+        ["0,-4,20","lava"],["-7,-3,19","chest"]]) {
         const f = terrain(64, 20, new Map([[key,type]]));
         f.bunker();
         f.requests[0].ready();
         await setImmediate();
-        assert.equal(f.player.armedTag, "sq_bunker_hill_south");
+        assert.equal(f.player.phases[0], "sq_bunker_hill_south");
         f.clean();
     }
 });

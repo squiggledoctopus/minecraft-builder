@@ -91,6 +91,8 @@ def rotate_state(state, direction, block=None):
         return f'["minecraft:cardinal_direction"="{side}","repeater_delay"={delay}]'
     if state == '["torch_facing_direction"="top"]':
         return state
+    if block == "minecraft:farmland" and state == '["moisturized_amount"=7]':
+        return state
     # Persistent leaves, hanging lanterns and mature vines have no horizontal facing.
     if state in ('["persistent_bit"=true,"update_bit"=false]', '["hanging"=true]',
                  '["growing_plant_age"=25]'):
@@ -186,18 +188,27 @@ def pyramid_function(path):
 
 def bunker_function(path):
     # Offset Y at dispatch so both layouts share a single floor-relative plan.
-    variants = [(layout, facing, vector) for layout in ("deep", "hill")
+    plans = {layout: (bunker.generate(layout), bunker.checks(layout))
+             for layout in ("deep", "hill")}
+    # Short independent flights avoid generating every pair of slope combinations.
+    for name, limit, x, z, pad in (("front", 6, 0, 3, "smooth_stone"),
+                                  ("rear", 8, 8, 57, "moss_block")):
+        for rise in range(limit+1):
+            plans[f"{name}{rise}"] = (bunker.approach(name == "front", rise),
+                                      [(x, 7+rise, z, pad)])
+    plans["plant"] = (bunker.planting(), [(7, 2, 24, "wheat"), (10, 2, 29, "carrots")])
+    variants = [(layout, facing, vector) for layout in plans
                 for facing, vector in zip(COMPASS, VECTORS)]
     exclusions = ",".join(f"tag=!sq_bunker_{layout}_{facing}" for layout, facing, _ in variants)
     lines = [path.read_text().strip().replace("{exclusions}", exclusions)]
     for layout, facing, vector in variants:
+        commands, checks = plans[layout]
         tag = f"sq_bunker_{layout}_{facing}"
         guard = f"execute if entity @s[type=player,tag={tag}]"
-        for cmd in parse_commands(path, bunker.generate(layout)):
+        for cmd in parse_commands(path, commands):
             lines.append(f"{guard} run {oriented('bunker', cmd, vector)}")
         dx, dz = vector
-        # Both exits, the door drive, farm and generator must be present.
-        for x, y, z, block in bunker.checks(layout):
+        for x, y, z, block in checks:
             guard += f" if block ~{dx*z+dz*x} ~{y} ~{dz*z-dx*x} minecraft:{block}"
         lines.append(f"{guard} run tag @s remove {tag}")
     return ("\n".join(lines)+"\n").encode()

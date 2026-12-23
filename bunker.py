@@ -91,6 +91,7 @@ def surface(p, layout):
             p.put(x, 2, 4, "lantern")
         return
 
+    p.box(-12, 7, 11, 12, 7, 33, "grass_block")
     # Seven steps down from the surface at Y=7. Enclose both shafts,
     # including overhead clearance on each change of level.
     for x, start, step, width, facing in [(0, 3, 1, 1, 3), (8, 41, -1, 0, 2)]:
@@ -222,9 +223,7 @@ def quarters(p):
 def farm(p):
     p.box(6, 1, 23, 11, 1, 30, WOOD)
     p.air(6, 1, 24, 6, 1, 29)
-    p.box(7, 1, 24, 10, 1, 29, "farmland")
-    p.box(7, 2, 24, 8, 2, 29, "wheat")
-    p.box(10, 2, 24, 10, 2, 29, "carrots")
+    p.box(7, 1, 24, 10, 1, 29, 'farmland ["moisturized_amount"=7]')
     p.box(9, 4, 24, 9, 4, 29, LIGHT)
     p.box(7, 4, 24, 7, 4, 29, LIGHT)
     p.box(9, 2, 24, 9, 2, 29, "glass")
@@ -256,6 +255,30 @@ def power(p):
     # Keep permanent path lights distinct from the switched amber bank.
     p.put(3, 4, 28, LIGHT)
     p.put(-8, 5, 28, LIGHT)
+
+
+def approach(front, rise):
+    """Continue the buried flight up to an open landing. World-relative Z
+    starts seven blocks before the translated room template."""
+    p = Plan()
+    x, start, step, length, direction = (0, 9, -1, 7, 3) if front else (8, 49, 1, 9, 2)
+    for i in range(length):
+        z = start + i*step
+        h = 7 + min(i+1, rise)
+        p.box(x-1, 7, z, x+1, h, z, "grass_block")
+        p.air(x-1, h+1, z, x+1, 19, z)
+        if i < rise:
+            p.put(x, h, z, STAIR.format(direction))
+        else:
+            p.put(x, h, z, "smooth_stone" if front else "moss_block")
+    return p.lines
+
+
+def planting():
+    p = Plan()
+    p.box(7, 2, 24, 8, 2, 29, "wheat")
+    p.box(10, 2, 24, 10, 2, 29, "carrots")
+    return p.lines
 
 
 def generate(layout):

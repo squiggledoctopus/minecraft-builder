@@ -7,8 +7,16 @@ import bunker
 from test_structures import FUNCTIONS, blocks, reachable
 
 
+def plan(layout):
+    if layout == "plant":
+        return bunker.planting()
+    if layout.startswith(("front", "rear")):
+        return bunker.approach(layout.startswith("front"), int(layout[-1]))
+    return bunker.generate(layout)
+
+
 def model(layout):
-    return blocks("bunker", source="\n".join(bunker.generate(layout)))
+    return blocks("bunker", source="\n".join(plan(layout)))
 
 
 class LastBunker(unittest.TestCase):
@@ -18,7 +26,8 @@ class LastBunker(unittest.TestCase):
         self.assertTrue(header.endswith("run scriptevent squiggle:bunker start"))
         self.assertLess(len(lines)+1, 10000)
         count = 0
-        for layout in ("deep", "hill"):
+        layouts = ["deep", "hill", "plant"] + [f"front{i}" for i in range(7)] + [f"rear{i}" for i in range(9)]
+        for layout in layouts:
             base = model(layout)
             for heading, dx, dz, pillow, stair in [
                 ("south", 0, 1, "north", 3), ("west", -1, 0, "east", 0),
@@ -37,9 +46,14 @@ class LastBunker(unittest.TestCase):
                 for (x, y, z), block in base.items():
                     self.assertEqual(world[dz*x+dx*z, y, dz*z-dx*x], block)
                 checks = re.findall(r"if block ~(-?\d+) ~(-?\d+) ~(-?\d+) minecraft:(\w+)", check)
-                self.assertGreaterEqual(len(checks), 6)
+                self.assertGreaterEqual(len(checks), 6 if layout in ("deep", "hill") else 1)
                 for x, y, z, block in checks:
                     self.assertEqual(world[int(x), int(y), int(z)], block)
+                if layout not in ("deep", "hill"):
+                    if layout != "plant":
+                        slope = stair if layout.startswith("front") else stair ^ 1
+                        self.assertEqual(source.count(f'stone_brick_stairs ["weirdo_direction"={slope}'), int(layout[-1]))
+                    continue
                 self.assertEqual(source.count("structure load squiggle:beds_" + pillow), 2)
                 self.assertIn(f'spruce_stairs ["weirdo_direction"={stair}', source)
                 axis = "east_west" if dx else "north_south"
@@ -76,6 +90,18 @@ class LastBunker(unittest.TestCase):
                 for z in range(11, 34):
                     self.assertEqual(world[x, 6, z], "stone_bricks")
 
+    def test_all_adaptive_stairs_connect_to_the_rooms(self):
+        base = {(x,y,z+7): v for (x,y,z), v in model("deep").items()}
+        for name, count, x, near, far, end in [("front",7,0,3,9,3), ("rear",9,8,49,57,57)]:
+            for rise in range(count):
+                extension = model(name + str(rise))
+                for a, b, c in extension:
+                    self.assertTrue(abs(a-x) <= 1 and 7 <= b <= 19 and near <= c <= far)
+                world = base | extension
+                self.assertIn((0,0,23), reachable(world, (x,7+rise,end)))
+                for y in range(8+rise,20):
+                    self.assertEqual(world[x,y,end], "air")
+
     def test_routes_and_closed_door(self):
         for layout, height in (("hill", 0), ("deep", 7)):
             world = model(layout)
@@ -95,6 +121,9 @@ class LastBunker(unittest.TestCase):
     def test_equipment_lighting_and_irrigation(self):
         for layout in ("hill", "deep"):
             world = model(layout)
+            self.assertNotIn("wheat", world.values())
+            self.assertNotIn("carrots", world.values())
+            world.update(model("plant"))
             self.assertEqual(list(world.values()).count("bed"), 8)
             self.assertTrue({"crafting_table", "cartography_table", "chest", "barrel",
                              "furnace", "smoker", "anvil"} <= set(world.values()))
