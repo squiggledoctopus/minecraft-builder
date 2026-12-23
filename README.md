@@ -47,7 +47,7 @@ by SquiggleDoctopus. For review before deployment, use
 ### Compatibility
 
 The minimum rises from 1.20.10 to 26.10 for the whole pack. Bedrock loads the script
-module at activation, even for the eleven builds that still use plain functions.
+module at activation, even for the ten builds that still use plain functions.
 The browser generator works independently. Previous packs were played on Android
 and Fire tablets, and on PS5 through a Realm with the pack enabled and operator permissions.
 Repeat these checks with this integrated pack. Consoles cannot import the pack directly. Bedrock on Windows and iOS may also work.
@@ -78,14 +78,13 @@ Squiggle Builds. The browser generator still uses world axes.
 For a bridge, stand on the last solid block of the bank and face across.
 The deck starts on the next block at ground level (Y −1), centred on your
 path. It extends 25 blocks with fixed supports. Check the span and headroom.
-All other builds leave two untouched rows ahead. Walk straight towards the
-entrance, steps or start pad. The bunker shaft is five blocks ahead.
+The bunker path also starts one block ahead. All other builds leave two untouched rows ahead. Walk straight towards the
+entrance, steps or start pad.
 The village starts at the cross street with paths on either side of the well.
 
 **Builds overwrite blocks.** Use level, clear terrain. Check overhead and
 underground, especially for the bunker. Avoid other players, falling blocks
-and fluids except under the bridge. There is no terrain adjustment or collision
-check. Keep the whole site loaded and within world height limits. A completion
+and fluids except under the bridge. The pack does not check terrain before building. Keep the whole site loaded and within world height limits. A completion
 message does not guarantee every command succeeded.
 
 Inclusive offsets from your feet after snapping. Across is negative to your
@@ -97,7 +96,7 @@ Your starting column is never targeted.
 | `/function castle` | 39 × 25 × 39 | −19…19 | −1…23 | 3…41 |
 | `/function maze` | 19 × 4 × 19 | −17…1 | −1…2 | 3…21 |
 | `/function pyramid` | 61 × 39 × 61 | −30…30 | −1…37 | 3…63 |
-| `/function bunker` | 15 × 7 × 15 | −12…2 | −6…0 | 3…17 |
+| `/function bunker` | 37 × 11 × 40 | −18…18 | normally −8…2 | 1…40 |
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
 | `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
@@ -110,12 +109,28 @@ Your starting column is never targeted.
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid captures the same heading in JavaScript.
+(`rym` and `ry`). The pyramid and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### The Last Bunker · `/function bunker`
+
+Face the site and allow 18 blocks each side and 40 ahead. Keep players
+clear until construction finishes. Follow the lanterns and use the lever
+beside the iron door. The single entrance serves the command desk, workshop,
+four beds, kitchen, irrigated farm and generator.
+
+The floor sits eight blocks below your feet, raised near the world bottom
+or lowered near the ceiling to fit the build. The staircase shortens on
+shallow worlds. Stepped turf covers the walls and roof even on exposed sites.
+
+**Choose somewhere expendable.** There is no terrain survey. Trees, ores,
+containers, builds and bedrock above the lowest world layer may be replaced.
+Water can flood the entrance. Extreme sites can leave the hill suspended
+or the path difficult to reach.
 
 ### The Lost Pyramid · `/function pyramid`
 
@@ -128,7 +143,7 @@ Enter between the guardians. Leave room between separate builds.
 ### Sleeping in the Overworld
 
 The cottage, all four village homes, both tower apartments and the treehouse
-have pairs of red beds with rugs in the original room colours. The cottage
+have pairs of red beds with rugs in the original room colours. The cottage, bunker
 and tower load both beds together from a 2 × 1 × 2 structure generated for
 each heading. The treehouse keeps its individually placed beds.
 
@@ -225,6 +240,7 @@ Keep the header and module UUIDs stable and bump their versions together for rel
 python build_pack.py
 python -m unittest discover -s tests -p 'test_pack.py'
 python -m unittest discover -s tests -p 'test_structures.py' -v
+python -m unittest discover -s tests -p 'test_bunker.py' -v
 python -m unittest discover -s tests -p 'test_pyramid.py' -v
 ```
 
@@ -258,6 +274,12 @@ if the beacon and all four foundation corners are present. After that check
 and furnishing, the loader sends the player one friendly completion message. These checks
 cannot prove every individual command worked. Failed writes cannot be rolled back.
 
+The bunker uses the same loader. The dimension height limits determine
+the floor and entrance step count. The loader runs the shell, entrance and
+planting phases from the same public function at the saved floor position.
+The loader waits four ticks after each phase. It plants after irrigation
+and lights are in place, then checks all 18 crops before reporting completion.
+
 One request runs at a time per world. After 200 game ticks the loader stops waiting
 and accepts new builds. Late completion only cleans up the old area. Normal cleanup
 follows four ticks for function execution and block updates. Removal errors get
@@ -267,6 +289,25 @@ failure can interrupt cleanup.
 For local diagnostics enable Minecraft's Content Log. Set `DEBUG` in
 `scripts/construction.js` to true and rebuild for heading and tick timings.
 Keep debug off in distributed packs. The loader sends no external data.
+
+<details>
+<summary>The Last Bunker · Bedrock playtest notes</summary>
+
+The owner could build on flat terrain but reported that ordinary world
+sites were rejected in the first review build. With the relaxed checks the owner reported better
+placement but exposed rooms, a blocked exit and dropped crops. With the adaptive
+build, the owner saw refusals in a forest and on a beach. The diagnostic build then reported
+spruce logs blocking the entrance and missing ground on icy or snowy sites.
+The single-entrance build removes terrain checks. Device testing is pending.
+Automated tests replay commands and simulate the loader.
+
+1. In spare worlds, try all headings, including shallow flat terrain, slopes and a spruce trunk directly ahead. Check the starting column, path, turf cover and one completion.
+2. Repeat on snow or ice. Check that the build starts regardless of terrain. Flooding is possible.
+3. In Survival, operate the door from each side, use all four beds, storage, kitchen, workstations and desk. Harvest and replant, then check growth and water containment.
+4. Cycle power and the door, save and reload with both off. Check the lamps, permanent lighting and both ways out without breaking blocks or flying.
+5. Check two bunkers independently and revisit the pyramid. On a Realm if available, try simultaneous requests and another player standing on site. Retry after everyone steps clear.
+
+</details>
 
 <details>
 <summary>Developer notes and Bedrock acceptance checklist for the Lost Pyramid (spoilers)</summary>
@@ -354,7 +395,7 @@ If help shows an older version, check the active pack in world settings. Back up
 worlds before removing older copies. Try 1.0.3 alone in a fresh test world.
 
 - **Bridge** — Face each cardinal direction across water. Check deck height, fences, supports, lights and the untouched bank. Repeat near diagonals and looking sharply up and down. Only one bridge should appear each time.
-- **Facing** — Repeat castle, maze and bunker on different headings. Walk through the near openings and descend the shaft. Check your starting column above and below ground.
+- **Facing** — Repeat castle and maze on different headings. Walk through the near openings. Check your starting column above and below ground.
 - **Multiplayer** — Join as an operator. Stand apart from the host, face different directions and verify each player builds at their own site.
 
 

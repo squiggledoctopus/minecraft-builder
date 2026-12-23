@@ -11,11 +11,11 @@ import pyramid
 
 FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
 # Inclusive template bounds before rotation.
+# The two terrain-dependent bunker layouts have their own bounds and rotation suite.
 BOUNDS = {
     "castle": ((3, 41), (-1, 23), (3, 41)),
     "maze": ((3, 21), (-1, 2), (3, 21)),
     "pyramid": ((4, 64), (-1, 37), (3, 63)),
-    "bunker": ((3, 17), (-6, 0), (3, 17)),
     "bridge": ((3, 27), (-5, 1), (3, 7)),
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
     "parkour": ((3, 35), (-2, 23), (-5, 41)),
@@ -69,11 +69,13 @@ def blocks(name, origin=(0, 0, 0), source=None):
             if len(mode) != 1 or not re.fullmatch(REDSTONE_STATES[block], mode[0]):
                 raise ValueError(line)
             mode = []
+        if block == "farmland" and mode == ['["moisturized_amount"=7]']:
+            mode = []
         if block == "bed":
             if parts[0] != "setblock" or len(mode) != 1 or not BED_STATE.fullmatch(mode[0]):
                 raise ValueError(line)
             mode = []
-        if block in ("azalea_leaves", "azalea_leaves_flowered"):
+        if block in ("azalea_leaves", "azalea_leaves_flowered", "oak_leaves"):
             if mode != ['["persistent_bit"=true,"update_bit"=false]']:
                 raise ValueError(line)
             mode = []
@@ -81,16 +83,16 @@ def blocks(name, origin=(0, 0, 0), source=None):
                 or block == "lantern" and mode == ['["hanging"=true]']
                 or block == "cave_vines_head_with_berries" and mode == ['["growing_plant_age"=25]']):
             mode = []
-        if block == "wall_sign":
+        if block in ("wall_sign", "barrel") and (mode or block == "wall_sign"):
             if len(mode) != 1 or not re.fullmatch(r'\["facing_direction"=[2-5]\]', mode[0]):
                 raise ValueError(line)
             mode = []
-        if block in ("dark_oak_stairs", "spruce_stairs", "sandstone_stairs"):
+        if block in ("dark_oak_stairs", "spruce_stairs", "sandstone_stairs", "stone_brick_stairs"):
             if len(mode) != 1 or not re.fullmatch(
                     r'\["weirdo_direction"=[0-3],"upside_down_bit"=false\]', mode[0]):
                 raise ValueError(line)
             mode = []
-        if block in ("chest", "furnace") and mode:
+        if block in ("chest", "furnace", "smoker", "blast_furnace", "anvil") and mode:
             if len(mode) != 1 or not re.fullmatch(
                     r'\["minecraft:cardinal_direction"="(north|south|east|west)"\]', mode[0]):
                 raise ValueError(line)
@@ -602,7 +604,7 @@ class StructureTests(unittest.TestCase):
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
-        entrances = dict(castle=22, maze=4, pyramid=34, bunker=5, skyscraper=13,
+        entrances = dict(castle=22, maze=4, pyramid=34, skyscraper=13,
                          dungeon=7, treehouse=11, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
@@ -635,8 +637,6 @@ class StructureTests(unittest.TestCase):
                         if name == "bridge":
                             for step in range(1, 26):
                                 self.assertEqual(actual[step*dx, -1, step*dz], "oak_planks")
-                        elif name == "bunker":
-                            self.assertEqual(actual[5*dx, 0, 5*dz], "scaffolding")
                         elif name in ("house", "castle", "maze", "skyscraper", "dungeon", "arena"):
                             for y in (0, 1):
                                 self.assertEqual(actual[3*dx, y, 3*dz], "air")

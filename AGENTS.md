@@ -50,7 +50,7 @@ Tagline: **Big builds. Tiny commands.**
 - Use Bedrock-compatible commands and vanilla blocks.
 - Keep public function names short, descriptive and stable.
 - Place structures relative to the invocation position.
-- Snap player yaw to the nearest cardinal, ignoring pitch. Start three blocks ahead, except the bridge one block ahead.
+- Snap player yaw to the nearest cardinal, ignoring pitch. Start three blocks ahead, except the bridge and bunker path one block ahead.
 - Avoid modifying the player's starting column.
 - Document inclusive construction bounds and terrain requirements.
 - Prioritise playable, accessible structures over purely decorative geometry.
@@ -61,7 +61,7 @@ Tagline: **Big builds. Tiny commands.**
 ### Construction architecture
 
 - Minecraft functions define the structures. Python generates and rotates placements, then packages the functions and scripts deterministically. Keep block geometry and puzzle logic out of JavaScript.
-- Use JavaScript only to coordinate construction that needs loading. The pyramid is the only current user. Keep smaller builds on their existing command path.
+- Use JavaScript only to coordinate construction that needs loading. The pyramid and bunker share the loader. Use world height limits for bunker placement without terrain screening. Keep smaller builds on their existing command path.
 - Use stable Bedrock APIs without experiments. Verify the minimum engine version against Mojang's release metadata and assess compatibility across the whole pack.
 - Capture the invoking player's position, dimension and heading before waiting. Load only intersecting chunks, verify readiness before writing, and release promptly. Avoid background loops and permanent ticking areas.
 - Serialize requests, bound the wait, isolate request IDs and clean up on errors, disconnects and late resolution. A timed-out request must never build or release another request's area.

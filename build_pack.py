@@ -6,6 +6,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
+import bunker
 from bed_structure import bed_structure
 from pyramid import generate as pyramid_commands, shrine_commands
 
@@ -17,7 +18,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Source X at the near edge (Z=3) aligned with the player's path.
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
-    "castle": 22, "maze": 4, "pyramid": 34, "bunker": 5,
+    "castle": 22, "maze": 4, "pyramid": 34, "bunker": 0,
     "skyscraper": 13, "dungeon": 7, "treehouse": 11, "arena": 12,
     "house": 10, "village": 23,
 }
@@ -43,6 +44,10 @@ def commands(path, offset=(0, 0, 0)):
     lines = path.read_text(encoding="utf-8").splitlines()
     if path.stem == "pyramid":
         lines = pyramid_commands()
+    yield from parse_commands(path, lines, offset)
+
+
+def parse_commands(path, lines, offset=(0, 0, 0)):
     for line in lines:
         if not line or line.startswith("#"):
             continue
@@ -85,6 +90,8 @@ def rotate_state(state, direction, block=None):
         side = COMPASS[(COMPASS.index(side)+turns) % 4]
         return f'["minecraft:cardinal_direction"="{side}","repeater_delay"={delay}]'
     if state == '["torch_facing_direction"="top"]':
+        return state
+    if block == "minecraft:farmland" and state == '["moisturized_amount"=7]':
         return state
     # Persistent leaves, hanging lanterns and mature vines have no horizontal facing.
     if state in ('["persistent_bit"=true,"update_bit"=false]', '["hanging"=true]',
@@ -179,7 +186,32 @@ def pyramid_function(path):
     return ("\n".join(lines)+"\n").encode()
 
 
+def bunker_function(path):
+    plans = {"base": (bunker.generate(), bunker.checks())}
+    for rise in range(8):
+        plans[f"entry{rise}"] = (bunker.approach(rise), [(0, rise, 1, "smooth_stone"),
+                                                         (2, min(rise, 1)+2, 10, bunker.LIGHT)])
+    plans["plant"] = (bunker.planting(), [(7, 2, 24, "wheat"), (10, 2, 29, "carrots")])
+    variants = [(layout, facing, vector) for layout in plans
+                for facing, vector in zip(COMPASS, VECTORS)]
+    exclusions = ",".join(f"tag=!sq_bunker_{layout}_{facing}" for layout, facing, _ in variants)
+    lines = [path.read_text().strip().replace("{exclusions}", exclusions)]
+    for layout, facing, vector in variants:
+        commands, checks = plans[layout]
+        tag = f"sq_bunker_{layout}_{facing}"
+        guard = f"execute if entity @s[type=player,tag={tag}]"
+        for cmd in parse_commands(path, commands):
+            lines.append(f"{guard} run {oriented('bunker', cmd, vector)}")
+        dx, dz = vector
+        for x, y, z, block in checks:
+            guard += f" if block ~{dx*z+dz*x} ~{y} ~{dz*z-dx*x} minecraft:{block}"
+        lines.append(f"{guard} run tag @s remove {tag}")
+    return ("\n".join(lines)+"\n").encode()
+
+
 def pack_content(path, manifest):
+    if path.name == "bunker.mcfunction":
+        return bunker_function(path)
     if path.name == "manifest.json":
         return (json.dumps(manifest, indent=2) + "\n").encode()
     if path.stem == "pyramid":

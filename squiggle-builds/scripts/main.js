@@ -1,6 +1,8 @@
 import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
+import { bunker } from "./bunker.js";
+
 const build = construction(system, world);
 const pyramid = {
     name: "pyramid", side: [-30, 30], forward: [3, 63], height: [-1, 37],
@@ -20,9 +22,9 @@ const pyramid = {
 };
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
-    if (id === "squiggle:pyramid" && sourceEntity instanceof Player) {
-        build(sourceEntity, pyramid);
-    }
+    if (!(sourceEntity instanceof Player)) return;
+    if (id === "squiggle:pyramid") build(sourceEntity, pyramid);
+    if (id === "squiggle:bunker") build(sourceEntity, bunker);
 });
 
 // Both lever edges count. The function checks the shrine, shutters and seal
