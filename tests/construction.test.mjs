@@ -292,23 +292,17 @@ test("never overwrite an occupied chest or claim success if furnishing failed", 
     clean();
 });
 
-// Simulate the native volume filter against terrain cells in world coordinates.
-function terrain(y, depth, overrides = new Map()) {
+function bunkerSite(y) {
     const f = fixture();
     f.player.location = { x: 0, y, z: 0 };
-    const seen = new Set();
-    const cell = (x,h,z) => overrides.get([x,h-y,z].join()) ??
-        (h >= y ? "air" : h < y-depth ? "bedrock" : "dirt");
-    f.dimension.getBlock = ({ x,y,z }) => {
-        if (f.player.armedTag?.includes("plant")) {
-            const turn = ["south","west","north","east"].findIndex(h => f.player.armedTag.endsWith(h));
-            const side = [x,z,-x,-z][turn];
-            const ahead = [z,-x,-z,x][turn] - (f.player.phases[0].includes("deep") ? 7 : 0);
-            if (ahead >= 24 && ahead <= 29 && [7,8,10].includes(side)) {
-                return { typeId: side === 10 ? "minecraft:carrots" : "minecraft:wheat" };
-            }
-        }
-        return { typeId: "minecraft:" + cell(x,y,z) };
+    f.dimension.containsBlock = () => { throw new Error("Unexpected terrain scan"); };
+    f.dimension.getBlock = ({ x, z }) => {
+        assert.ok(f.player.armedTag?.includes("plant"), "Only verify the finished farm");
+        const turn = ["south","west","north","east"].findIndex(h => f.player.armedTag.endsWith(h));
+        const side = [x,z,-x,-z][turn];
+        const ahead = [z,-x,-z,x][turn];
+        assert.ok(ahead >= 24 && ahead <= 29 && [7,8,10].includes(side));
+        return { typeId: side === 10 ? "minecraft:carrots" : "minecraft:wheat" };
     };
     f.player.phases = [];
     const run = f.player.runCommand.bind(f.player);
@@ -316,55 +310,27 @@ function terrain(y, depth, overrides = new Map()) {
         f.player.phases.push([...f.player.tags][0]);
         return run(cmd);
     };
-    f.dimension.containsBlock = ({ a, b }, { includeTypes }) => {
-        assert.equal(f.requests.length, 1);
-        assert.ok(f.probes.length, "terrain read before loaded chunks verified");
-        const matching = new Set(includeTypes);
-        for (let x = Math.min(a.x,b.x); x <= Math.max(a.x,b.x); x++)
-            for (let z = Math.min(a.z,b.z); z <= Math.max(a.z,b.z); z++)
-                for (let h = a.y; h <= b.y; h++) {
-                    const { min, max } = f.dimension.heightRange;
-                    assert.ok(h >= min && h < max);
-                    const key = [x, h-y, z].join();
-                    seen.add(key);
-                    const type = cell(x,h,z);
-                    if (matching.has("minecraft:" + type)) return true;
-                }
-        return false;
-    };
-    return { ...f, seen, bunker: () => f.start(f.player, "squiggle:bunker") };
+    return { ...f, bunker: () => f.start(f.player, "squiggle:bunker") };
 }
 
-test("bunker inspects loaded terrain and preserves both layouts in all headings", async () => {
+test("one bunker ignores terrain and fits the original site at every heading and height", async () => {
     for (const [heading, yaw, dx, dz] of [
         ["south", 45, 0, 1], ["west", 90, -1, 0], ["north", 180, 0, -1], ["east", -90, 1, 0]
     ]) {
-        for (const [y, depth, layout] of [[70, 30, "deep"], [-60, 3, "hill"], [80, 5, "hill"], [-45, 9, "deep"]]) {
-            const f = terrain(y, depth);
+        for (const [y, floor, rise] of [[70,62,7], [-60,-63,2], [-64,-63,0], [319,309,7]]) {
+            const f = bunkerSite(y);
             f.player.yaw = yaw;
             f.bunker();
-            assert.equal(f.seen.size, 0);
             assert.deepEqual(f.player.commands, []);
             f.player.yaw += 90;
-            f.player.location.x = -0.5;
             const { from, to } = f.requests[0].bounds;
-            assert.deepEqual([from.x, from.z, to.x, to.z],
-                [30*dx-(dx ? 28 : 19), 30*dz-(dz ? 28 : 19),
-                 30*dx+(dx ? 28 : 19), 30*dz+(dz ? 28 : 19)]);
+            assert.deepEqual([from.x,from.y,from.z,to.x,to.y,to.z],
+                [dx ? Math.min(dx,40*dx) : -18, floor, dz ? Math.min(dz,40*dz) : -18,
+                 dx ? Math.max(dx,40*dx) : 18, floor+10, dz ? Math.max(dz,40*dz) : 18]);
             f.requests[0].ready();
             await setImmediate();
-            const deep = layout === "deep";
-            const plans = deep ? ["deep","front0","rear0","plant"] : ["hill","plant"];
-            assert.deepEqual(f.player.phases, plans.map(plan => "sq_bunker_" + plan + "_" + heading));
-            for (const [i, plan] of plans.entries()) {
-                const shift = deep && (plan === "deep" || plan === "plant") ? 7 : 0;
-                assert.equal(f.player.commands[i],
-                    `execute positioned ${dx*shift} ${y-(deep ? 8 : 1)} ${dz*shift} run function bunker`);
-            }
-            for (const [side, forward] of deep ? [[0,3],[8,57],[12,40],[-12,18]] :
-                [[0,3],[8,41],[12,33],[-12,11]]) {
-                assert.ok(f.seen.has([dx*forward+dz*side, -1, dz*forward-dx*side].join()));
-            }
+            assert.deepEqual(f.player.phases, ["base","entry"+rise,"plant"].map(p => "sq_bunker_"+p+"_"+heading));
+            assert.deepEqual(f.player.commands, Array(3).fill(`execute positioned 0 ${floor} 0 run function bunker`));
             assert.equal(f.player.messages.length, 1);
             assert.match(f.player.messages[0], /bunker complete!/);
             assert.deepEqual(f.logs, []);
@@ -373,52 +339,19 @@ test("bunker inspects loaded terrain and preserves both layouts in all headings"
     }
 });
 
-test("caves, gravel, plants and slopes can be excavated, including at the stairs", async () => {
-    for (const [depth, layout] of [[20, "deep"], [3, "hill"]]) {
-        const site = new Map([["-2,-7,4","air"], ["9,-1,41","air"], ["0,1,4","stone"],
-            ["0,0,3","tall_grass"], ["8,2,39","dirt"], ["-18,-2,3","air"], ["0,-1,15","air"]]);
-        for (let x = -10; x <= 10; x++)
-            for (let z = 12; z <= 28; z++)
-                for (let h = -9; h <= -3; h++)
-                    site.set([x,h,z].join(), h === -3 ? "gravel" : "air");
-        const f = terrain(70, depth, site);
-        f.bunker();
-        f.requests[0].ready();
-        await setImmediate();
-        assert.equal(f.player.phases[0], "sq_bunker_" + layout + "_south");
-        f.clean();
-    }
-});
-
-test("survey follows slopes both ways, ignores canopy and checks the outside landing", async () => {
-    for (const [end, front, rear] of [[-6,5,0], [5,0,6], [-1,0,0]]) {
-        const cells = new Map();
-        for (let z = 2; z <= 58; z++) {
-            const floor = Math.round(-1 + (end+1)*(z-2)/56);
-            for (let x = -12; x <= 12; x++) {
-                for (let h = -6; h <= 5; h++) cells.set([x,h,z].join(), h <= floor ? "stone" : "air");
-            }
-        }
-        cells.set("0,7,29", "oak_leaves");
-        const f = terrain(70, 30, cells);
-        f.bunker();
-        f.requests[0].ready();
-        await setImmediate();
-        assert.deepEqual(f.player.phases, ["deep","front"+front,"rear"+rear,"plant"]
-            .map(plan => "sq_bunker_" + plan + "_south"));
-        assert.equal(f.player.commands[0], `execute positioned 0 ${62-front} 7 run function bunker`);
-        f.clean();
-    }
-    const f = terrain(70, 30, new Map([["8,0,58","oak_log"], ["8,0,42","oak_log"]]));
+test("players in the build footprint are still protected", async () => {
+    const f = bunkerSite(70);
+    f.dimension.getPlayers = () => [{ location: { x: 1, z: 35 } }];
     f.bunker();
     f.requests[0].ready();
     await setImmediate();
     assert.deepEqual(f.player.commands, []);
+    assert.match(f.player.messages[0], /step clear/);
     f.clean();
 });
 
 test("planting waits for placement and a missed crop check never reports success", async () => {
-    const f = terrain(70, 3);
+    const f = bunkerSite(70);
     const run = f.player.runCommand;
     f.player.runCommand = cmd => {
         const result = run(cmd);
@@ -428,15 +361,15 @@ test("planting waits for placement and a missed crop check never reports success
     f.bunker();
     f.requests[0].ready();
     await setImmediate();
-    assert.equal(f.player.commands.length, 2);
+    assert.equal(f.player.commands.length, 3);
     assert.match(f.player.messages.join(), /stopped/);
     f.clean();
 });
 
 test("a carrot lost after planting prevents the completion message", async () => {
-    const f = terrain(70, 30);
+    const f = bunkerSite(70);
     const get = f.dimension.getBlock;
-    f.dimension.getBlock = point => point.x === 10 && point.z === 33 && point.y === 64
+    f.dimension.getBlock = point => point.x === 10 && point.z === 26 && point.y === 64
         ? { typeId: "minecraft:air" } : get(point);
     f.bunker();
     f.requests[0].ready();
@@ -446,48 +379,8 @@ test("a carrot lost after planting prevents the completion message", async () =>
     f.clean();
 });
 
-test("a completely unsupported site cannot float above the void", async () => {
-    const f = terrain(70, 20);
-    f.dimension.containsBlock = () => false; // every queried cell is air
-    f.bunker();
-    f.requests[0].ready();
-    await setImmediate();
-    assert.deepEqual(f.player.commands, []);
-    assert.match(f.player.messages[0], /Both layouts — no ground found at entrance/);
-    f.clean();
-});
-
-test("obstructions under either exit or the main room select a hill without digging", async () => {
-    for (const [key, type] of [["9,-6,41","bedrock"],["12,-8,33","water"],
-        ["0,-4,20","lava"],["-7,-3,19","chest"]]) {
-        const f = terrain(64, 20, new Map([[key,type]]));
-        f.bunker();
-        f.requests[0].ready();
-        await setImmediate();
-        assert.equal(f.player.phases[0], "sq_bunker_hill_south");
-        f.clean();
-    }
-});
-
-test("unsafe bunker sites stop before writes, including custom height limits and occupied sites", async () => {
-    for (const [key, type] of [["0,-1,3","bedrock"], ["18,7,41","bedrock"], ["8,0,41","water"],
-        ["8,1,42","water"], ["0,1,2","flowing_lava"], ["0,1,16","chest"], ["limits"], ["player"]]) {
-        const f = terrain(10, 3, new Map([[key,type]]));
-        if (key === "limits") f.dimension.heightRange = { min: 7, max: 17 };
-        if (key === "player") f.dimension.getPlayers = () => [{ location: { x: 1, z: 35 } }];
-        f.bunker();
-        f.requests[0].ready();
-        await setImmediate();
-        assert.deepEqual(f.player.commands, []);
-        assert.equal(f.player.messages.length, 1);
-        assert.match(f.player.messages[0], /Underground — .*\nHill — |Both layouts — |step clear/);
-        assert.deepEqual(f.logs, []);
-        f.clean();
-    }
-});
-
 test("pyramid and bunker share the lock and isolate late loads", async () => {
-    const f = terrain(70, 12);
+    const f = bunkerSite(70);
     f.bunker();
     f.start();
     assert.equal(f.requests.length, 1);
@@ -495,45 +388,18 @@ test("pyramid and bunker share the lock and isolate late loads", async () => {
     await setImmediate();
     f.requests[0].ready();
     await setImmediate();
-    assert.equal(f.seen.size, 0);
     assert.deepEqual(f.player.commands, []);
     f.clean();
 });
 
-test("bunker fails closed on missing chunks or failed terrain queries", async () => {
-    for (const missing of [true, false]) {
-        const f = terrain(70, 12);
-        f.dimension.isChunkLoaded = () => !missing;
-        f.dimension.containsBlock = () => { throw new Error("private terrain details"); };
-        f.bunker();
-        f.requests[0].ready();
-        await setImmediate();
-        assert.deepEqual(f.player.commands, []);
-        assert.equal(f.player.messages.length, 1);
-        assert.match(f.player.messages[0], /stopped/);
-        assert.equal(f.logs.length, 1);
-        assert.match(f.logs[0], missing ? /Missing chunk/ : /checking terrain/);
-        assert.doesNotMatch(f.logs[0], /private terrain details/);
-        f.clean();
-    }
-});
-
-test("bunker reports shared or layout-specific reasons only if both layouts fail", async () => {
-    for (const [cells, expected] of [
-        [[["0,0,2","oak_log"]], /Both layouts — entrance blocked by oak log/],
-        [[["8,0,58","spruce_log"],["8,0,42","water"]], /Underground — exit blocked by spruce log.\nHill — exit blocked by water/],
-        [[["0,-4,20","water"],["18,0,41","chest"]], /Underground — water in rooms.\nHill — protected block in hill/],
-        [[["0,-5,20","bedrock"],["19,0,41","lava"]], /Underground — bedrock in rooms.\nHill — lava beside hill/],
-        [[["8,8,58","stone"],["15,5,22","stone"]], /exit needs 9 extra steps .*\nHill — terrain too uneven/]
-    ]) {
-        const f = terrain(70, 30, new Map(cells));
-        f.bunker();
-        f.requests[0].ready();
-        await setImmediate();
-        assert.equal(f.player.messages.length, 1);
-        assert.match(f.player.messages[0], expected);
-        assert.deepEqual(f.player.commands, []);
-        assert.deepEqual(f.logs, []);
-        f.clean();
-    }
+test("bunker stops before placement on missing chunks", async () => {
+    const f = bunkerSite(70);
+    f.dimension.isChunkLoaded = () => false;
+    f.bunker();
+    f.requests[0].ready();
+    await setImmediate();
+    assert.deepEqual(f.player.commands, []);
+    assert.match(f.player.messages[0], /stopped/);
+    assert.match(f.logs[0], /Missing chunk/);
+    f.clean();
 });

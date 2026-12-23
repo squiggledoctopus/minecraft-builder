@@ -38,87 +38,21 @@ class Plan:
         self.box(*bounds, "air")
 
 
-def surface(p, layout):
-    if layout == "hill":
-        # Terraced turf wraps the walls. Bridge dips under the skirt.
-        p.box(-18, 0, 3, 18, 0, 41, "grass_block")
-        p.air(-18, 1, 3, 18, 8, 41)
-        for y in range(1, 8):
-            r = 19-y
-            p.box(-r, y, 4+y, r, y, 40-y, "grass_block")
-            # Cut back the four corners without exposing the rectangular shell.
-            if y <= 4:
-                for edge in (-1, 1):
-                    count = min(3, 5-y)
-                    for i in range(count):
-                        x = edge*(r-i)
-                        p.air(x, y, 4+y, x, y, 4+y+count-1-i)
-                        p.air(x, y, 41-y-count+i, x, y, 40-y)
-        for side in (-1, 1):
-            for i, z in enumerate((12, 17, 24, 30, 34)):
-                y = 2+i%3
-                x = side*(19-y)
-                p.box(x, y+1, z, x, y+1, z+1, LEAVES)
-                p.put(x, y+1, z-1, "poppy" if i%2 else "dandelion")
-            for z in (14, 28):
-                p.box(side*9, 8, z, side*9, 8, z+2, LEAVES)
-                p.put(side*8, 8, z, "cornflower")
-            for z in (16, 24, 30):
-                p.box(side*6, 8, z, side*6, 8, z+1, "dandelion")
-            for z in (19, 26):
-                p.put(side*2, 7, z, TRIM)
-                p.put(side*2, 8, z, "iron_bars")
-        for z in (15, 23, 29):
-            p.box(-3, 7, z, 3, 7, z, "moss_block")
-        # Reinforce and hollow two tunnels. Keep both approaches level.
-        p.box(-2, 0, 5, 2, 4, 10, DARK)
-        p.air(-1, 1, 5, 1, 3, 10)
-        p.box(-1, 0, 3, 1, 0, 10, "smooth_stone")
-        p.box(7, 0, 34, 9, 3, 39, WALL)
-        p.air(8, 1, 34, 8, 2, 39)
-        p.box(8, 0, 34, 8, 0, 41, "moss_block")
-        p.put(8, 3, 36, LIGHT)
-        for x in (-2, 2):
-            p.box(x, 1, 5, x, 3, 5, TRIM)
-            p.put(x, 2, 5, LIGHT)
-        p.put(0, 4, 8, LIGHT)
-        p.box(-2, 5, 5, 2, 5, 9, "grass_block")
-        p.box(7, 4, 37, 9, 4, 39, "grass_block")
-        for x in (7, 9):
-            p.box(x, 1, 40, x, 2, 40, LEAVES)
-        for x in (-2, 2):
-            p.put(x, 1, 4, "moss_block")
-            p.put(x, 2, 4, "lantern")
-        return
-
-    p.box(-12, 7, 11, 12, 7, 33, "grass_block")
-    # Seven steps down from the surface at Y=7. Enclose both shafts,
-    # including overhead clearance on each change of level.
-    for x, start, step, width, facing in [(0, 3, 1, 1, 3), (8, 41, -1, 0, 2)]:
-        a, b = x-width-1, x+width+1
-        front, back = sorted((start, start+7*step))
-        p.box(a, 0, front, b, 7, back, WALL)
-        p.air(a, 8, front, b, 11, back)
-        p.box(a, 8, front+1, b, 10, back-1, DARK)
-        p.box(a, 11, front+1, b, 11, back-1, "grass_block")
-        for i in range(8):
-            z, h = start+i*step, 8-i
-            p.air(a+1, h if not i else h+1, z, b-1, min(10, h+4), z)
-            if i:
-                p.box(a+1, h, z, b-1, h, z, STAIR.format(facing))
-            if i in (1, 4, 6):
-                p.put(a, h+2, z, LIGHT)
-                p.put(b, h+2, z, LIGHT)
-        # Seal the high end of the roof over the low end of the stair.
-        p.box(a, 8, start+7*step, b, 10, start+7*step, WALL)
-        for edge in (a, b):
-            p.box(edge, 8, start+step, edge, 10, start+step, TRIM if not x else LEAVES)
-        p.put(x, 7, start, "smooth_stone" if not x else "moss_block")
-        if not x:
-            for post in (a, b):
-                p.put(post, 8, start, WALL)
-                p.put(post, 9, start, "lantern")
-            p.put(0, 11, 4, TRIM)
+def surface(p):
+    # Wrap every face above the base in stepped turf. Leave surrounding
+    # terrain alone instead of excavating a trench around the entire hill.
+    for y in range(8):
+        r = min(18, 19-y)
+        near = 4+y
+        far = 44-near
+        cut = min(3, 7-y)
+        p.box(-r, y, near+cut, r, y, far-cut, "grass_block")
+        for i in range(cut):
+            width = r-cut+i
+            for z in (near+i, far-i):
+                p.box(-width, y, z, width, y, z, "grass_block")
+    for x, z in ((-8, 15), (5, 28), (-4, 25), (7, 17)):
+        p.box(x, 7, z, x+2, 7, z+1, "moss_block")
 
 
 def shell(p):
@@ -126,7 +60,6 @@ def shell(p):
     p.air(-11, 1, 12, 11, 5, 32)
     p.box(-11, 0, 12, 11, 0, 32, "smooth_stone")
     p.air(-1, 1, 11, 1, 4, 11)
-    p.air(8, 1, 33, 8, 3, 33)
     for side in (-1, 1):
         x = side*5
         p.box(x, 1, 12, x, 5, 32, DARK)
@@ -142,15 +75,9 @@ def shell(p):
         for z in (14, 20, 24, 30):
             p.box(side*8, 5, z, side*8, 5, z+1, LIGHT)
         p.box(side*2, 0, 14, side*2, 0, 27, TRIM)
-    # A maintenance corridor behind the shelves leads to the second stair.
-    p.box(3, 1, 31, 11, 5, 31, DARK)
-    p.air(3, 1, 31, 3, 3, 31)
-    p.air(5, 1, 32, 5, 3, 32)
-    p.put(6, 4, 32, LIGHT)
-    p.put(3, 0, 30, "moss_block")
-    p.box(4, 1, 29, 4, 3, 30, "bookshelf")
-    p.box(3, 1, 27, 3, 3, 27, "bookshelf")
-    p.put(2, 1, 32, "lantern")
+    # Storage along the sealed rear wall of the farm.
+    p.box(6, 1, 32, 11, 1, 32, facing("barrel", "north"))
+    p.put(8, 4, 32, LIGHT)
 
 
 def security(p):
@@ -257,20 +184,29 @@ def power(p):
     p.put(-8, 5, 28, LIGHT)
 
 
-def approach(front, rise):
-    """Continue the buried flight up to an open landing. World-relative Z
-    starts seven blocks before the translated room template."""
+def approach(rise):
+    """The same doorway connects to a level path or up to seven steps."""
     p = Plan()
-    x, start, step, length, direction = (0, 9, -1, 7, 3) if front else (8, 49, 1, 9, 2)
-    for i in range(length):
-        z = start + i*step
-        h = 7 + min(i+1, rise)
-        p.box(x-1, 7, z, x+1, h, z, "grass_block")
-        p.air(x-1, h+1, z, x+1, 19, z)
-        if i < rise:
-            p.put(x, h, z, STAIR.format(direction))
-        else:
-            p.put(x, h, z, "smooth_stone" if front else "moss_block")
+    p.box(-1, rise, 1, 1, rise, 3, "smooth_stone")
+    p.air(-1, rise+1, 1, 1, 10, 3)
+    for z in range(4, 11):
+        h = min(rise, 11-z)
+        p.box(-2, 0, z, 2, h+3, z, DARK)
+        p.box(-1, h, z, 1, h, z, STAIR.format(3) if 11-z <= rise else "smooth_stone")
+        covered = z >= 6 and h <= 3
+        p.air(-1, h+1, z, 1, h+3 if covered else 10, z)
+        for x in (-2, 2):
+            p.put(x, h+3, z, "grass_block")
+            if z in (4, 7, 10):
+                p.put(x, h+2, z, LIGHT)
+                p.put(x, h+1, z, TRIM)
+        # Cover the lower flight where there is room beneath the turf.
+        if covered:
+            p.box(-1, h+4, z, 1, h+4, z, "grass_block")
+    for x in (-2, 2):
+        p.box(x, 0, 3, x, rise, 3, WALL)
+        p.put(x, rise+1, 3, TRIM)
+        p.put(x, rise+2, 3, "lantern")
     return p.lines
 
 
@@ -281,9 +217,9 @@ def planting():
     return p.lines
 
 
-def generate(layout):
+def generate():
     p = Plan()
-    surface(p, layout)
+    surface(p)
     shell(p)
     security(p)
     command(p)
@@ -292,8 +228,7 @@ def generate(layout):
     power(p)
     return p.lines
 
-def checks(layout):
-    y = 7 if layout == "deep" else 0
-    return [(0, y, 3, "smooth_stone"), (8, y, 41, "moss_block"),
+def checks():
+    return [(0, 7, 20, "grass_block"), (8, 2, 33, WALL),
             (0, 4, 13, "sticky_piston"), (9, 1, 26, "water"),
             (-8, 3, 29, "lever"), (6, 1, 13, "bed")]

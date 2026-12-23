@@ -33,7 +33,7 @@ function siteFor(player, spec) {
     });
     const dimension = player.dimension;
     const at = (...args) => dimension.getBlock(position(...args));
-    return { origin, heading, position, at, bounds: { dimension, from, to } };
+    return { origin, heading, at, bounds: { dimension, from, to } };
 }
 
 function checkChunks({ dimension, from, to }) {
@@ -47,15 +47,15 @@ function checkChunks({ dimension, from, to }) {
     }
 }
 
-async function place(system, player, name, { origin, heading, position }, variant) {
-    const suffix = variant ? variant.layout + "_" + heading : heading;
+async function place(system, player, name, { origin, heading }, floor, phase) {
+    const suffix = phase ? phase + "_" + heading : heading;
     const tag = "sq_" + name + "_" + suffix;
-    const anchor = variant ? position(0, variant.floor, variant.ahead ?? 0)
-                           : { x: origin[0], y: origin[1], z: origin[2] };
+    const anchor = [...origin];
+    anchor[1] += floor;
     try {
         if (!player.addTag(tag)) throw new ConstructionError("Could not arm placement");
         const result = player.runCommand(
-            "execute positioned " + [anchor.x, anchor.y, anchor.z].join(" ") + " run function " + name
+            "execute positioned " + anchor.join(" ") + " run function " + name
         );
         if (!result.successCount) throw new ConstructionError("Function dispatch failed");
         // Only the final block checks can acknowledge placement by removing the tag.
@@ -90,12 +90,9 @@ export function construction(system, world) {
             const site = siteFor(player, spec);
             const { dimension, from, to } = site.bounds;
             const { min, max } = dimension.heightRange;
-            if (spec.choose) {
-                // Load the union of possible sites. Selection below independently
-                // validates each layout's full, unclipped height.
-                from.y = Math.max(from.y, min);
-                to.y = Math.min(to.y, max-1);
-            }
+            const plan = spec.plan?.(site) ?? { floor: 0, phases: [null] };
+            from.y += plan.floor;
+            to.y += plan.floor;
             if (dimension.id !== "minecraft:overworld" || from.y < min || to.y >= max || from.y > to.y) {
                 return player.sendMessage("Choose a flat Overworld site with room above and below.");
             }
@@ -132,32 +129,28 @@ export function construction(system, world) {
             if (player.dimension.id !== dimension.id) {
                 return player.sendMessage("Build cancelled. Return to the Overworld and try again.");
             }
-            const inside = ({ x, z }) => x >= from.x-0.3 && x <= to.x+1.3 &&
-                z >= from.z-0.3 && z <= to.z+1.3;
+            // The bunker path starts in the next block. Allow standing on
+            // the edge of the original block while the path is placed.
+            const inside = ({ x, z }) => spec.plan
+                ? x >= from.x && x < to.x+1 && z >= from.z && z < to.z+1
+                : x >= from.x-0.3 && x <= to.x+1.3 && z >= from.z-0.3 && z <= to.z+1.3;
             if (inside(player.location)) {
                 return player.sendMessage("You entered the build site. Step outside and try again.");
             }
             checkChunks(site.bounds);
             debug("Chunks ready after " + (system.currentTick-start) + " ticks");
-            let variant;
-            if (spec.choose) {
-                stage = "checking terrain";
-                if (dimension.getPlayers().some(other => inside(other.location))) {
-                    return player.sendMessage("Ask everyone to step clear of the build site and retry.");
-                }
-                variant = spec.choose(site);
-                if (variant.failure) return player.sendMessage(variant.failure);
-                debug("Selected " + variant.layout);
+            if (spec.plan && dimension.getPlayers().some(other => inside(other.location))) {
+                return player.sendMessage("Ask everyone to step clear of the build site and retry.");
             }
             stage = "running function";
-            for (const phase of variant?.phases ?? [variant]) {
+            for (const phase of plan.phases) {
                 if (!player.isValid || player.dimension.id !== dimension.id) return;
-                await place(system, player, spec.name, site, phase);
+                await place(system, player, spec.name, site, plan.floor, phase);
             }
             if (!player.isValid || player.dimension.id !== dimension.id) return;
             if (spec.verify) {
                 stage = "checking finished build";
-                spec.verify(site.at, variant);
+                spec.verify(site.at, plan);
             }
             if (spec.furnish) {
                 stage = "furnishing";

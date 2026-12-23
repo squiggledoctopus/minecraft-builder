@@ -78,13 +78,13 @@ Squiggle Builds. The browser generator still uses world axes.
 For a bridge, stand on the last solid block of the bank and face across.
 The deck starts on the next block at ground level (Y −1), centred on your
 path. It extends 25 blocks with fixed supports. Check the span and headroom.
-All other builds leave two untouched rows ahead. Walk straight towards the
+The bunker path also starts one block ahead. All other builds leave two untouched rows ahead. Walk straight towards the
 entrance, steps or start pad.
 The village starts at the cross street with paths on either side of the well.
 
 **Builds overwrite blocks.** Use level, clear terrain. Check overhead and
 underground, especially for the bunker. Avoid other players, falling blocks
-and fluids except under the bridge. Only the bunker checks terrain before building. Keep the whole site loaded and within world height limits. A completion
+and fluids except under the bridge. The pack does not check terrain before building. Keep the whole site loaded and within world height limits. A completion
 message does not guarantee every command succeeded.
 
 Inclusive offsets from your feet after snapping. Across is negative to your
@@ -96,8 +96,7 @@ Your starting column is never targeted.
 | `/function castle` | 39 × 25 × 39 | −19…19 | −1…23 | 3…41 |
 | `/function maze` | 19 × 4 × 19 | −17…1 | −1…2 | 3…21 |
 | `/function pyramid` | 61 × 39 × 61 | −30…30 | −1…37 | 3…63 |
-| `/function bunker` (underground) | 25 × 20 × 55 | −12…12 | variable, −14…11 overall | 3…57 |
-| `/function bunker` (hill) | 37 × 9 × 39 | −18…18 | −1…7 | 3…41 |
+| `/function bunker` | 37 × 11 × 40 | −18…18 | normally −8…2 | 1…40 |
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
 | `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
@@ -119,23 +118,19 @@ and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/mai
 
 ### The Last Bunker · `/function bunker`
 
-Stand on dry Overworld land away from cliffs and water. Allow 18 blocks
-each side and 3–57 ahead. Keep everyone outside until construction
-finishes. Use the lever beside the blast door. Try the map desk, workshop,
-four beds, kitchen and irrigated farm. Switch on the generator lights and
-look for another way out.
+Face the site and allow 18 blocks each side and 40 ahead. Keep players
+clear until construction finishes. Follow the lanterns and use the lever
+beside the iron door. The single entrance serves the command desk, workshop,
+four beds, kitchen, irrigated farm and generator.
 
-The bunker samples the land beneath trees and digs 8–14 blocks down.
-The two stairways adjust independently to the ground outside. The buried
-build spans 20 vertical blocks including overhead clearing above the paths.
-If burial is unsafe, the pack tries a grassy hill on reasonably even ground.
-The hill levels a 37 × 39 footprint from one block below your feet to seven
-above. Keep a one-block margin clear for the terrain checks. If neither
-layout fits, choose a gentler slope with dry, open approaches.
+The floor sits eight blocks below your feet, raised near the world bottom
+or lowered near the ceiling to fit the build. The staircase shortens on
+shallow worlds. Stepped turf covers the walls and roof even on exposed sites.
 
-**Choose somewhere expendable.** Trees, ores and player builds can be
-overwritten. Steep slopes can leave exposed walls or obstruct the paths
-beyond the site. Keep clear of falling blocks and nearby sources of flooding.
+**Choose somewhere expendable.** There is no terrain survey. Trees, ores,
+containers, builds and bedrock above the lowest world layer may be replaced.
+Water can flood the entrance. Extreme sites can leave the hill suspended
+or the path difficult to reach.
 
 ### The Lost Pyramid · `/function pyramid`
 
@@ -279,11 +274,9 @@ if the beacon and all four foundation corners are present. After that check
 and furnishing, the loader sends the player one friendly completion message. These checks
 cannot prove every individual command worked. Failed writes cannot be rolled back.
 
-The bunker shares this loader. After checking chunks in the combined footprint,
-`scripts/bunker.js` checks the dimension limits and queries block volumes
-before choosing a layout and floor offset. The packager rotates the shared
-rooms and two approaches from `bunker.py` into one guarded public function.
-The buried rooms start seven blocks farther forward to allow extra stairs.
+The bunker uses the same loader. The dimension height limits determine
+the floor and entrance step count. The loader runs the shell, entrance and
+planting phases from the same public function at the saved floor position.
 The loader waits four ticks after each phase. It plants after irrigation
 and lights are in place, then checks all 18 crops before reporting completion.
 
@@ -303,15 +296,13 @@ Keep debug off in distributed packs. The loader sends no external data.
 The owner could build on flat terrain but reported that ordinary world
 sites were rejected in the first review build. With the relaxed checks the owner reported better
 placement but exposed rooms, a blocked exit and dropped crops. With the adaptive
-build, the owner saw refusals in a forest and on a beach. The screenshots
-did not identify the failed checks. This review pack shows the first reason
-for each rejected layout, or one shared reason if both fail at the entrance
-or world boundary. Retry those sites facing the same direction. Successful
-adaptive stairs, burial depth and delayed planting still need device testing. Automated tests replay commands and simulate the loader.
-Verify gameplay in spare worlds.
+build, the owner saw refusals in a forest and on a beach. The diagnostic build then reported
+spruce logs blocking the entrance and missing ground on icy or snowy sites.
+The single-entrance build removes terrain checks. Device testing is pending.
+Automated tests replay commands and simulate the loader.
 
-1. Try all four headings uphill and downhill on rolling ground with caves or gravel and in a shallow flat world. Check the starting column, both approaches, hill cover, foundations, intact bedrock and one completion.
-2. Try unsupported ground, flooded sites and insufficient height for either layout. Expect a helpful refusal and no changes.
+1. In spare worlds, try all headings, including shallow flat terrain, slopes and a spruce trunk directly ahead. Check the starting column, path, turf cover and one completion.
+2. Repeat on snow or ice. Check that the build starts regardless of terrain. Flooding is possible.
 3. In Survival, operate the door from each side, use all four beds, storage, kitchen, workstations and desk. Harvest and replant, then check growth and water containment.
 4. Cycle power and the door, save and reload with both off. Check the lamps, permanent lighting and both ways out without breaking blocks or flying.
 5. Check two bunkers independently and revisit the pyramid. On a Realm if available, try simultaneous requests and another player standing on site. Retry after everyone steps clear.

@@ -187,15 +187,10 @@ def pyramid_function(path):
 
 
 def bunker_function(path):
-    # Offset Y at dispatch so both layouts share a single floor-relative plan.
-    plans = {layout: (bunker.generate(layout), bunker.checks(layout))
-             for layout in ("deep", "hill")}
-    # Short independent flights avoid generating every pair of slope combinations.
-    for name, limit, x, z, pad in (("front", 6, 0, 3, "smooth_stone"),
-                                  ("rear", 8, 8, 57, "moss_block")):
-        for rise in range(limit+1):
-            plans[f"{name}{rise}"] = (bunker.approach(name == "front", rise),
-                                      [(x, 7+rise, z, pad)])
+    plans = {"base": (bunker.generate(), bunker.checks())}
+    for rise in range(8):
+        plans[f"entry{rise}"] = (bunker.approach(rise), [(0, rise, 1, "smooth_stone"),
+                                                         (2, min(rise, 1)+2, 10, bunker.LIGHT)])
     plans["plant"] = (bunker.planting(), [(7, 2, 24, "wheat"), (10, 2, 29, "carrots")])
     variants = [(layout, facing, vector) for layout in plans
                 for facing, vector in zip(COMPASS, VECTORS)]
