@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 from bed_structure import bed_structure
-from pyramid import generate as pyramid_commands
+from pyramid import generate as pyramid_commands, shrine_commands
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "squiggle-builds"
@@ -158,7 +158,8 @@ def oriented(name, command, direction):
 def pyramid_function(path):
     # Check for a fresh invocation before any heading can clear its tag.
     # The loader calls this same public function with one heading armed.
-    lines = [path.read_text().strip()]
+    lines = [path.read_text().strip(), *shrine_commands()]
+    lines.append("execute if entity @s[type=player,tag=sq_shrine] run tag @s remove sq_shrine")
     # Keep the beta's four fixed headings. Looking around during loading
     # must never redirect placements outside the requested chunks.
     template = list(commands(path))

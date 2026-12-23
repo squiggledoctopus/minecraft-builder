@@ -9,7 +9,7 @@ function debug(message) {
 
 class ConstructionError extends Error {}
 
-function report(stage, error) {
+export function report(stage, error) {
     // Native exception text can include world or entity details. Keep only
     // the exception type, API reason and our own source locations.
     const frames = String(error?.stack ?? "").match(/(?:main|construction)\.js:\d+(?::\d+)?/g);
@@ -28,7 +28,10 @@ function siteFor(player, spec) {
     const zs = spec.side.map((s, i) => origin[2] + dz*spec.forward[i] - dx*s);
     const from = { x: Math.min(...xs), y: origin[1]+spec.height[0], z: Math.min(...zs) };
     const to = { x: Math.max(...xs), y: origin[1]+spec.height[1], z: Math.max(...zs) };
-    return { origin, heading, bounds: { dimension: player.dimension, from, to } };
+    const at = (side, up, ahead) => player.dimension.getBlock({
+        x: origin[0]+dx*ahead+dz*side, y: origin[1]+up, z: origin[2]+dz*ahead-dx*side
+    });
+    return { origin, heading, at, bounds: { dimension: player.dimension, from, to } };
 }
 
 function checkChunks({ dimension, from, to }) {
@@ -126,6 +129,10 @@ export function construction(system, world) {
             stage = "running function";
             await place(system, player, spec.name, site);
             if (!player.isValid || player.dimension.id !== dimension.id) return;
+            if (spec.furnish) {
+                stage = "furnishing";
+                spec.furnish(site.at);
+            }
             player.sendMessage("Squiggle Builds: " + spec.name + " complete! " + spec.hint);
             debug("Function returned after " + (system.currentTick-start) + " ticks");
         } catch (error) {

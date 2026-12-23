@@ -254,8 +254,8 @@ the site and orientation, checks capacity and requests the exact rectangle
 from `world.tickingAreaManager`. After verifying each chunk, the script calls
 the same function at the saved origin with a temporary heading tag. This skips
 the event and runs only the selected placements. The final check removes the tag
-if the beacon and all four foundation corners are present. After that check,
-the loader sends the player one friendly completion message. These checks
+if the beacon and all four foundation corners are present. After that check
+and furnishing, the loader sends the player one friendly completion message. These checks
 cannot prove every individual command worked. Failed writes cannot be rolled back.
 
 One request runs at a time per world. After 200 game ticks the loader stops waiting
@@ -308,6 +308,10 @@ pyramid showed only native command feedback, while the village also displayed
 its completion message. On e651827 the owner saw four internal pyramid
 directions in autocomplete. Check that typing `/function pyramid` now suggests
 only the public command and each invocation builds once.
+
+The owner reported a successful in-game playtest of the optional discovery
+on 68f876c. Device, game version, heading and behaviour after reload remain
+unconfirmed.
 
 The Python tests check geometry and
 expected steady states, not redstone updates, note playback or beacon timing.

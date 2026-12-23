@@ -88,6 +88,12 @@ class PyramidTests(unittest.TestCase):
         w[4, 14, 5] = "air"
         walk = reachable(w, (-6, 29, 0))
         self.assertIn(start, walk, "cannot descend from summit to entrance")
+        # The summit alone must not open the optional descent.
+        self.assertNotIn((15, 10, 18), walk)
+        w[15, 11, 17] = w[15, 12, 17] = "air"
+        walk = reachable(w, start)
+        self.assertIn((-13, 1, 18), walk, "cannot reach crown")
+        self.assertIn(start, reachable(w, (-13, 1, 18)), "cannot leave tomb")
         for pos, material in w.items():
             if material == "sandstone_stairs":
                 self.assertIn(pos, walk, str(pos))
@@ -95,6 +101,51 @@ class PyramidTests(unittest.TestCase):
             for z in range(-7, 8):
                 for a, b in ((x, z), (z, x)):
                     self.assertIn(w[a, 30, b], {"oak_fence", "gold_block"})
+
+    def test_tomb_seal_in_each_heading(self):
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            lines = pack.read("functions/pyramid.mcfunction").decode().splitlines()
+        rules = [line for line in lines if "tag=sq_shrine]" in line and " run fill " in line]
+        self.assertEqual(len(rules), 4)
+        self.assertEqual(sum(" run playsound tile.piston.in @s " in line for line in lines), 4)
+        for turn, yaw in enumerate((0, 90, 180, -90)):
+            dx, dz = VECTORS[turn]
+            world = blocks("pyramid", source="\n".join(dispatch(self.lines, yaw)))
+
+            def point(x, y, z):
+                return (dx*(z+36)+dz*x, y, dz*(z+36)-dx*x)
+
+            lever = point(12, 12, 14)
+            self.assertEqual(world[lever], "lever")
+            self.assertEqual(world[point(-14, 2, 18)], "chest")
+            self.assertEqual(world[point(-14, 3, 18)], "air")
+            self.assertEqual(world[point(2, 1, 18)], "polished_blackstone_pressure_plate")
+            self.assertEqual(world[point(2, 0, 18)], "emerald_block")
+            self.assertEqual(world[point(2, 4, 18)], "amethyst_block")
+
+            def relative(coords):
+                return tuple(a + int(b[1:]) for a, b in zip(lever, coords))
+
+            def openings():
+                result = []
+                for line in rules:
+                    guard, fill = line.split(" run fill ")
+                    conditions = guard.split(" if block ")[1:]
+                    if all(world.get(relative(c.split()[:3])) == c.split()[3].split(":")[1]
+                           for c in conditions):
+                        self.assertEqual(fill.split()[6:], ["minecraft:air"])
+                        result.append([relative(fill.split()[:3]), relative(fill.split()[3:6])])
+                return result
+
+            # Vary each physical shutter independently, including during reset.
+            for beam, stairs in product((False, True), repeat=2):
+                world[point(0, 12, 0)] = "air" if beam else "gold_block"
+                world[point(4, 14, 5)] = "air" if stairs else "cut_sandstone"
+                seal = [point(15, y, 17) for y in (11, 12)]
+                self.assertEqual(openings(), [seal] if beam and stairs else [])
+            for cell in seal:
+                world[cell] = "air"
+            self.assertFalse(openings(), "an opened tomb must stay open")
 
     def test_rotated_components(self):
         for turn, yaw in enumerate((0, 90, 180, -90)):

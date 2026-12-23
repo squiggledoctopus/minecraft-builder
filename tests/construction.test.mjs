@@ -7,14 +7,26 @@ import { runInNewContext } from "node:vm";
 // Load the actual entry point against a small Bedrock test double.
 const scripts = new URL("../squiggle-builds/scripts/", import.meta.url);
 const source = name => readFileSync(new URL(name + ".js", scripts), "utf8");
-const code = source("construction").replace("export function", "function") +
+const code = source("construction").replaceAll("export function", "function") +
     source("main").replace(/^import .*$/gm, "");
 
 const completion = "Squiggle Builds: pyramid complete! Walk between the guardians to enter the Lost Pyramid.";
 
 function fixture() {
     const areas = new Set(), requests = [], logs = [], probes = [], timers = new Map();
+    class ItemStack {
+        constructor(typeId, amount = 1) { Object.assign(this, { typeId, amount }); }
+    }
+    const items = new Map(), chests = [];
+    const inventory = { size: 27, emptySlotsCount: 27, setItem: (i, item) => items.set(i, item) };
+    const events = {};
+    const afterEvents = Object.fromEntries(["leverAction", "pressurePlatePush"].map(key =>
+        [key, { subscribe(fn) { events[key] = fn; } }]));
     const dimension = {
+        getBlock({x, y, z}) {
+            chests.push([x, y, z]);
+            return { typeId: "minecraft:chest", getComponent: () => ({ container: inventory }) };
+        },
         id: "minecraft:overworld",
         isChunkLoaded(point) { probes.push(point); return true; }
     };
@@ -40,6 +52,7 @@ function fixture() {
         sendMessage(message) { this.messages.push(message); }
         addTag(tag) { this.tags.add(tag); return true; }
         removeTag(tag) { this.tags.delete(tag); }
+        getTags() { return [...this.tags]; }
         hasTag(tag) { return this.tags.has(tag); }
         runCommand(cmd) {
             assert.equal(areas.size, 1);
@@ -59,7 +72,7 @@ function fixture() {
         waitTicks: async ticks => { assert.equal(ticks, 4); assert.equal(areas.size, 1); }
     };
     const log = (...args) => logs.push(args.join(" "));
-    runInNewContext(code, { Player, system, world: { tickingAreaManager: manager },
+    runInNewContext(code, { Player, ItemStack, system, world: { afterEvents, tickingAreaManager: manager },
         console: { log, warn: log, error: log } });
     const player = new Player();
     const start = (sourceEntity = player, id = "squiggle:pyramid") => receive({ sourceEntity, id });
@@ -71,11 +84,11 @@ function fixture() {
     function clean() {
         assert.equal(areas.size + timers.size + player.tags.size, 0);
     }
-    return { system, player, Player, requests, manager, dimension, logs, probes, start, clean, tick };
+    return { items, chests, events, system, player, Player, requests, manager, dimension, logs, probes, start, clean, tick };
 }
 
 test("all starting chunk offsets, headings and yaw ties use the original site and send one message", async () => {
-    const { player, requests, start, probes, logs, clean } = fixture();
+    const { chests, items, player, requests, start, probes, logs, clean } = fixture();
     for (const [heading, dx, dz, angles] of [
         ["south", 0, 1, [-45, 0, 45]], ["west", -1, 0, [45.1, 90, 135]],
         ["north", 0, -1, [-180, -135.1, 135.1, 180]], ["east", 1, 0, [-135, -90, -45.1]]
@@ -96,6 +109,11 @@ test("all starting chunk offsets, headings and yaw ties use the original site an
             assert.deepEqual(player.messages.splice(0), [completion]);
             assert.equal(player.commands.pop(), 'execute positioned ' + x + ' 65 ' + z +
                 ' run function pyramid');
+            assert.deepEqual(chests.pop(), [x+54*dx-14*dz, 67, z+54*dz+14*dx]);
+            assert.equal(items.get(13).typeId, "minecraft:golden_helmet");
+            assert.match(items.get(13).nameTag, /Crown of the Forgotten Pharaoh/);
+            assert.equal(items.get(11).amount, 8);
+            assert.equal(items.get(15).amount, 3);
             assert.equal(player.armedTag, 'sq_pyramid_' + heading);
             const expected = new Set();
             for (let a = from.x; a <= to.x; a++)
@@ -204,4 +222,66 @@ test("completion waits for placement checks and skips disconnected players", asy
         assert.deepEqual(logs, []);
         clean();
     }
+});
+
+test("the shrine routes either lever edge to the original block and never rebuilds", () => {
+    const { events, player, requests, clean, tick, logs } = fixture();
+    const gem = { typeId: "minecraft:amethyst_block" };
+    const empty = () => undefined;
+    const block = {
+        location: { x: 15, y: 30, z: -6 }, below: () => gem,
+        north: empty, east: empty, south: empty, west: empty
+    };
+    let calls = 0;
+    player.runCommand = command => {
+        calls++;
+        assert.equal(command, "execute positioned 15 30 -6 run function pyramid");
+        assert.ok(player.hasTag("sq_shrine"));
+        player.removeTag("sq_shrine");
+    };
+    events.leverAction({ player, block });
+    assert.equal(calls, 0);
+    block.west = () => gem;
+    for (const isPowered of [true, false]) events.leverAction({ player, block, isPowered });
+    assert.equal(calls, 2);
+    assert.deepEqual(requests, []);
+    assert.deepEqual(player.messages, []);
+    clean();
+    player.runCommand = () => { throw Error("failed dispatch"); };
+    events.leverAction({ player, block });
+    tick(4);
+    assert.match(logs[0], /shrine interaction/);
+    clean();
+});
+
+test("discovery is local to the player on the marked threshold", () => {
+    const { events, player } = fixture();
+    const messages = [];
+    player.onScreenDisplay = { setActionBar: message => messages.push(message) };
+    const block = {
+        typeId: "minecraft:polished_blackstone_pressure_plate",
+        below: () => ({ typeId: "minecraft:emerald_block" }), above: () => undefined
+    };
+    events.pressurePlatePush({ block, source: player });
+    block.above = n => n === 3 && ({ typeId: "minecraft:amethyst_block" });
+    events.pressurePlatePush({ block, source: {} });
+    events.pressurePlatePush({ block, source: player });
+    assert.equal(messages.length, 1);
+    assert.match(messages[0], /Tomb of the Forgotten Pharaoh/);
+});
+
+test("never overwrite an occupied chest or claim success if furnishing failed", async () => {
+    const { start, dimension, player, requests, clean } = fixture();
+    let writes = 0;
+    dimension.getBlock = () => ({
+        typeId: "minecraft:chest",
+        getComponent: () => ({ container: { size: 27, emptySlotsCount: 26, setItem() { writes++; } } })
+    });
+    start();
+    requests[0].ready();
+    await setImmediate();
+    assert.equal(writes, 0);
+    assert.equal(player.messages.length, 1);
+    assert.match(player.messages[0], /stopped/);
+    clean();
 });
