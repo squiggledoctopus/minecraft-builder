@@ -123,7 +123,11 @@ class LivingLabyrinth(unittest.TestCase):
                     self.assertEqual(w[u,-2,v], "stone_bricks")
                     if i in (0,3):
                         self.assertEqual(w[u,-1,v], close)
-                        self.assertTrue(all(w[u,h,v] in ("air","glass") for h in range(17)))
+                        self.assertTrue(all(w[u,h,v] == "glass" for h in range(7)))
+                        self.assertTrue(all(w[u,h,v] == "air" for h in range(7,17)))
+                        for side in (-1,1):
+                            self.assertEqual([w[u,h,v+side] for h in range(3)],
+                                             ["stone_bricks", "stone_bricks", panel])
                         continue
                     self.assertEqual(w[u,-1,v], "sticky_piston")
                     self.assertEqual(w[u,0,v], panel)
@@ -157,6 +161,11 @@ class LivingLabyrinth(unittest.TestCase):
                     self.assertTrue(all(w[s,h,f] != "air" for h in range(5)))
                     self.assertNotIn(w[s,-1,f], ("water","air"))
                 opened.update(actual)
+            # No parallel crossing through either neighbouring wall.
+            for sx,sz in SIGNS:
+                for a in (8,21):
+                    for j in (a-1,a,a+1):
+                        self.assertFalse(gap(sx,sz,j,j+6) & (floor | opened))
             path = walk(floor | opened, (0,3))
             self.assertNotIn((0,55), path)
             for i,(sx,sz) in enumerate(SIGNS):
@@ -174,7 +183,7 @@ class LivingLabyrinth(unittest.TestCase):
                         self.assertIn((sx*(u+1),43+sz*v+side*2), path)
             self.assertIn((19,43), path)
             self.assertIn((0,49), path)
-        self.assertEqual(len(all_edges), 4*58)
+        self.assertEqual(len(all_edges), 4*54)
 
     def test_containment_and_final_ascent(self):
         w = packaged(0).copy()

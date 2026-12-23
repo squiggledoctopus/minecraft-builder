@@ -326,13 +326,15 @@ and places one of four shrine arrangements.
 DEBUG flag locally to capture it in Content Log. Call `generateMaze(seed)`
 to reproduce the graph. Randomised depth-first search reserves the solar
 edges, then adds three permanent loops per realm. Up to three candidates
-per realm favour a walk of about 14 cell crossings with useful shortcuts.
+per realm favour a walk of about 13 cell crossings with useful shortcuts.
 Validation checks legal, unique edges and connectivity before placement.
 The loader cuts 152 staggered openings in batches of at most 32 per tick
 and checks the resulting air. Openings are three blocks wide except at
 canal crossings where both dry banks stay clear.
 
-Each shortcut can only add to that connected graph. Daylight detectors
+Each shortcut can only add to that connected graph. Permanent passages
+skip both neighbouring wall sections to prevent a sidestep around a gate.
+Stone flanks enclose the glass on both approaches. Daylight detectors
 under glass drive upward sticky pistons. Inverted detectors raise the gold
 panels in darkness, normal detectors raise the amethyst panels in daylight.
 Separate detectors light the arches. Weather and shade can affect timing.
@@ -351,8 +353,10 @@ changing these blocks can reset or disrupt the puzzle.
 **Playtest so far.** The owner explored the first 81 × 81 preview and
 confirmed the four levers opened the sanctuary gate. The scale felt good,
 the routes felt easy, the iron doors looked staggered and a night change
-was hard to spot. The revised routes, shrine positions and lifting walls
-still need an in-game check. The device, version and heading were not
+was hard to spot. The next playtest showed the gold and amethyst
+panels in opposite positions by day and night. The owner could walk beside
+the raised gold panels. The new stone sides and wider reserved walls need
+a repeat check in a freshly generated maze. The device, version and heading were not
 recorded. Automated checks cover packaged geometry and simulated Script API
 events. They cannot establish piston motion, lighting, fluid behaviour,
 chunk budgets or mobile performance.
@@ -365,7 +369,8 @@ chunk budgets or mobile performance.
    dry alternatives and ordinary exit. Compare at least two layouts.
 3. Under open sky in clear weather, watch one gold and one amethyst gate
    at midday and midnight. Check the lamps, piston sounds and opposite
-   movement. Walk both ways without jumping and stand on a panel as it
+   movement. Try walking beside each raised panel from both sides.
+   Walk both ways without jumping and stand on a panel as it
    rises. Try crossing together during a change and check for trapping.
 4. Work on two separate mazes in different orders, toggle a seal twice and
    reload midway. Check local and sanctuary feedback. Only the fourth seal

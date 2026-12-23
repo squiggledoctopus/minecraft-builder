@@ -7,10 +7,13 @@ export const realms = [
     { x: 1, z: 1, name: "Sun Temple", gem: "gold_block", indicator: 6 }
 ];
 
+// Keep the gate and the wall on either side free of permanent crossings.
+// A closed shortcut must require a detour beyond the neighbouring cells.
+const reserved = new Set([7, 8, 9, 20, 21, 22]);
 const edges = [];
 for (let i = 0; i < 36; i++) {
     if (i%6 < 5) edges.push([i, i+1]);
-    if (i < 30 && i !== 8 && i !== 21) edges.push([i, i+6]);
+    if (i < 30 && !reserved.has(i)) edges.push([i, i+6]);
 }
 
 function network(links) {
@@ -84,15 +87,14 @@ export function shrineCell(seed, index) {
 }
 
 function gardenRoutes(random, target) {
-    // Prefer a moderate walk and shortcuts that save more than one corner.
+    // Prefer a moderate walk.
     // Three tries bound the work and every candidate is playable.
     let best, lowest = Infinity;
     for (let i = 0; i < 3; i++) {
         const links = grow(random);
         const graph = network(links);
         const walk = distances(graph, 0)[target];
-        const score = Math.abs(walk - 14) + (distances(graph, 8)[14] === 3 ? 2 : 0)
-            + (distances(graph, 21)[27] === 3 ? 2 : 0);
+        const score = Math.abs(walk - 13);
         if (score < lowest) {
             best = links;
             lowest = score;

@@ -261,6 +261,11 @@ def solar_gates(p, power, checks, sx, sz):
             p.put(a, 0, z, panel)
             checks.append((a, 0, z, panel))
         for a, b in ((x-1, x-2), (x+2, x+3)):
+            # Enclose the skylight from both approaches. Keep the centre
+            # clear above the detector so it still receives full daylight.
+            for side in (-1, 1):
+                p.box(a, 0, z+side, a, 4, z+side, STONE)
+                p.put(a, 2, z+side, panel)
             p.box(a, 0, z, a, 6, z, "glass")
             p.air(a, 7, z, a, 8, z)
             p.box(b, 1, z, b, 7, z, panel)
