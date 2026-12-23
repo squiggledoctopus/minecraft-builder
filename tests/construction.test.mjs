@@ -428,6 +428,7 @@ function sanctuary(dx, dz, offset, blocks = new Map()) {
     const at = (...p) => dimension.getBlock(pos(...p));
     const set = (s,y,f,id) => at(s,y,f).setType("minecraft:"+id);
     set(0,5,51,"lodestone");
+    for (const x of [-2,2]) for (const z of [41,45]) set(x,0,z,"redstone_lamp");
     for (let x=-6;x<=6;x++) set(x,6,50,"redstone_lamp");
     for (let x=-1;x<=1;x++) for (let y=0;y<5;y++) set(x,y,51,"iron_block");
     const levers = seals.map(([s,f,i,gem]) => {
@@ -479,5 +480,128 @@ test("all seal subsets, every next lever, reload, four headings and independent 
                 assert.equal(other.at(x,y,51).typeId, "minecraft:iron_block");
             }
         }
+    }
+});
+
+function mazeSite() {
+    const f = fixture();
+    const volumes = [], waits = [], phases = [];
+    f.player.location = { x: -7.5, y: -60, z: 8.25 };
+    const get = f.dimension.getBlock;
+    f.dimension.getBlock = point => {
+        if (point.y === -58) return { typeId: "minecraft:redstone_lamp" };
+        const distance = Math.max(Math.abs(point.x+8),Math.abs(point.z-8));
+        if ([24,26,27,62,72].includes(distance)) {
+            return { typeId: "minecraft:iron_door" };
+        }
+        return get(point);
+    };
+    f.dimension.containsBlock = () => false;
+    f.dimension.fillBlocks = ({ a,b }, type) => {
+        assert.equal(type, "minecraft:air");
+        assert.equal(f.probes.length, 36);
+        assert.equal(f.player.messages.length, 0);
+        volumes.push([a,b]);
+    };
+    const run = f.player.runCommand.bind(f.player);
+    f.player.runCommand = command => {
+        const result = run(command);
+        phases.push(f.player.armedTag);
+        return result;
+    };
+    f.system.waitTicks = async ticks => { waits.push(ticks); };
+    return { ...f, volumes, waits, phases, maze: () => f.start(f.player,"squiggle:maze") };
+}
+
+test("maze fits exactly 36 chunks at every chunk offset and heading", () => {
+    const f = mazeSite();
+    let checks = 0;
+    for (const [yaw,dx,dz] of [[0,0,1],[90,-1,0],[180,0,-1],[-90,1,0]]) {
+        for (let x=-16; x<0; x++) for (let z=1; z<=16; z++) {
+            f.player.location = { x:x+0.9, y:65, z:z+0.1 };
+            f.player.yaw = yaw;
+            f.manager.hasCapacity = ({from,to}) => {
+                assert.deepEqual([from.x,from.y,from.z,to.x,to.y,to.z],
+                    [x+43*dx-40,63,z+43*dz-40,x+43*dx+40,81,z+43*dz+40]);
+                assert.equal(((to.x>>4)-(from.x>>4)+1)*((to.z>>4)-(from.z>>4)+1),36);
+                checks++;
+                return false;
+            };
+            f.maze();
+        }
+    }
+    assert.equal(checks,1024);
+    assert.ok(f.player.messages.every(m => m.includes("capacity")));
+    assert.deepEqual(f.requests, []);
+    assert.deepEqual(f.logs, []);
+    f.clean();
+});
+
+test("maze carves only validated grid seams in batches at the captured heading", async () => {
+    for (const [yaw,dx,dz,heading] of [[0,0,1,"south"],[90,-1,0,"west"],[180,0,-1,"north"],[-90,1,0,"east"]]) {
+        const f = mazeSite();
+        f.player.yaw = yaw;
+        f.maze();
+        f.player.yaw += 90;
+        f.player.location.x += 0.1;
+        assert.equal(f.player.commands.length,0);
+        f.requests[0].ready();
+        await setImmediate();
+        assert.deepEqual(f.logs,[]);
+        assert.deepEqual(f.phases, ["sq_maze_walls_"+heading, "sq_maze_plant_"+heading]);
+        assert.deepEqual(f.waits,[4,1,1,1,1,4]);
+        assert.equal(f.volumes.length, 152);
+        const unique = new Set();
+        for (const points of f.volumes) {
+            const [[x,y,z],[u,v,t]] = points.map(p =>
+                [dz*(p.x+8)-dx*(p.z-8),p.y+60,dx*(p.x+8)+dz*(p.z-8)]);
+            assert.equal(y,0);
+            assert.equal(v,4);
+            assert.equal(Math.abs(u-x)+Math.abs(t-z),3);
+            assert.ok(x === u ? Math.abs(x)%5 === 4 : Math.abs(z-43)%5 === 4);
+            assert.ok(Math.abs(x) <= 38 && Math.abs(z-43) <= 38);
+            unique.add([x,z].join());
+        }
+        assert.equal(unique.size,152);
+        assert.equal(f.chests.length,14);
+        assert.equal(f.player.messages.length,1);
+        assert.match(f.player.messages[0], /maze complete!/);
+        f.clean();
+    }
+});
+
+test("incomplete solar doors cannot produce a maze completion", async () => {
+    const f = mazeSite();
+    f.dimension.getBlock = () => ({ typeId: "minecraft:air" });
+    f.maze();
+    f.requests[0].ready();
+    await setImmediate();
+    assert.match(f.player.messages[0], /stopped/);
+    assert.match(f.logs[0], /checking finished build/);
+    assert.equal(f.chests.length,0);
+    f.clean();
+});
+
+test("maze bedrock guard, failed cut, cancellation and timeout release the site", async () => {
+    for (const mode of ["bedrock","timeout","missing","failed","disconnect","throw"]) {
+        const f = mazeSite();
+        if (mode === "bedrock") f.dimension.containsBlock = () => true;
+        if (mode === "missing") f.dimension.isChunkLoaded = () => false;
+        if (mode === "failed") f.dimension.containsBlock = (_,filter) => !!filter.excludeTypes;
+        if (mode === "throw") f.dimension.fillBlocks = () => { throw Error("private message"); };
+        if (mode === "disconnect") f.system.waitTicks = async t => { if (t===1) f.player.isValid=false; };
+        f.maze();
+        if (mode === "timeout") {
+            f.tick(200);
+            await setImmediate();
+        }
+        f.requests[0].ready();
+        await setImmediate();
+        assert.equal(f.player.commands.length,["failed","disconnect","throw"].includes(mode) ? 1 : 0);
+        assert.equal(f.chests.length,0);
+        assert.doesNotMatch(f.player.messages.join(), /complete!/);
+        assert.doesNotMatch(f.logs.join(), /private message/);
+        if (mode === "disconnect") assert.equal(f.volumes.length,32);
+        f.clean();
     }
 });

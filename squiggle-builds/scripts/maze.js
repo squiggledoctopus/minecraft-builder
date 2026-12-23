@@ -1,11 +1,12 @@
 import { report } from "./construction.js";
 import { BlockVolume, ItemStack } from "@minecraft/server";
-import { generateMaze, passages, realms } from "./labyrinth.js";
+import { caches, generateMaze, passages, realms } from "./labyrinth.js";
 
 function mazePlan() {
     const seed = Math.floor(Math.random() * 4294967296);
-    const cuts = passages(generateMaze(seed));
-    return { floor: 0, seed, phases: ["walls", async (site, system, active) => {
+    const layout = generateMaze(seed);
+    const cuts = passages(layout);
+    async function carve(site, system, active) {
         const { position, bounds: { dimension } } = site;
         for (let i = 0; i < cuts.length; i++) {
             if (i && i%32 === 0) {
@@ -19,7 +20,8 @@ function mazePlan() {
                 throw Error("Blocked maze corridor");
             }
         }
-    }, "plant"] };
+    }
+    return { floor: 0, seed, layout, phases: ["walls", carve, "plant"] };
 }
 
 function checkGround({ position, bounds: { dimension } }) {
@@ -29,6 +31,22 @@ function checkGround({ position, bounds: { dimension } }) {
         if (dimension.containsBlock(strip, { includeTypes: ["minecraft:bedrock"] })) {
             return "Bedrock in the labyrinth site. Try higher ground.";
         }
+    }
+}
+
+// A failed structure load is not necessarily a failed function dispatch.
+function verifyMaze(at) {
+    for (const r of realms) {
+        for (const [u,v] of [[21,19],[26,29]]) {
+            for (const x of [u,u+1]) {
+                for (const y of [0,1]) {
+                    if (at(x*r.x,y,43+v*r.z)?.typeId !== "minecraft:iron_door") {
+                        throw Error("Incomplete solar gate");
+                    }
+                }
+            }
+        }
+        if (at(r.indicator,2,50)?.typeId !== unlit) throw Error("Missing seal lamp");
     }
 }
 
@@ -43,10 +61,14 @@ function provision(at, x, z, items, y = 0) {
     }
 }
 
-function supplyMaze(at) {
+function supplyMaze(at, { layout }) {
     provision(at, 21, 41, [["bread",8], ["torch",12]]);
-    for (const r of realms) {
-        provision(at, 36*r.x, 43+26*r.z, [["baked_potato",4], ["emerald",1]]);
+    for (const [index,r] of realms.entries()) {
+        for (const [i,[u,v]] of caches(layout[index]).entries()) {
+            const items = [["baked_potato",2]];
+            if (!i) items.push(["emerald",1]);
+            provision(at, u*r.x, 43+v*r.z, items);
+        }
     }
     provision(at, 0, 57, [["golden_apple",1], ["diamond",2], ["spyglass",1]], 1);
 }
@@ -108,6 +130,7 @@ export function activateSeal(system, player, block) {
     }
     const opening = door.some(b => b.typeId === "minecraft:iron_block");
     if (opening) {
+        for (const x of [-2,2]) for (const z of [41,45]) light(at(x,0,z));
         for (let x = -6; x <= 6; x++) light(at(x,6,50));
         for (const b of door) {
             if (b.typeId === "minecraft:iron_block") b.setType("minecraft:air");
@@ -120,6 +143,6 @@ export function activateSeal(system, player, block) {
 
 export const maze = {
     name: "maze", side: [-40,40], forward: [3,83], height: [-2,16],
-    plan: mazePlan, checkGround, furnish: supplyMaze,
+    plan: mazePlan, checkGround, verify: verifyMaze, furnish: supplyMaze,
     hint: "Follow the lanterns to the fountain. Light all four seals!"
 };

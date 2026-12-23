@@ -8,13 +8,13 @@ STONE = "stone_bricks"
 MOSS = "moss_block"
 LEAVES = 'oak_leaves ["persistent_bit"=true,"update_bit"=false]'
 FLOWERS = 'azalea_leaves_flowered ["persistent_bit"=true,"update_bit"=false]'
-SOUL = "shroomlight"
+WARM = "shroomlight"
 # Side and depth signs mirror each garden about the sanctuary.
 REALMS = [
-    (-1, -1, "emerald_block", "mossy_stone_bricks", "mossy_cobblestone", MOSS, SOUL),
-    (1, -1, "amethyst_block", "deepslate_bricks", "polished_deepslate", "smooth_basalt", "ochre_froglight"),
+    (-1, -1, "emerald_block", "mossy_stone_bricks", "mossy_cobblestone", MOSS, WARM),
+    (1, -1, "amethyst_block", "deepslate_bricks", "polished_deepslate", "smooth_basalt", "pearlescent_froglight"),
     (-1, 1, "diamond_block", "prismarine_bricks", "prismarine", "dark_prismarine", LIGHT),
-    (1, 1, "gold_block", "cut_sandstone", "smooth_sandstone", "red_sandstone", SOUL),
+    (1, 1, "gold_block", "cut_sandstone", "smooth_sandstone", "red_sandstone", WARM),
 ]
 
 
@@ -45,18 +45,26 @@ def ramparts(p):
             h = 13 if i % 10 == 0 else 11
             p.box(x, 0, z, x, h, z, DARK)
             p.put(x, 7, z, TRIM)
-            p.put(x, h-1, z, SOUL)
+            p.put(x, h-1, z, WARM)
             p.put(x, h, z, MOSS)
     p.air(-2, 0, 3, 2, 8, 3)
     arch(p, 0, 3, "chiseled_stone_bricks", "gold_block", 10)
     # Pilgrim road between two high walls.
     p.box(-2, -1, 3, 2, -1, 39, "smooth_stone")
+    for x in (-6, 6):
+        p.box(x-1, 0, 3, x+1, 13, 5, "mossy_stone_bricks")
+        p.box(x-1, 8, 3, x+1, 8, 5, TRIM)
+        p.box(x, 3, 3, x, 6, 3, LIGHT)
+        p.box(x-2, 13, 3, x+2, 13, 6, DARK)
+        p.box(x-1, 14, 3, x+1, 14, 5, MOSS)
+        p.put(x, 15, 4, "gold_block")
+        p.put(x, 16, 4, LIGHT)
     for x in (-4, 4):
         p.box(x, 0, 5, x, 0, 32, MOSS)
         for z in range(5, 33, 5):
             p.box(x, 1, z, x, 4, z, "spruce_log")
             p.box(x-1, 4, z-1, x+1, 6, z+1, FLOWERS if z%2 else LEAVES)
-            p.put(x, 3, z, SOUL)
+            p.put(x, 3, z, WARM)
             p.put(x//2, -1, z, LIGHT)
     arch(p, 0, 34, STONE, "gold_block", 7)
 
@@ -85,12 +93,18 @@ def garden(p, sx, sz, gem, wall, floor, accent, light):
     arch(p, sx*12, 43+sz*9, wall, gem, 7)
     box(10, -1, 7, 13, -1, 8, accent)
     p.put(12*sx, -1, 43+sz*8, gem)
+    if gem == "emerald_block":
+        # Broken canopy over the high piers, above the carved lintels.
+        for u, v in ((14,14), (19,29), (29,14), (34,24), (24,34)):
+            box(u-2, 7, v-1, u+2, 7, v+1, LEAVES)
+            box(u-1, 8, v-1, u+1, 8, v+1, FLOWERS)
+            p.put(sx*(u+1), 6, 43+sz*(v+1), 'cave_vines_head_with_berries ["growing_plant_age"=25]')
     # The centre of a cell may contain a landmark, never its exits.
     for i, j in [(11, 21), (16, 31), (21, 11), (26, 26), (31, 16), (36, 36)]:
         x, z = sx*i, 43+sz*j
         if gem == "emerald_block":
             p.box(x, 0, z, x, 3, z, "mossy_cobblestone")
-            p.put(x, 2, z, SOUL)
+            p.put(x, 2, z, WARM)
             box(i, 4, j, i+1, 5, j+1, LEAVES)
             p.put(x+sx, 3, z, 'cave_vines_head_with_berries ["growing_plant_age"=25]')
         elif gem == "amethyst_block":
@@ -118,7 +132,7 @@ def sanctuary(p):
                 p.box(x-1, 1, z-1, x+1, 1, z+1, LEAVES)
                 p.box(x, 1, z, x, 5, z, "oak_log")
                 p.box(x-2, 5, z-2, x+2, 6, z+2, FLOWERS)
-                p.put(x, 4, z, SOUL)
+                p.put(x, 4, z, WARM)
         x = side*17
         p.box(x-1, -1, 38, x+1, -1, 48, "smooth_stone")
         p.put(x, -1, 43, LIGHT)
@@ -129,7 +143,7 @@ def sanctuary(p):
     for x in (17, 23):
         for z in (40, 45):
             p.box(x, 0, z, x, 3, z, "spruce_log")
-            p.put(x, 3, z, SOUL)
+            p.put(x, 3, z, WARM)
     p.box(-22, -2, 40, -18, -2, 45, STONE)
     p.box(-22, -1, 40, -18, -1, 45, 'farmland ["moisturized_amount"=7]')
     p.box(-20, -1, 40, -20, -1, 45, "water")
@@ -143,6 +157,7 @@ def sanctuary(p):
     p.put(0, 5, 43, "gold_block")
     for x in (-2, 2):
         for z in (41, 45):
+            p.put(x, 0, z, "redstone_lamp")
             p.put(x, 1, z, "lantern")
 
 
@@ -162,8 +177,12 @@ def shrine(p, sx, sz, gem, wall, floor, accent, light):
     p.box(x-1, 4, z, x+1, 4, z+1, wall)
     p.put(x, 5, z, gem)
     p.put(x, 6, z, light)
-    # A separate cache in a remote alcove.
-    p.put(36*sx, 0, 43+26*sz, 'chest ["minecraft:cardinal_direction"="south"]')
+    # Three cache alcoves. The longest detour gets the extra reward.
+    for u, v in ((35, 26), (15, 36), (30, 11)):
+        p.put(u*sx, 0, 43+v*sz, 'chest ["minecraft:cardinal_direction"="south"]')
+        p.put(u*sx, 3, 43+v*sz, light)
+        p.put(u*sx, 4, 43+v*sz, accent)
+
 
 
 def vault(p):
@@ -195,7 +214,7 @@ def vault(p):
             p.put(x, 2, z, LIGHT)
             p.put(x, 6, z, "gold_block")
             p.box(x-1, 8, z-1, x+1, 8, z+1, LEAVES)
-            p.put(x, 9, z, SOUL)
+            p.put(x, 9, z, WARM)
         p.box(x-1, 0, 56, x+1, 0, 58, MOSS)
         p.put(x, 1, 57, "flowering_azalea")
     p.box(-1, 0, 57, 1, 0, 57, "gold_block")
@@ -221,12 +240,45 @@ def vault(p):
         p.put(-3+2*i, 12, 78, realm[2])
 
 
+def solar_gates(p, sx, sz):
+    # The generator reserves 8–14 and 21–27, mirrored with the realm.
+    # A glass light well keeps each adjacent sensor exposed to the sky.
+    for u, v, sensor, lintel in [(20, 19, "daylight_detector", "gold_block"),
+                                 (25, 29, "daylight_detector_inverted", "amethyst_block")]:
+        z = 43+sz*v
+        x = min(sx*(u+1), sx*(u+2))
+        p.air(x, 0, z, x+1, 1, z)
+        p.box(x, 2, z, x+1, 2, z, lintel)
+        p.lines.append(f"structure load squiggle:gate_north {p.point(x, 0, z)}")
+        for a, b in ((x-1, x-2), (x+2, x+3)):
+            p.air(a, 0, z, a, 8, z)
+            p.box(a, 1, z, a, 6, z, "glass")
+            p.put(b, 0, z, "redstone_lamp")
+            p.put(b, 1, z, lintel)
+            p.put(a, 0, z, sensor)
+
+
+def canal(p):
+    # Flooded Ruins. Keep a dry bank along each side of the water.
+    # The cross walls and intermittent bridge stones interrupt the channel.
+    p.box(-37, -2, 53, -36, -2, 81, "dark_prismarine")
+    for start in range(53, 82, 5):
+        p.box(-37, -1, start, -36, -1, start+3, "water")
+        if start % 2:
+            p.box(-37, -1, start+1, -36, -1, start+1, "spruce_planks")
+        else:
+            p.put(-36, -1, start+1, LIGHT)
+            p.put(-37, -1, start+2, LIGHT)
+
+
 def generate():
     p = Plan()
     ramparts(p)
     for realm in REALMS:
         garden(p, *realm)
         shrine(p, *realm)
+        solar_gates(p, *realm[:2])
+    canal(p)
     sanctuary(p)
     vault(p)
     return p.lines

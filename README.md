@@ -47,7 +47,7 @@ by SquiggleDoctopus. For review before deployment, use
 ### Compatibility
 
 The minimum rises from 1.20.10 to 26.10 for the whole pack. Bedrock loads the script
-module at activation, even for the ten builds that still use plain functions.
+module at activation, even for the nine builds that still use plain functions.
 The browser generator works independently. Previous packs were played on Android
 and Fire tablets, and on PS5 through a Realm with the pack enabled and operator permissions.
 Repeat these checks with this integrated pack. Consoles cannot import the pack directly. Bedrock on Windows and iOS may also work.
@@ -84,7 +84,7 @@ The village starts at the cross street with paths on either side of the well.
 
 **Builds overwrite blocks.** Use level, clear terrain. Check overhead and
 underground, especially for the bunker. Avoid other players, falling blocks
-and fluids except under the bridge. The pack does not check terrain before building. Keep the whole site loaded and within world height limits. A completion
+and fluids except under the bridge. The maze checks for bedrock. Other obstacles can be overwritten. Keep the whole site loaded and within world height limits. A completion
 message does not guarantee every command succeeded.
 
 Inclusive offsets from your feet after snapping. Across is negative to your
@@ -94,7 +94,7 @@ Your starting column is never targeted.
 | Command | Width × height × depth | Across | Y | Ahead |
 | --- | --- | --- | --- | --- |
 | `/function castle` | 39 × 25 × 39 | −19…19 | −1…23 | 3…41 |
-| `/function maze` | 19 × 4 × 19 | −17…1 | −1…2 | 3…21 |
+| `/function maze` | 81 × 19 × 81 | −40…40 | −2…16 | 3…83 |
 | `/function pyramid` | 61 × 39 × 61 | −30…30 | −1…37 | 3…63 |
 | `/function bunker` | 37 × 11 × 40 | −18…18 | normally −8…2 | 1…40 |
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
@@ -109,12 +109,26 @@ Your starting column is never targeted.
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### The Living Labyrinth · `/function maze`
+
+Face a flat, dry Overworld site under open sky. Allow 40 blocks each side,
+3–83 ahead, 17 blocks above the ground and two ground layers that can be
+replaced. Keep players outside until the completion message. Leave space
+between adventures. If loading capacity is busy, try again later.
+
+Follow the lanterns to the fountain. Rest, gather supplies and head through
+the four gateways. Light the emerald, amethyst, diamond and gold seals in
+any order. Look for matching lights back at the sanctuary. Shortcuts change
+with daylight, but you can always finish on foot and leave by the entrance.
+Build on a fresh site to try another layout. Building over an old maze
+replaces its progress.
 
 ### The Last Bunker · `/function bunker`
 
@@ -244,9 +258,9 @@ python -m unittest discover -s tests -p 'test_bunker.py' -v
 python -m unittest discover -s tests -p 'test_pyramid.py' -v
 ```
 
-These commands use only the Python standard library. Run the loader tests with
-`node --test tests/construction.test.mjs` (Node 22, no npm install). CI runs
-these alongside the full Python suite including Playwright.
+Run `node --test tests/*.test.mjs` (Node 22, no npm install) and
+`python -m unittest discover -s tests -v` for full coverage. The maze geometry
+test runs the JavaScript generator with Node. The browser suite uses Playwright.
 
 The packager expands the cottage into house and village and the watchtower
 into all four corners of the castle. It repeats the tower stair flight eight times
@@ -289,6 +303,61 @@ failure can interrupt cleanup.
 For local diagnostics enable Minecraft's Content Log. Set `DEBUG` in
 `scripts/construction.js` to true and rebuild for heading and tick timings.
 Keep debug off in distributed packs. The loader sends no external data.
+
+<details>
+<summary>The Living Labyrinth · architecture and Bedrock playtest (spoilers)</summary>
+
+The 81 × 81 rectangle intersects six chunks on each axis at all 256
+offsets. All four headings need 36 chunks. The stable ticking area manager
+reports capacity at runtime, so the loader checks the whole rectangle
+before requesting it. A capacity refusal or failed bedrock check writes
+nothing. Never infer the device's available capacity from the static tests.
+
+Local X points left and Z forward. The fountain is at (0, 43).
+`maze.py` builds four mirrored 6 × 6 grids, four-wide cells, two solar
+doors per garden, a sanctuary and a walled treasury. The protected
+approach and final gate occupy the central strip. Local Y runs from −2
+(channel bottoms) to 16. The fixed geometry and planting are separate
+guarded phases of the same public function.
+
+`scripts/labyrinth.js` starts from a fresh 32-bit seed. Set the loader's
+DEBUG flag locally to capture it in Content Log. Call `generateMaze(seed)`
+to reproduce the graph. Randomised depth-first search reserves the solar
+edges, then adds three permanent loops per realm. Validation checks legal,
+unique edges and connectivity before placement. The loader cuts 152
+openings in batches of at most 32 per tick and checks the resulting air.
+Each shortcut can only add to that connected graph. Glass shafts above
+normal and inverted daylight detectors provide sky access. The paired
+iron doors use no pistons, clocks or JavaScript polling.
+
+The lever event recognises the shrine's lodestone, buried gem and matching
+forward marker. It reconstructs the local gate position and checks the
+keystone and indicator signatures. Each seal changes a physical lamp to a
+sea lantern. Both lever edges are safe to repeat. The four lit blocks
+persist progress without a registry. All four are required for the light
+sequence, iron gate opening and six-note chime. Rebuilding or manually
+changing these blocks can reset or disrupt the puzzle.
+
+**Device checks pending.** Tests exercise the generator, packaged commands,
+door data and simulated Script API. They cannot establish actual door updates,
+lighting, fluid behaviour, chunk budgets or mobile performance.
+
+1. In spare flat and ordinary worlds try all four headings at different
+   chunk offsets and minimum simulation distance. Turn while loading.
+   Check the starting column, far walls, orientation and single completion.
+   Repeat on a lower-powered phone or tablet. Watch for stalls or Content Log errors.
+2. Walk every garden in Survival. Check the beds, supplies, crops, canals,
+   dry alternatives and ordinary exit. Compare at least two layouts.
+3. Observe gold and amethyst lintels across dawn and dusk with open sky.
+   Cross from both sides with friends. Confirm no trapping, even at transitions.
+4. Work on two separate mazes in different orders, toggle a seal twice and
+   reload midway. Check local and sanctuary feedback. Only the fourth seal
+   should open each gate. Check the chime, loot, stairs, rails and return.
+5. On a Realm, try simultaneous requests, separate players at the shrines,
+   disconnect during loading, then retry. Check area cleanup and build a
+   pyramid and bunker afterward. Avoid overlapping footprints.
+
+</details>
 
 <details>
 <summary>The Last Bunker · Bedrock playtest notes</summary>

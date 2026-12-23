@@ -101,3 +101,11 @@ export function passages(layout) {
         });
     });
 }
+
+// Each socket is one cell corner in the Python template. Prefer the
+// longest permanent route, so the bonus follows the generated topology.
+export function caches(links) {
+    const distance = distances(network(links), 0);
+    return [23,31,4].sort((a,b) => distance[b]-distance[a]).map(cell =>
+        [10+5*(cell%6), 11+5*Math.floor(cell/6)]);
+}

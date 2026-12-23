@@ -68,7 +68,8 @@ class PackTests(unittest.TestCase):
         self.assertIn("Squiggle Tower: flat 21 x 21, clear 56 high and 3 below", lines[-4])
         self.assertIn("Lost Pyramid: allow 61 wide x 61 deep, clear 38 high", lines[-6])
         self.assertIn("Last Bunker", lines[-7])
-        self.assertCountEqual(lines[1:-7], [f"say /function {name}" for name in BUILDS])
+        self.assertIn("Living Labyrinth: flat, dry 81 x 81", lines[-8])
+        self.assertCountEqual(lines[1:-8], [f"say /function {name}" for name in BUILDS])
 
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -94,7 +95,7 @@ class PackTests(unittest.TestCase):
     def test_download_matches_source(self):
         self.assertEqual(DOWNLOAD.read_bytes(), build_pack(), "Run python build_pack.py")
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
-        files.extend(f"structures/squiggle/beds_{d}.mcstructure" for d in ("north", "east", "south", "west"))
+        files.extend(f"structures/squiggle/{kind}_{d}.mcstructure" for kind in ("beds", "gate") for d in ("north", "east", "south", "west"))
         with ZipFile(DOWNLOAD) as archive:
             files.extend(["scripts/main.js", "scripts/construction.js", "scripts/bunker.js", "scripts/maze.js", "scripts/labyrinth.js"])
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])

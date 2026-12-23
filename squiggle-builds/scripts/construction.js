@@ -160,7 +160,7 @@ export function construction(system, world) {
             }
             if (spec.furnish) {
                 stage = "furnishing";
-                spec.furnish(site.at);
+                spec.furnish(site.at, plan);
             }
             player.sendMessage("Squiggle Builds: " + spec.name + " complete! " + spec.hint);
             debug("Function returned after " + (system.currentTick-start) + " ticks");

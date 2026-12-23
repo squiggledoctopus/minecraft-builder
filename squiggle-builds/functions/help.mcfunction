@@ -1,4 +1,4 @@
-say {pack_name}: Face the build site (nearest cardinal). Bridge starts 1 block ahead, others 3. Check above and below. Use a clear area in a test world. Builds can overwrite blocks!
+say {pack_name}: Face the build site (nearest cardinal). Bridge and bunker path start 1 block ahead, others 3. Check above and below. Use a clear area in a test world. Builds can overwrite blocks!
 say /function castle
 say /function maze
 say /function pyramid
@@ -11,6 +11,7 @@ say /function treehouse
 say /function arena
 say /function village
 say /function house
+say Living Labyrinth: flat, dry 81 x 81 under open sky. Allow 17 high and 2 below. Light four seals. Each maze is new!
 say Last Bunker: allow 37 wide x 40 ahead. Follow the lanterns to the iron door. Overwrites terrain and can flood.
 say Lost Pyramid: allow 61 wide x 61 deep, clear 38 high on level ground. Replaces one layer below. Use flat Overworld land with open sky.
 say Canopy Retreat: face flat dry land, 25 x 25 (16 left, 8 right), clear 28 high. Overwrites 2 layers below. Follow lanterns to the stairs.
