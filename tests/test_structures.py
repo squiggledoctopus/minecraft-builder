@@ -14,7 +14,6 @@ FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
 # The two terrain-dependent bunker layouts have their own bounds and rotation suite.
 BOUNDS = {
     "castle": ((3, 41), (-1, 23), (3, 41)),
-    "maze": ((3, 21), (-1, 2), (3, 21)),
     "pyramid": ((4, 64), (-1, 37), (3, 63)),
     "bridge": ((3, 27), (-5, 1), (3, 7)),
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
@@ -604,7 +603,7 @@ class StructureTests(unittest.TestCase):
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
-        entrances = dict(castle=22, maze=4, pyramid=34, skyscraper=13,
+        entrances = dict(castle=22, pyramid=34, skyscraper=13,
                          dungeon=7, treehouse=11, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
@@ -637,7 +636,7 @@ class StructureTests(unittest.TestCase):
                         if name == "bridge":
                             for step in range(1, 26):
                                 self.assertEqual(actual[step*dx, -1, step*dz], "oak_planks")
-                        elif name in ("house", "castle", "maze", "skyscraper", "dungeon", "arena"):
+                        elif name in ("house", "castle", "skyscraper", "dungeon", "arena"):
                             for y in (0, 1):
                                 self.assertEqual(actual[3*dx, y, 3*dz], "air")
 

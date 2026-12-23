@@ -1,6 +1,7 @@
 import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
+import { maze } from "./maze.js";
 import { bunker } from "./bunker.js";
 
 const build = construction(system, world);
@@ -24,6 +25,7 @@ const pyramid = {
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
     if (!(sourceEntity instanceof Player)) return;
     if (id === "squiggle:pyramid") build(sourceEntity, pyramid);
+    if (id === "squiggle:maze") build(sourceEntity, maze);
     if (id === "squiggle:bunker") build(sourceEntity, bunker);
 });
 

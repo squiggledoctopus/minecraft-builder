@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 import bunker
+import maze
 from bed_structure import bed_structure
 from pyramid import generate as pyramid_commands, shrine_commands
 
@@ -18,7 +19,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Source X at the near edge (Z=3) aligned with the player's path.
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
-    "castle": 22, "maze": 4, "pyramid": 34, "bunker": 0,
+    "castle": 22, "maze": 0, "pyramid": 34, "bunker": 0,
     "skyscraper": 13, "dungeon": 7, "treehouse": 11, "arena": 12,
     "house": 10, "village": 23,
 }
@@ -192,16 +193,21 @@ def bunker_function(path):
         plans[f"entry{rise}"] = (bunker.approach(rise), [(0, rise, 1, "smooth_stone"),
                                                          (2, min(rise, 1)+2, 10, bunker.LIGHT)])
     plans["plant"] = (bunker.planting(), [(7, 2, 24, "wheat"), (10, 2, 29, "carrots")])
+    return phased_function(path, plans)
+
+
+def phased_function(path, plans):
+    name = path.stem
     variants = [(layout, facing, vector) for layout in plans
                 for facing, vector in zip(COMPASS, VECTORS)]
-    exclusions = ",".join(f"tag=!sq_bunker_{layout}_{facing}" for layout, facing, _ in variants)
+    exclusions = ",".join(f"tag=!sq_{name}_{layout}_{facing}" for layout, facing, _ in variants)
     lines = [path.read_text().strip().replace("{exclusions}", exclusions)]
     for layout, facing, vector in variants:
         commands, checks = plans[layout]
-        tag = f"sq_bunker_{layout}_{facing}"
+        tag = f"sq_{name}_{layout}_{facing}"
         guard = f"execute if entity @s[type=player,tag={tag}]"
         for cmd in parse_commands(path, commands):
-            lines.append(f"{guard} run {oriented('bunker', cmd, vector)}")
+            lines.append(f"{guard} run {oriented(name, cmd, vector)}")
         dx, dz = vector
         for x, y, z, block in checks:
             guard += f" if block ~{dx*z+dz*x} ~{y} ~{dz*z-dx*x} minecraft:{block}"
@@ -210,6 +216,8 @@ def bunker_function(path):
 
 
 def pack_content(path, manifest):
+    if path.name == "maze.mcfunction":
+        return phased_function(path, maze.plans())
     if path.name == "bunker.mcfunction":
         return bunker_function(path)
     if path.name == "manifest.json":

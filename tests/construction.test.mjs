@@ -8,6 +8,8 @@ import { runInNewContext } from "node:vm";
 const scripts = new URL("../squiggle-builds/scripts/", import.meta.url);
 const source = name => readFileSync(new URL(name + ".js", scripts), "utf8");
 const code = source("construction").replaceAll("export function", "function") +
+    source("labyrinth").replaceAll("export ", "") +
+    source("maze").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("bunker").replace(/^import .*$/gm, "").replace("export const", "const") +
     source("main").replace(/^import .*$/gm, "");
 
