@@ -47,7 +47,7 @@ async function place(system, player, name, { origin, heading }) {
     try {
         if (!player.addTag(tag)) throw new ConstructionError("Could not arm placement");
         const result = player.runCommand(
-            "execute positioned " + origin.join(" ") + " run function sq/" + name + "/" + heading
+            "execute positioned " + origin.join(" ") + " run function " + name
         );
         if (!result.successCount) throw new ConstructionError("Function dispatch failed");
         // Only the final block checks can acknowledge placement by removing the tag.

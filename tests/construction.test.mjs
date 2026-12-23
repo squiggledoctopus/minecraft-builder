@@ -44,8 +44,9 @@ function fixture() {
         runCommand(cmd) {
             assert.equal(areas.size, 1);
             this.commands.push(cmd);
-            const heading = cmd.split("/").pop();
-            assert.ok(this.tags.delete("sq_pyramid_" + heading));
+            assert.equal(this.tags.size, 1);
+            this.armedTag = [...this.tags][0];
+            this.tags.delete(this.armedTag);
             return { successCount: 1 };
         }
     }
@@ -94,7 +95,8 @@ test("all starting chunk offsets, headings and yaw ties use the original site an
             await setImmediate();
             assert.deepEqual(player.messages.splice(0), [completion]);
             assert.equal(player.commands.pop(), 'execute positioned ' + x + ' 65 ' + z +
-                ' run function sq/pyramid/' + heading);
+                ' run function pyramid');
+            assert.equal(player.armedTag, 'sq_pyramid_' + heading);
             const expected = new Set();
             for (let a = from.x; a <= to.x; a++)
                 for (let b = from.z; b <= to.z; b++) expected.add([a>>4,b>>4].join());

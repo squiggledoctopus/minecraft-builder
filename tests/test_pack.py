@@ -76,15 +76,25 @@ class PackTests(unittest.TestCase):
             self.assertIn(b"Emerald to gold, 29 jumps", course)
             self.assertNotIn(b"minecraft:lava", course)
 
+    def test_pyramid_entry_and_tagged_return(self):
+        with ZipFile(DOWNLOAD) as archive:
+            lines = archive.read("functions/pyramid.mcfunction").decode().splitlines()
+        tags = ["sq_pyramid_" + h for h in ("south", "west", "north", "east")]
+        exclusions = ",".join("tag=!" + tag for tag in tags)
+        self.assertEqual(lines[0], f"execute as @s[type=player,{exclusions}] run scriptevent squiggle:pyramid start")
+        # First pass has no heading. A tagged return cannot request another load.
+        for line in lines[1:]:
+            self.assertTrue(any(line.startswith(f"execute if entity @s[type=player,tag={tag}] ")
+                                for tag in tags), line)
+            self.assertNotIn("scriptevent", line)
+            self.assertNotIn("run function", line)
+
     def test_download_matches_source(self):
         self.assertEqual(DOWNLOAD.read_bytes(), build_pack(), "Run python build_pack.py")
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
         files.extend(f"structures/squiggle/beds_{d}.mcstructure" for d in ("north", "east", "south", "west"))
         with ZipFile(DOWNLOAD) as archive:
             files.extend(["scripts/main.js", "scripts/construction.js"])
-            files.extend(f"functions/sq/pyramid/{d}.mcfunction" for d in ("north", "east", "south", "west"))
-            self.assertEqual(archive.read("functions/pyramid.mcfunction"),
-                             b"execute as @s[type=player] run scriptevent squiggle:pyramid start\n")
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for name in BUILDS - {"pyramid"}:
                 self.assertIn(f"say Squiggle Builds: {name} complete!".encode(),

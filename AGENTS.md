@@ -54,7 +54,7 @@ Tagline: **Big builds. Tiny commands.**
 - Avoid modifying the player's starting column.
 - Document inclusive construction bounds and terrain requirements.
 - Prioritise playable, accessible structures over purely decorative geometry.
-- Keep implementation helpers out of the distributed pack where possible. Use the existing build-time expansion mechanism.
+- Package only public build functions and help. Bedrock lists nested function files in autocomplete. Expand helpers and directional variants into their public function at build time and test the archive’s complete function list.
 - Keep the website catalogue, help function, manifest and documentation consistent with available public functions.
 - Do not advertise unfinished or removed structures.
 

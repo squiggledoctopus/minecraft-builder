@@ -235,9 +235,8 @@ these alongside the full Python suite including Playwright.
 The packager expands the cottage into house and village and the watchtower
 into all four corners of the castle. It repeats the tower stair flight eight times
 and rotates wall signs using Bedrock `facing_direction` values 2–5. It also expands the treehouse boughs and swaps horizontal log axes on quarter turns. Install the built
-archive. Template helpers stay out of autocomplete. The pyramid ships four
-tag-guarded functions under `sq/pyramid/` which may appear in suggestions.
-Use the public `/function pyramid` command. Castle clearance uses two
+archive. Only the twelve public builds and help ship as functions.
+Castle clearance uses two
 18,252-block fills. The generated castle stays below Bedrock’s
 [10,000-command limit](https://learn.microsoft.com/en-us/minecraft/creator/documents/functionsintroduction)
 including all four headings.
@@ -250,10 +249,11 @@ and compares a fresh in-memory build with the committed archive.
 
 The manifest uses engine [1, 26, 10] and the stable
 [`@minecraft/server` 2.6.0 bindings shipped with Bedrock 26.10](https://github.com/Mojang/bedrock-samples/blob/v1.26.10.4/metadata/script_modules/@minecraft/server-bindings_2.6.0.json).
-Only the pyramid sends a script event. JavaScript saves the site and orientation,
-checks capacity and requests the exact rectangle from `world.tickingAreaManager`.
-It verifies each intersecting chunk before dispatching one generated function.
-A temporary player tag gates the placements. The final command removes it only
+The first call to `/function pyramid` sends a script event. JavaScript saves
+the site and orientation, checks capacity and requests the exact rectangle
+from `world.tickingAreaManager`. After verifying each chunk, the script calls
+the same function at the saved origin with a temporary heading tag. This skips
+the event and runs only the selected placements. The final check removes the tag
 if the beacon and all four foundation corners are present. After that check,
 the loader sends the player one friendly completion message. These checks
 cannot prove every individual command worked. Failed writes cannot be rolled back.
@@ -305,7 +305,9 @@ pyramids, working puzzles and no noticeable delay. Device, game version,
 simulation distance, headings and cleanup were not independently verified.
 The owner reported that the integrated pack (53c5d36) worked well. The
 pyramid showed only native command feedback, while the village also displayed
-its completion message. Retest the restored pyramid message in Bedrock.
+its completion message. On e651827 the owner saw four internal pyramid
+directions in autocomplete. Check that typing `/function pyramid` now suggests
+only the public command and each invocation builds once.
 
 The Python tests check geometry and
 expected steady states, not redstone updates, note playback or beacon timing.

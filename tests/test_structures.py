@@ -656,9 +656,10 @@ class StructureTests(unittest.TestCase):
 
 def pyramid_lines(pack):
     headings = {}
+    combined = pack.read("functions/pyramid.mcfunction").decode().splitlines()[1:]
     for yaw, heading in [(0, "south"), (90, "west"), (-90, "east"), (180, "north")]:
         tag = "sq_pyramid_" + heading
-        lines = pack.read(f"functions/sq/pyramid/{heading}.mcfunction").decode().splitlines()
+        lines = [line for line in combined if f"tag={tag}]" in line]
         confirmation = lines.pop()
         assert confirmation.startswith(f"execute if entity @s[type=player,tag={tag}] if block ")
         assert confirmation.endswith(f" run tag @s remove {tag}")

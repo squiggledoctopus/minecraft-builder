@@ -155,14 +155,17 @@ def oriented(name, command, direction):
     return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords), *args])
 
 
-def pyramid_functions():
+def pyramid_function(path):
+    # Check for a fresh invocation before any heading can clear its tag.
+    # The loader calls this same public function with one heading armed.
+    lines = [path.read_text().strip()]
     # Keep the beta's four fixed headings. Looking around during loading
     # must never redirect placements outside the requested chunks.
-    template = list(commands(SOURCE / "functions/pyramid.mcfunction"))
+    template = list(commands(path))
     for heading, direction in zip(COMPASS, VECTORS):
         tag = f"sq_pyramid_{heading}"
         guard = f"execute if entity @s[type=player,tag={tag}] run "
-        lines = [guard + oriented("pyramid", cmd, direction) for cmd in template]
+        lines.extend(guard + oriented("pyramid", cmd, direction) for cmd in template)
         # Acknowledge only after the last placement and all foundation corners
         # are present. A missing acknowledgement takes the loader's failure path.
         dx, dz = direction
@@ -172,13 +175,15 @@ def pyramid_functions():
                 x, z = dx*ahead + dz*side, dz*ahead - dx*side
                 checks.append(f"if block ~{x} ~-1 ~{z} minecraft:sandstone")
         lines.append(f"execute if entity @s[type=player,tag={tag}] {' '.join(checks)} run tag @s remove {tag}")
-        yield f"functions/sq/pyramid/{heading}.mcfunction", ("\n".join(lines)+"\n").encode()
+    return ("\n".join(lines)+"\n").encode()
 
 
 def pack_content(path, manifest):
     if path.name == "manifest.json":
         return (json.dumps(manifest, indent=2) + "\n").encode()
-    if path.stem == "pyramid" or path.suffix == ".js":
+    if path.stem == "pyramid":
+        return pyramid_function(path)
+    if path.suffix == ".js":
         return path.read_bytes()
     if path.stem == "help":
         return path.read_bytes().replace(b"{pack_name}", manifest["header"]["name"].encode())
@@ -207,10 +212,6 @@ def build_pack():
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, pack_content(path, manifest))
-        for name, content in pyramid_functions():
-            entry = ZipInfo(name)
-            entry.create_system = 3
-            archive.writestr(entry, content)
         for direction, facing in enumerate(COMPASS):
             entry = ZipInfo(f"structures/squiggle/beds_{facing}.mcstructure")
             entry.create_system = 3
