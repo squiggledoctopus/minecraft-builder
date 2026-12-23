@@ -6,6 +6,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
+import bunker
 from bed_structure import bed_structure
 from pyramid import generate as pyramid_commands, shrine_commands
 
@@ -17,7 +18,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Source X at the near edge (Z=3) aligned with the player's path.
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
-    "castle": 22, "maze": 4, "pyramid": 34, "bunker": 5,
+    "castle": 22, "maze": 4, "pyramid": 34, "bunker": 0,
     "skyscraper": 13, "dungeon": 7, "treehouse": 11, "arena": 12,
     "house": 10, "village": 23,
 }
@@ -43,6 +44,10 @@ def commands(path, offset=(0, 0, 0)):
     lines = path.read_text(encoding="utf-8").splitlines()
     if path.stem == "pyramid":
         lines = pyramid_commands()
+    yield from parse_commands(path, lines, offset)
+
+
+def parse_commands(path, lines, offset=(0, 0, 0)):
     for line in lines:
         if not line or line.startswith("#"):
             continue
@@ -179,7 +184,28 @@ def pyramid_function(path):
     return ("\n".join(lines)+"\n").encode()
 
 
+def bunker_function(path):
+    # Offset Y at dispatch so both layouts share a single floor-relative plan.
+    variants = [(layout, facing, vector) for layout in ("deep", "hill")
+                for facing, vector in zip(COMPASS, VECTORS)]
+    exclusions = ",".join(f"tag=!sq_bunker_{layout}_{facing}" for layout, facing, _ in variants)
+    lines = [path.read_text().strip().replace("{exclusions}", exclusions)]
+    for layout, facing, vector in variants:
+        tag = f"sq_bunker_{layout}_{facing}"
+        guard = f"execute if entity @s[type=player,tag={tag}]"
+        for cmd in parse_commands(path, bunker.generate(layout)):
+            lines.append(f"{guard} run {oriented('bunker', cmd, vector)}")
+        dx, dz = vector
+        # Both exits, the door drive, farm and generator must be present.
+        for x, y, z, block in bunker.checks(layout):
+            guard += f" if block ~{dx*z+dz*x} ~{y} ~{dz*z-dx*x} minecraft:{block}"
+        lines.append(f"{guard} run tag @s remove {tag}")
+    return ("\n".join(lines)+"\n").encode()
+
+
 def pack_content(path, manifest):
+    if path.name == "bunker.mcfunction":
+        return bunker_function(path)
     if path.name == "manifest.json":
         return (json.dumps(manifest, indent=2) + "\n").encode()
     if path.stem == "pyramid":

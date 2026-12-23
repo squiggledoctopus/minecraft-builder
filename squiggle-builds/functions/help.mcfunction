@@ -11,6 +11,7 @@ say /function treehouse
 say /function arena
 say /function village
 say /function house
+say Last Bunker: face dry, level Overworld grass or stone. Allow 37 wide x 39 deep, 8 high. Digs up to 8 below or makes a grassy hill.
 say Lost Pyramid: allow 61 wide x 61 deep, clear 38 high on level ground. Replaces one layer below. Use flat Overworld land with open sky.
 say Canopy Retreat: face flat dry land, 25 x 25 (16 left, 8 right), clear 28 high. Overwrites 2 layers below. Follow lanterns to the stairs.
 say Squiggle Tower: flat 21 x 21, clear 56 high and 3 below. Gold marks stairs to the pool. Check bubbles before using the emerald lift.

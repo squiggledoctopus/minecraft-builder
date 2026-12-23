@@ -1,0 +1,101 @@
+"""Replay the shipped bunker variants. Redstone updates still need Bedrock."""
+import re
+import unittest
+from zipfile import ZipFile
+
+import bunker
+from test_structures import FUNCTIONS, blocks, reachable
+
+
+def model(layout):
+    return blocks("bunker", source="\n".join(bunker.generate(layout)))
+
+
+class LastBunker(unittest.TestCase):
+    def test_packaged_rotations(self):
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            header, *lines = pack.read("functions/bunker.mcfunction").decode().splitlines()
+        self.assertTrue(header.endswith("run scriptevent squiggle:bunker start"))
+        self.assertLess(len(lines)+1, 10000)
+        count = 0
+        for layout in ("deep", "hill"):
+            base = model(layout)
+            for heading, dx, dz, pillow, stair in [
+                ("south", 0, 1, "north", 3), ("west", -1, 0, "east", 0),
+                ("north", 0, -1, "south", 2), ("east", 1, 0, "west", 1)
+            ]:
+                tag = f"sq_bunker_{layout}_{heading}"
+                self.assertIn("tag=!" + tag, header)
+                guard = f"execute if entity @s[type=player,tag={tag}]"
+                variant = [line for line in lines if line.startswith(guard)]
+                count += len(variant)
+                check = variant.pop()
+                self.assertTrue(check.endswith("run tag @s remove " + tag))
+                source = "\n".join(line.removeprefix(guard + " run ") for line in variant)
+                world = blocks("bunker", source=source)
+                self.assertEqual(len(world), len(base))
+                for (x, y, z), block in base.items():
+                    self.assertEqual(world[dz*x+dx*z, y, dz*z-dx*x], block)
+                checks = re.findall(r"if block ~(-?\d+) ~(-?\d+) ~(-?\d+) minecraft:(\w+)", check)
+                self.assertGreaterEqual(len(checks), 6)
+                for x, y, z, block in checks:
+                    self.assertEqual(world[int(x), int(y), int(z)], block)
+                self.assertEqual(source.count("structure load squiggle:beds_" + pillow), 2)
+                self.assertIn(f'spruce_stairs ["weirdo_direction"={stair}', source)
+                axis = "east_west" if dx else "north_south"
+                self.assertEqual(source.count(f'"lever_direction"="up_{axis}"'), 3)
+                if layout == "deep":
+                    for slope in (stair, stair ^ 1):
+                        self.assertEqual(source.count(f'stone_brick_stairs ["weirdo_direction"={slope}'), 7)
+        self.assertEqual(count, len(lines))
+
+    def test_every_write_inside_inspected_volumes(self):
+        for layout in ("hill", "deep"):
+            world = model(layout)
+            for x, y, z in world:
+                if layout == "hill":
+                    self.assertTrue(abs(x) <= 18 and 3 <= z <= 41 and 0 <= y <= 8)
+                elif 11 <= z <= 33:
+                    self.assertTrue(abs(x) <= 12 and 0 <= y <= 8)
+                else:
+                    self.assertTrue(0 <= y <= 11 and (
+                        (3 <= z <= 10 and abs(x) <= 2) or (34 <= z <= 41 and 7 <= x <= 9)))
+                if world[x,y,z] in {"poppy", "cornflower", "dandelion"}:
+                    self.assertEqual(world[x,y-1,z], "grass_block")
+                if layout == "hill" and world[x,y,z] in {"grass_block", "oak_leaves"}:
+                    self.assertNotEqual(world.get((x,y-1,z)), "air", (x,y,z))
+
+    def test_routes_and_closed_door(self):
+        for layout, height in (("hill", 0), ("deep", 7)):
+            world = model(layout)
+            entry, exit_pad = (0,height,3), (8,height,41)
+            rooms = {(-3,0,14), (0,0,16), (7,0,16), (-7,0,16), (-8,0,28), (6,0,26)}
+            self.assertTrue((rooms | {exit_pad}) <= reachable(world, entry))
+            world[0,2,13] = "iron_block"
+            outside = reachable(world, entry)
+            self.assertIn((-3,0,12), outside)
+            self.assertFalse(rooms & outside)
+            self.assertTrue(rooms <= reachable(world, exit_pad))
+
+    def test_equipment_lighting_and_irrigation(self):
+        for layout in ("hill", "deep"):
+            world = model(layout)
+            self.assertEqual(list(world.values()).count("bed"), 8)
+            self.assertTrue({"crafting_table", "cartography_table", "chest", "barrel",
+                             "furnace", "smoker", "anvil"} <= set(world.values()))
+            self.assertEqual(world[0,4,13], "sticky_piston")
+            self.assertEqual(world[-2,2,13], "unpowered_repeater")
+            self.assertEqual(world[-1,3,13], "redstone_torch")
+            for x in range(-7, 3):
+                self.assertEqual(world[x,2,29], "redstone_wire")
+            self.assertEqual(list(world.values()).count("water"), 6)
+            for z in range(24,30):
+                self.assertEqual(world[9,1,z], "water")
+                self.assertEqual(world[9,2,z], "glass")
+                self.assertEqual(world[9,0,z], "smooth_stone")
+                for x in (7,8,10):
+                    self.assertEqual(world[x,1,z], "farmland")
+                    self.assertEqual(world[x,2,z], "carrots" if x == 10 else "wheat")
+                self.assertEqual(world[9,4,z], "sea_lantern")
+            for z in (23,30):
+                self.assertEqual(world[9,1,z], "spruce_planks")

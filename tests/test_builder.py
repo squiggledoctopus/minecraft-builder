@@ -109,7 +109,7 @@ class BuilderTests(unittest.TestCase):
                 self.page.get_by_text("Places to explore").click()
                 for feature in ("Treehouse · Canopy Retreat", "Skyscraper · Squiggle Tower",
                                 "House · Lantern Cottage", "Parkour · Sky Circuit", "Crownwater Castle",
-                                "take the stairs down", "The Lost Pyramid"):
+                                "take the stairs down", "The Lost Pyramid", "The Last Bunker"):
                     self.assertTrue(self.page.locator(".steps, details").get_by_text(feature).is_visible())
                 self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                 self.page.get_by_text("Places to explore").click()
