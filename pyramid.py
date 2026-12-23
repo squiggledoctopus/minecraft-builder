@@ -172,6 +172,99 @@ def chambers(p):
     p.box(-1, 13, 17, 0, 15, 17, GOLD)
 
 
+def shrine_commands():
+    """Run at the shrine lever. Check the actual beam and summit shutters."""
+    for dx, dz in ((0, 1), (-1, 0), (0, -1), (1, 0)):
+        def pos(x, y, z):
+            x, z = x-12, z-14
+            return f"~{dz*x+dx*z} ~{y-12} ~{dz*z-dx*x}"
+
+        checks = [(12, 11, 14, GEM), (12, 14, 15, "sea_lantern"),
+                  (15, 13, 17, GEM), (15, 11, 17, GLYPH), (15, 12, 17, GLYPH),
+                  (0, 10, 0, "beacon"), (0, 12, 0, "air"), (-1, 12, 0, GOLD),
+                  (4, 14, 5, "air")]
+        conditions = " ".join(f"if block {pos(x,y,z)} minecraft:{block}"
+                              for x, y, z, block in checks)
+        guard = f"execute if entity @s[type=player,tag=sq_shrine] {conditions} run "
+        yield guard + f"playsound tile.piston.in @s {pos(15, 12, 17)} 1 0.6"
+        yield guard + f"fill {pos(15, 11, 17)} {pos(15, 12, 17)} minecraft:air"
+
+
+def tomb(p):
+    # A violet stone under the sun, then three descending gold steps.
+    # Repeat the motif over the sealed entrance behind the Queen's shrine.
+    for x, y, z in [(-6, 3, -15), (15, 13, 17)]:
+        p.put(x, y, z, GEM)
+        p.put(x, y+1, z, LIGHT)
+    for i in range(3):
+        p.put(-6, 3-i, -14+i, GOLD)
+        p.put(14-i, 15-i, 17, GOLD)
+
+    # The dogleg hides the descent from the gallery even after discovery.
+    p.box(15, 11, 17, 15, 12, 17, GLYPH)
+    p.air(15, 11, 18, 15, 13, 18)
+    for i in range(10):
+        x, y = 14-i, 10-i
+        p.air(x, y+1, 18, x, y+4, 18)
+        p.steps(x, y, 18, 0)
+        if i in (1, 4, 7):
+            p.put(x, y+2, 19, LIGHT)
+            p.put(x, y+1, 19, GLYPH)
+    p.air(3, 1, 18, 4, 4, 18)
+
+    # Hall of the setting sun. The vault stays below the royal floor at Y=10.
+    emerald = "emerald_block"
+    p.box(-17, 0, 12, 2, 5, 24, DARK)
+    p.box(-17, 6, 13, 2, 7, 23, DARK)
+    p.air(-16, 1, 13, 1, 5, 23)
+    p.air(-15, 6, 14, 0, 6, 22)
+    p.air(-14, 7, 15, -1, 7, 21)
+    p.box(-14, 8, 15, -1, 8, 21, BLUE)
+    p.air(2, 1, 18, 2, 3, 18)
+    p.put(2, 0, 18, emerald)
+    p.put(2, 1, 18, "polished_blackstone_pressure_plate")
+    p.put(2, 4, 18, GEM)
+    p.box(-15, 0, 17, 1, 0, 19, "red_wool")
+    for z in (16, 20):
+        p.box(-15, 0, z, 1, 0, z, GOLD)
+    for x in (-14, -10, -6, -2):
+        for z in (14, 22):
+            p.box(x, 1, z, x, 6, z, GLYPH)
+            for y, block in ((1, GOLD), (4, LIGHT), (5, BLUE), (6, GOLD)):
+                p.put(x, y, z, block)
+        p.box(x, 8, 15, x, 8, 21, GOLD)
+        p.put(x, 8, 18, "sea_lantern")
+
+    # Twin jackals look down the aisle, with gold collars and emerald eyes.
+    for z in (15, 21):
+        p.box(-13, 1, z-1, -9, 1, z+1, STONE)
+        p.box(-13, 2, z-1, -11, 3, z+1, DARK)
+        p.box(-11, 4, z-1, -11, 4, z+1, GOLD)
+        p.box(-12, 5, z-1, -11, 5, z+1, DARK)
+        p.put(-10, 5, z, DARK)
+        for side in (-1, 1):
+            p.box(-10, 2, z+side, -9, 2, z+side, DARK)
+            p.put(-11, 5, z+side, emerald)
+            p.put(-12, 6, z+side, DARK)
+
+    # Sunburst, striped headdress and raised sarcophagus.
+    for z in range(15, 22):
+        half = min(2, 3-abs(z-18))
+        p.box(-16, 4-half, z, -16, 4+half, z, GOLD)
+    p.put(-16, 4, 18, LIGHT)
+    p.box(-15, 1, 17, -8, 1, 19, BLUE)
+    p.box(-12, 2, 17, -9, 2, 19, GOLD)
+    p.box(-12, 3, 17, -12, 3, 19, BLUE)
+    p.box(-11, 3, 18, -9, 3, 18, GOLD)
+    p.put(-11, 3, 18, emerald)
+    p.put(-14, 2, 18, "chest")
+    for x in (-15, -7, -3):
+        for z in (12, 24):
+            p.box(x, 1, z, x, 4, z, BLUE)
+            p.put(x, 2, z, emerald)
+            p.put(x, 3, z, "sea_lantern")
+
+
 def void(p):
     # Keep one full wall between the machine and the ascending gallery.
     p.box(-18, 10, -8, 8, 10, 8, DARK)
@@ -416,5 +509,6 @@ def generate():
     chambers(plan)
     void(plan)
     summit(plan)
+    tomb(plan)
     mechanisms(plan)
     return plan.lines

@@ -254,8 +254,8 @@ the site and orientation, checks capacity and requests the exact rectangle
 from `world.tickingAreaManager`. After verifying each chunk, the script calls
 the same function at the saved origin with a temporary heading tag. This skips
 the event and runs only the selected placements. The final check removes the tag
-if the beacon and all four foundation corners are present. After that check,
-the loader sends the player one friendly completion message. These checks
+if the beacon and all four foundation corners are present. After that check
+and furnishing, the loader sends the player one friendly completion message. These checks
 cannot prove every individual command worked. Failed writes cannot be rolled back.
 
 One request runs at a time per world. After 200 game ticks the loader stops waiting

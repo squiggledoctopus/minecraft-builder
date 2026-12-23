@@ -80,6 +80,7 @@ class PackTests(unittest.TestCase):
         with ZipFile(DOWNLOAD) as archive:
             lines = archive.read("functions/pyramid.mcfunction").decode().splitlines()
         tags = ["sq_pyramid_" + h for h in ("south", "west", "north", "east")]
+        tags.append("sq_shrine")
         exclusions = ",".join("tag=!" + tag for tag in tags)
         self.assertEqual(lines[0], f"execute as @s[type=player,{exclusions}] run scriptevent squiggle:pyramid start")
         # First pass has no heading. A tagged return cannot request another load.
