@@ -19,18 +19,23 @@ class PackTests(unittest.TestCase):
     def test_release_identity(self):
         manifest = json.loads((SOURCE / "manifest.json").read_bytes())
         header = manifest["header"]
-        module, = manifest["modules"]
+        module, script = manifest["modules"]
+        self.assertEqual(script["entry"], "scripts/main.js")
+        self.assertEqual(script["type"], "script")
+        self.assertEqual(script["language"], "javascript")
+        self.assertEqual(manifest["dependencies"], [{"module_name": "@minecraft/server", "version": "2.6.0"}])
+        self.assertEqual(len({part["uuid"] for part in (header, module, script)}), 3)
         self.assertEqual(manifest["format_version"], 2)
         self.assertEqual(module["type"], "data")
         self.assertEqual(header["uuid"], "4908f0b3-a83b-4525-bf85-9d944ea3fcbf")
         self.assertEqual(module["uuid"], "98f35608-cf99-4460-a8e8-199387747f27")
-        for part in (header, module):
+        for part in (header, module, script):
             self.assertEqual(UUID(part["uuid"]).version, 4)
             self.assertEqual(part["version"], [1, 0, 3])
         self.assertNotEqual(header["uuid"], module["uuid"])
         self.assertEqual(header["name"], "Squiggle Builds")
         self.assertEqual(header["description"], "Instant structures for Minecraft Bedrock.")
-        self.assertEqual(header["min_engine_version"], [1, 20, 10])
+        self.assertEqual(header["min_engine_version"], [1, 26, 10])
         self.assertEqual(manifest["metadata"]["authors"], ["SquiggleDoctopus"])
 
     def test_cottage_command_version(self):
@@ -76,8 +81,12 @@ class PackTests(unittest.TestCase):
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
         files.extend(f"structures/squiggle/beds_{d}.mcstructure" for d in ("north", "east", "south", "west"))
         with ZipFile(DOWNLOAD) as archive:
+            files.extend(["scripts/main.js", "scripts/construction.js"])
+            files.extend(f"functions/sq/pyramid/{d}.mcfunction" for d in ("north", "east", "south", "west"))
+            self.assertEqual(archive.read("functions/pyramid.mcfunction"),
+                             b"execute as @s[type=player] run scriptevent squiggle:pyramid start\n")
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
-            for name in BUILDS:
+            for name in BUILDS - {"pyramid"}:
                 self.assertIn(f"say Squiggle Builds: {name} complete!".encode(),
                               archive.read(f"functions/{name}.mcfunction"))
             for path in archive.namelist():

@@ -58,6 +58,16 @@ Tagline: **Big builds. Tiny commands.**
 - Keep the website catalogue, help function, manifest and documentation consistent with available public functions.
 - Do not advertise unfinished or removed structures.
 
+### Construction architecture
+
+- Minecraft functions define the structures. Python generates and rotates placements, then packages the functions and scripts deterministically. Keep block geometry and puzzle logic out of JavaScript.
+- Use JavaScript only to coordinate construction that needs loading. The pyramid is the only current user. Keep smaller builds on their existing command path.
+- Use stable Bedrock APIs without experiments. Verify the minimum engine version against Mojang's release metadata and assess compatibility across the whole pack.
+- Capture the invoking player's position, dimension and heading before waiting. Load only intersecting chunks, verify readiness before writing, and release promptly. Avoid background loops and permanent ticking areas.
+- Serialize requests, bound the wait, isolate request IDs and clean up on errors, disconnects and late resolution. A timed-out request must never build or release another request's area.
+- Keep success quiet. Give actionable player errors. Use the native Content Log for technical exceptions and opt-in debug detail. Never log player data, add telemetry or infer placement success from dispatch.
+- Exercise loading, rotation, failure and cleanup paths. Confirm real engine behaviour separately from simulated API tests.
+
 ## Packaging and releases
 
 - Treat source files as authoritative.
@@ -88,6 +98,7 @@ python -m playwright install chromium
 Run the complete test suite:
 
 ```sh
+node --test tests/construction.test.mjs
 python -m unittest discover -s tests -v
 ```
 

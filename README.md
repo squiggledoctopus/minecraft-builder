@@ -38,7 +38,7 @@ Playwright serves the local HTML and gallery images through offline request hand
 
 ## Squiggle Builds 1.0.3
 
-Instant structures for Minecraft Bedrock. Requires Bedrock 1.20.10 or later.
+Instant structures for Minecraft Bedrock. Requires Bedrock 26.10 or later. Leave experiments off.
 
 [Download Squiggle Builds](https://squiggledoctopus.github.io/minecraft-builder/downloads/SquiggleBuilds.mcpack)
 by SquiggleDoctopus. For review before deployment, use
@@ -46,7 +46,11 @@ by SquiggleDoctopus. For review before deployment, use
 
 ### Compatibility
 
-Played on Android and Fire tablets, and on PS5 through a Realm with the pack enabled and operator permissions. Consoles cannot import the pack directly. Bedrock on Windows and iOS may also work.
+The minimum rises from 1.20.10 to 26.10 for the whole pack. Bedrock loads the script
+module at activation, even for the eleven builds that still use plain functions.
+The browser generator works independently. Previous packs were played on Android
+and Fire tablets, and on PS5 through a Realm with the pack enabled and operator permissions.
+Repeat these checks with this integrated pack. Consoles cannot import the pack directly. Bedrock on Windows and iOS may also work.
 
 ### Before installing
 
@@ -104,11 +108,11 @@ Your starting column is never targeted.
 | `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
 
 The packager expands each template into four sets of relative coordinates.
-Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
+For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). No nearest-player lookup or shared state is involved.
+(`rym` and `ry`). The pyramid captures the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
-Use player chat. The manifest targets Bedrock 1.20.10 for the `=` block-state syntax. The packager rotates Bedrock stair slopes
+Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
@@ -118,9 +122,7 @@ and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/mai
 Choose a large, flat, dry site in the Overworld with open sky. Allow 30
 blocks on either side, 3–63 ahead and 38 clear above the surface. The build
 replaces one ground layer and clears the whole rectangle, including the
-forecourt. If you see “Pyramid site not ready”, check for overhead blocks,
-wait for the terrain to load and retry. If it persists, increase the world's
-simulation distance if possible.
+forecourt. Stand outside the site while the pack loads it automatically.
 Enter between the guardians. Leave room between separate builds.
 
 ### Sleeping in the Overworld
@@ -216,9 +218,8 @@ Use a normal walk and avoid sprinting past the water.
 
 The packager adds the header version to the Minecraft display name and help text. Older installed packs keep their original names.
 
-Edit `squiggle-builds/manifest.json` and the plain function files in
-`squiggle-builds/functions/`. Keep both UUIDs stable and bump both version
-arrays together for releases. From the repository root with Python 3.12, run
+Edit the manifest, functions and scripts under `squiggle-builds/`.
+Keep the header and module UUIDs stable and bump their versions together for releases. From the repository root with Python 3.12, run
 
 ```sh
 python build_pack.py
@@ -227,11 +228,16 @@ python -m unittest discover -s tests -p 'test_structures.py' -v
 python -m unittest discover -s tests -p 'test_pyramid.py' -v
 ```
 
-These commands use only the Python standard library.
+These commands use only the Python standard library. Run the loader tests with
+`node --test tests/construction.test.mjs` (Node 22, no npm install). CI runs
+these alongside the full Python suite including Playwright.
+
 The packager expands the cottage into house and village and the watchtower
 into all four corners of the castle. It repeats the tower stair flight eight times
 and rotates wall signs using Bedrock `facing_direction` values 2–5. It also expands the treehouse boughs and swaps horizontal log axes on quarter turns. Install the built
-archive. The helpers stay out of autocomplete. Castle clearance uses two
+archive. Template helpers stay out of autocomplete. The pyramid ships four
+tag-guarded functions under `sq/pyramid/` which may appear in suggestions.
+Use the public `/function pyramid` command. Castle clearance uses two
 18,252-block fills. The generated castle stays below Bedrock’s
 [10,000-command limit](https://learn.microsoft.com/en-us/minecraft/creator/documents/functionsintroduction)
 including all four headings.
@@ -239,6 +245,26 @@ including all four headings.
 Commit the rebuilt download with
 the source. GitHub Actions runs the pack tests alongside the browser tests
 and compares a fresh in-memory build with the committed archive.
+
+### Construction and diagnostics
+
+The manifest uses engine [1, 26, 10] and the stable
+[`@minecraft/server` 2.6.0 bindings shipped with Bedrock 26.10](https://github.com/Mojang/bedrock-samples/blob/v1.26.10.4/metadata/script_modules/@minecraft/server-bindings_2.6.0.json).
+Only the pyramid sends a script event. JavaScript saves the site and orientation,
+checks capacity and requests the exact rectangle from `world.tickingAreaManager`.
+It verifies each intersecting chunk before dispatching one generated function.
+A temporary player tag gates the placements. Reaching the final tag removal
+cannot prove every individual command worked. Failed writes cannot be rolled back.
+
+One request runs at a time per world. After 200 game ticks the loader stops waiting
+and accepts new builds. Late completion only cleans up the old area. Normal cleanup
+follows four ticks for function execution and block updates. Removal errors get
+one retry. No polling runs between requests. A server shutdown or persistent API
+failure can interrupt cleanup.
+
+For local diagnostics enable Minecraft's Content Log. Set `DEBUG` in
+`scripts/construction.js` to true and rebuild for heading and tick timings.
+Keep debug off in distributed packs. The loader sends no external data.
 
 <details>
 <summary>Developer notes and Bedrock acceptance checklist for the Lost Pyramid (spoilers)</summary>
@@ -272,19 +298,18 @@ The lower shell was missing around the stairs. The old fills extended
 The owner confirmed the revised base sits on the ground in 39c93fa and
 saw the sanctuary lamp light. On f6a6386 the owner reported one successful
 placement followed by intermittent missing corners and floors. Unloaded
-chunks are suspected. Before clearing, the pack now checks for air at Y +37
-every 15 blocks across the site, including both edges. A temporary player tag
-gates all writes and the completion message and is removed afterwards.
-This samples every horizontal chunk but cannot force loading or guarantee
-that Bedrock rejects unavailable air probes. On device, repeat placements
-from different positions at low simulation distance. Check that unavailable
-sites give a warning with no changes and successful sites have intact rear
-corners and floors. Also check the recessed
-lever from both sides, the enclosed summit landing and the water return.
+chunks are suspected. In standalone beta 8b5f046 the owner reported five intact
+pyramids, working puzzles and no noticeable delay. Device, game version,
+simulation distance, headings and cleanup were not independently verified.
+The integrated pack still needs the checks below.
+
 The Python tests check geometry and
 expected steady states, not redstone updates, note playback or beacon timing.
 
-1. In a disposable flat world, try all four headings with different pitch.
+1. Activate only this pack in a fresh flat Creative world with cheats on and
+   experiments off. Use the normal simulation distance. Try four headings
+   from different chunk offsets, then turn immediately after invoking.
+   Expect quiet construction at the original site with intact rear corners and floors.
    Check the starting column, full casing and clear sky. Confirm no command
    errors, beam, lit station lamps, leaks or open gates on first load.
 2. Walk in Survival through the descent and Gallery. Use the Queen’s lever
@@ -298,6 +323,9 @@ expected steady states, not redstone updates, note playback or beacon timing.
    while a second player is upstairs and check the water landing. Turn all
    levers off, replay, reload mid-puzzle and verify a second non-overlapping
    pyramid starts dormant and stays independent.
+5. Try overlapping requests, switch dimension or disconnect during loading,
+   then retry. Check the Content Log, no delayed duplicate builds and no
+   loss of capacity after repeated placements. Smoke-test help and the other builds.
 
 </details>
 

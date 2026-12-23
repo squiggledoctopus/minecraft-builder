@@ -589,6 +589,8 @@ class StructureTests(unittest.TestCase):
             for name in BOUNDS:
                 with self.subTest(name=name):
                     lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                    if name == "pyramid":
+                        lines = pyramid_lines(pack)
                     world = blocks(name, source="\n".join(dispatch(lines, 0)))
                     # Facing south, positive X is left. README uses positive right.
                     axes = zip(*((-x, y, z) for x, y, z in world))
@@ -606,12 +608,16 @@ class StructureTests(unittest.TestCase):
             for name in BOUNDS:
                 source = blocks(name)
                 lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                if name == "pyramid":
+                    lines = pyramid_lines(pack)
                 for yaw, dx, dz in [(0, 0, 1), (90, -1, 0), (-90, 1, 0), (180, 0, -1)]:
                     with self.subTest(name=name, yaw=yaw):
                         selected = dispatch(lines, yaw)
-                        guard_lines = 7 if name == "pyramid" else 0
-                        self.assertEqual(len(selected), (len(lines) - guard_lines - 1) // 4 + 1)
-                        self.assertTrue(selected[-1].startswith("say Squiggle Builds:"))
+                        if name == "pyramid":
+                            self.assertEqual(len(selected), len(pyramid.generate()))
+                        else:
+                            self.assertEqual(len(selected), (len(lines) - 1) // 4 + 1)
+                            self.assertTrue(selected[-1].startswith("say Squiggle Builds:"))
                         actual = blocks(name, source="\n".join(selected))
                         aligned = {}
                         for (x, y, z), block in actual.items():
@@ -648,37 +654,36 @@ class StructureTests(unittest.TestCase):
                 self.assertEqual(dispatch(lines, yaw), dispatch(lines, cardinal), yaw)
 
 
-def dispatch(lines, yaw, air=lambda x, y, z: True):
-    """Model inclusive yaw filters on the invoking player only."""
+def pyramid_lines(pack):
+    headings = {}
+    for yaw, heading in [(0, "south"), (90, "west"), (-90, "east"), (180, "north")]:
+        tag = "sq_pyramid_" + heading
+        lines = pack.read(f"functions/sq/pyramid/{heading}.mcfunction").decode().splitlines()
+        assert lines.pop() == f"tag @s remove {tag}"
+        guard = f"execute if entity @s[type=player,tag={tag}] run "
+        assert all(line.startswith(guard) for line in lines)
+        headings[yaw] = [line[len(guard):] for line in lines]
+    return headings
+
+
+def dispatch(lines, yaw):
+    """Model the packaged commands for a heading."""
+    if isinstance(lines, dict):
+        return lines[yaw]
     active = []
-    tags = set()
     for line in lines:
         prefix, command = line.split(" run ")
         tokens = prefix.split()
         assert tokens.pop(0) == "execute" and "type=player" in prefix
         enabled = True
         while tokens:
-            if tokens[:2] == ["if", "block"]:
-                assert tokens[5] == "minecraft:air"
-                enabled = enabled and air(*(int(t[1:]) for t in tokens[2:5]))
-                tokens = tokens[6:]
-                continue
             condition, entity, selector = tokens[:3]
             tokens = tokens[3:]
             assert condition in ("if", "unless") and entity == "entity"
-            tag = re.search(r",tag=(!?)(\w+)", selector)
-            if tag:
-                enabled &= (tag[2] in tags) != bool(tag[1])
-                selector = selector.replace(tag[0], "")
             match = re.fullmatch(r"@s\[(?:type=player,?)?(?:rym=(-?\d+),ry=(-?\d+))?\]", selector)
             assert match, selector
             low, high = map(int, match.groups()) if match[1] else (-180, 180)
             enabled &= (low <= yaw <= high) == (condition == "if")
         if enabled:
-            if command.startswith("tag @s "):
-                _, _, operation, tag = command.split()
-                {"add": tags.add, "remove": tags.discard}[operation](tag)
-            else:
-                active.append(command)
-    assert not tags
+            active.append(command)
     return active

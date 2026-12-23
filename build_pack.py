@@ -42,7 +42,7 @@ def commands(path, offset=(0, 0, 0)):
     """Flatten shared template calls before rotating their absolute template points."""
     lines = path.read_text(encoding="utf-8").splitlines()
     if path.stem == "pyramid":
-        lines = pyramid_commands() + lines
+        lines = pyramid_commands()
     for line in lines:
         if not line or line.startswith("#"):
             continue
@@ -155,29 +155,23 @@ def oriented(name, command, direction):
     return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords), *args])
 
 
-def guard_pyramid(lines):
-    # Positive air checks fail closed for unavailable chunks. Include both edges
-    # and leave no gap large enough to skip a 16-block chunk at any alignment.
-    tag = "squiggle_pyramid_ready"
-    cleanup = f"execute if entity @s[type=player,tag={tag}] run tag @s remove {tag}"
-    yield cleanup
-    for (dx, dz), condition in DIRECTIONS.items():
-        probes = " ".join(
-            f"if block ~{dx*z+dz*x} ~37 ~{dz*z-dx*x} minecraft:air"
-            for x in range(-30, 31, 15) for z in range(3, 64, 15)
-        )
-        yield f"execute {condition} {probes} run tag @s add {tag}"
-    yield (f"execute if entity @s[type=player,tag=!{tag}] run say Squiggle Builds: "
-           "Pyramid site not ready. Check for clear sky, wait for chunks to load "
-           "and retry. Try a higher simulation distance if needed.")
-    for line in lines:
-        yield line.replace("@s[type=player", f"@s[type=player,tag={tag}", 1)
-    yield cleanup
+def pyramid_functions():
+    # Keep the beta's four fixed headings. Looking around during loading
+    # must never redirect placements outside the requested chunks.
+    template = list(commands(SOURCE / "functions/pyramid.mcfunction"))
+    for heading, direction in zip(COMPASS, VECTORS):
+        tag = f"sq_pyramid_{heading}"
+        guard = f"execute if entity @s[type=player,tag={tag}] run "
+        lines = [guard + oriented("pyramid", cmd, direction) for cmd in template]
+        lines.append(f"tag @s remove {tag}")
+        yield f"functions/sq/pyramid/{heading}.mcfunction", ("\n".join(lines)+"\n").encode()
 
 
 def pack_content(path, manifest):
     if path.name == "manifest.json":
         return (json.dumps(manifest, indent=2) + "\n").encode()
+    if path.stem == "pyramid" or path.suffix == ".js":
+        return path.read_bytes()
     if path.stem == "help":
         return path.read_bytes().replace(b"{pack_name}", manifest["header"]["name"].encode())
     lines = []
@@ -187,8 +181,6 @@ def pack_content(path, manifest):
         else:
             for direction, condition in DIRECTIONS.items():
                 lines.append(f"execute {condition} run {oriented(path.stem, command, direction)}")
-    if path.stem == "pyramid":
-        lines = guard_pyramid(lines)
     return ("\n".join(lines) + "\n").encode()
 
 
@@ -199,13 +191,18 @@ def build_pack():
     functions = sorted((SOURCE / "functions").glob("*.mcfunction"))
     output = BytesIO()
     with ZipFile(output, "w") as archive:
-        for path in [SOURCE / "manifest.json", *functions]:
+        scripts = sorted((SOURCE / "scripts").glob("*.js"))
+        for path in [SOURCE / "manifest.json", *functions, *scripts]:
             # ZipInfo defaults to a fixed timestamp and uncompressed storage.
             # Ignore local file permissions and platform differences as well.
             entry = ZipInfo(path.relative_to(SOURCE).as_posix())
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, pack_content(path, manifest))
+        for name, content in pyramid_functions():
+            entry = ZipInfo(name)
+            entry.create_system = 3
+            archive.writestr(entry, content)
         for direction, facing in enumerate(COMPASS):
             entry = ZipInfo(f"structures/squiggle/beds_{facing}.mcstructure")
             entry.create_system = 3

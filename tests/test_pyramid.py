@@ -5,7 +5,7 @@ import unittest
 from itertools import product
 from zipfile import ZipFile
 
-from test_structures import FUNCTIONS, blocks, dispatch, reachable
+from test_structures import FUNCTIONS, blocks, dispatch, pyramid_lines, reachable
 
 # The repeater points its input, rather than its output, in this direction.
 SIDES = ("south", "west", "north", "east")
@@ -16,31 +16,10 @@ class PyramidTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
-            cls.lines = pack.read("functions/pyramid.mcfunction").decode().splitlines()
+            cls.lines = pyramid_lines(pack)
         cls.commands = dispatch(cls.lines, 0)
         world = blocks("pyramid", source="\n".join(cls.commands))
         cls.world = {(x, y, z-36): b for (x, y, z), b in world.items()}
-
-    def test_site_guard(self):
-        for yaw, (dx, dz) in zip((0, 90, 180, -90), VECTORS):
-            probes = set()
-            def record(x, y, z):
-                self.assertEqual(y, 37)
-                probes.add((dx*x + dz*z, dz*x - dx*z))
-                return True
-
-            dispatch(self.lines, yaw, record)
-            for a, b in product(range(16), repeat=2):
-                covered = {((a+f)//16, (b+s)//16) for f, s in probes}
-                expected = set(product(range((a+3)//16, (a+63)//16+1),
-                                       range((b-30)//16, (b+30)//16+1)))
-                self.assertEqual(covered, expected)
-            for side in (-30, 30):
-                def available(x, y, z):
-                    return (dx*x + dz*z, dz*x - dx*z) != (63, side)
-                result = dispatch(self.lines, yaw, available)
-                self.assertEqual(len(result), 1)
-                self.assertTrue(result[0].startswith("say Squiggle Builds: Pyramid site not ready"))
 
     def test_lower_shell_with_limited_reach(self):
         # Model a world where a fill fails if any corner is 64 blocks ahead.
@@ -156,7 +135,7 @@ class PyramidTests(unittest.TestCase):
         self.assertEqual(w[0, 12, 0], "air")
         for y in range(11, 38):
             self.assertIn(w[0, y, 0], {"glass", "yellow_stained_glass", "air"})
-        self.assertIn("minecraft:beacon", self.commands[-2])
+        self.assertIn("minecraft:beacon", self.commands[-1])
 
     def test_local_controls(self):
         w = self.world
