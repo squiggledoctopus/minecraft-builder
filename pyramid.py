@@ -200,10 +200,18 @@ def void(p):
         for i, h in enumerate((2, 4, 1)):
             p.box(x+i, 11, z, x+i, 10+h, z, GEM)
         p.put(x+1, 11, z, "sea_lantern")
-    # Twin amethyst marks repeat the sanctuary clue on both sides.
+    # Face both sides of the mechanism. Leave the two-block passage and
+    # the neighbouring amethyst recess open, including the lever sightline.
     for z in (8, 10):
+        p.box(-2, 13, z, 2, 14, z, "red_sandstone")
+        for x in (-2, 2):
+            p.box(x, 11, z, x, 13, z, "chiseled_red_sandstone")
+            p.put(x, 14, z, GOLD)
+        p.box(-1, 14, z, 1, 14, z, BLUE)
+        p.put(0, 14, z, GOLD)
         p.put(3, 10, z, GEM)
         p.put(0, 10, z, COPPER)
+
     p.box(-1, 11, 9, 1, 13, 9, "red_sandstone")
     p.air(0, 11, 9, 0, 12, 9)
     p.put(3, 12, 9, GEM)
@@ -218,7 +226,14 @@ def summit(p):
         p.steps(6, 11+i, i+1, 2, 2)
     p.box(4, 10, 4, 7, 13, 4, STONE)
     p.box(4, 10, 5, 4, 13, 7, STONE)
-    p.box(3, 14, 5, 5, 16, 5, DARK)
+    # Carry the jambs down to the floor and close the open side of the
+    # approach. The splash chute is accessible only beyond the shutter.
+    for x in (3, 5):
+        p.box(x, 11, 5, x, 16, 5, DARK)
+        p.put(x, 16, 5, GLYPH)
+    p.box(6, 11, 5, 7, 16, 5, STONE)
+    p.box(6, 14, 5, 7, 14, 5, GLYPH)
+    p.put(6, 15, 5, LIGHT)
     p.air(4, 14, 5, 4, 15, 5)
     p.box(3, 14, 4, 3, 14, 4, "oak_fence")
     p.box(5, 14, 1, 5, 14, 3, "glass")
@@ -227,7 +242,8 @@ def summit(p):
     p.put(5, 9, 6, "sea_lantern")
     # A one-way splash landing beside the first turn allows return after reset.
     p.box(4, 13, 8, 5, 13, 8, STONE)
-    p.put(5, 13, 7, STONE)
+    p.box(5, 11, 7, 5, 13, 7, "prismarine")
+    p.put(5, 12, 7, "sea_lantern")
     p.put(3, 13, 4, COPPER)
     p.put(5, 14, 7, "oak_fence")
     p.box(4, 14, 8, 5, 14, 8, "oak_fence")

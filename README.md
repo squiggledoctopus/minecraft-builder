@@ -267,8 +267,10 @@ summit stair lands in water if another player resets the machine.
 The owner activated the beacon on the first review build (8339d5f).
 The lower shell was missing around the stairs. The old fills extended
 70 blocks ahead, so an unloaded far edge could cancel entire layers.
-The revised footprint and smaller fills still need an in-game check.
-Verify the base on all four sides and check the stairs from outside. The Python tests check geometry and
+The owner confirmed the revised base sits on the ground in 39c93fa and
+saw the sanctuary lamp light. After the trim changes, check the recessed
+lever from both sides, the enclosed summit landing and the water return.
+The Python tests check geometry and
 expected steady states, not redstone updates, note playback or beacon timing.
 
 1. In a disposable flat world, try all four headings with different pitch.

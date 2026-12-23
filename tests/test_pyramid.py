@@ -43,6 +43,27 @@ class PyramidTests(unittest.TestCase):
                 for point in edges:
                     self.assertNotEqual(self.world[point], "air", point)
 
+    def test_door_faces_and_summit_landing(self):
+        w = self.world
+        for z in (8, 10):
+            # Cover piston, torch and repeater from both rooms.
+            for x, y in ((0, 14), (0, 13), (1, 13), (2, 12)):
+                self.assertIn(w[x, y, z], {"red_sandstone", "chiseled_red_sandstone", "gold_block"})
+            for y in (11, 12):
+                self.assertEqual(w[0, y, z], "air")
+            for y in (11, 12, 13):
+                self.assertEqual(w[3, y, z], "air")
+        for x in (3, 5, 6, 7):
+            for y in range(11, 17):
+                self.assertNotEqual(w[x, y, 5], "air")
+        for y in (14, 15):
+            self.assertEqual(w[4, y, 5], "air")
+            self.assertEqual(w[4, y, 6], "air")
+        for x in (5, 6):
+            self.assertEqual(w[x, 10, 6], "water")
+            for y in (11, 12, 13):
+                self.assertEqual(w[x, y, 6], "air")
+
     def test_journey_and_return(self):
         w = self.world.copy()
         start = (0, 0, -33)
