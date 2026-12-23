@@ -309,6 +309,10 @@ its completion message. On e651827 the owner saw four internal pyramid
 directions in autocomplete. Check that typing `/function pyramid` now suggests
 only the public command and each invocation builds once.
 
+The owner reported a successful in-game playtest of the optional discovery
+on 68f876c. Device, game version, heading and behaviour after reload remain
+unconfirmed.
+
 The Python tests check geometry and
 expected steady states, not redstone updates, note playback or beacon timing.
 
