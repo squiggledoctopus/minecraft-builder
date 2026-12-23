@@ -11,26 +11,31 @@ from build_pack import build_pack
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
-ORIGINAL = {"maze", "pyramid", "bunker", "bridge"}
-BUILDS = ORIGINAL | {"skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
+ORIGINAL = {"maze", "bunker", "bridge"}
+BUILDS = ORIGINAL | {"pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
 
 
 class PackTests(unittest.TestCase):
     def test_release_identity(self):
         manifest = json.loads((SOURCE / "manifest.json").read_bytes())
         header = manifest["header"]
-        module, = manifest["modules"]
+        module, script = manifest["modules"]
+        self.assertEqual(script["entry"], "scripts/main.js")
+        self.assertEqual(script["type"], "script")
+        self.assertEqual(script["language"], "javascript")
+        self.assertEqual(manifest["dependencies"], [{"module_name": "@minecraft/server", "version": "2.6.0"}])
+        self.assertEqual(len({part["uuid"] for part in (header, module, script)}), 3)
         self.assertEqual(manifest["format_version"], 2)
         self.assertEqual(module["type"], "data")
         self.assertEqual(header["uuid"], "4908f0b3-a83b-4525-bf85-9d944ea3fcbf")
         self.assertEqual(module["uuid"], "98f35608-cf99-4460-a8e8-199387747f27")
-        for part in (header, module):
+        for part in (header, module, script):
             self.assertEqual(UUID(part["uuid"]).version, 4)
             self.assertEqual(part["version"], [1, 0, 3])
         self.assertNotEqual(header["uuid"], module["uuid"])
         self.assertEqual(header["name"], "Squiggle Builds")
         self.assertEqual(header["description"], "Instant structures for Minecraft Bedrock.")
-        self.assertEqual(header["min_engine_version"], [1, 20, 10])
+        self.assertEqual(header["min_engine_version"], [1, 26, 10])
         self.assertEqual(manifest["metadata"]["authors"], ["SquiggleDoctopus"])
 
     def test_cottage_command_version(self):
@@ -43,11 +48,11 @@ class PackTests(unittest.TestCase):
                 self.assertGreaterEqual(header["min_engine_version"], [1, 20, 10])
 
     def test_original_build_commands(self):
-        # Preserve the four unchanged original functions without shipping the development pack.
+        # Preserve the three unchanged original functions without shipping the development pack.
         commands = b"".join((SOURCE / "functions" / f"{name}.mcfunction").read_bytes()
                             for name in sorted(ORIGINAL))
         self.assertEqual(hashlib.sha256(commands).hexdigest(),
-                         "519ca2badd501f051f43099cde4867507f9786caf8ab570cd14b1d04c2dd6161")
+                         "011f0089c46adc9482e11efb62c72e2392ce6be9f6ef6baa613f24a4db78702f")
 
     def test_help(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -61,7 +66,8 @@ class PackTests(unittest.TestCase):
         self.assertIn("Crownwater Castle: 39 x 39, clear 24 high", lines[-3])
         self.assertIn("Canopy Retreat: face flat dry land, 25 x 25 (16 left, 8 right), clear 28 high", lines[-5])
         self.assertIn("Squiggle Tower: flat 21 x 21, clear 56 high and 3 below", lines[-4])
-        self.assertCountEqual(lines[1:-5], [f"say /function {name}" for name in BUILDS])
+        self.assertIn("Lost Pyramid: allow 61 wide x 61 deep, clear 38 high", lines[-6])
+        self.assertCountEqual(lines[1:-6], [f"say /function {name}" for name in BUILDS])
 
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -70,13 +76,27 @@ class PackTests(unittest.TestCase):
             self.assertIn(b"Emerald to gold, 29 jumps", course)
             self.assertNotIn(b"minecraft:lava", course)
 
+    def test_pyramid_entry_and_tagged_return(self):
+        with ZipFile(DOWNLOAD) as archive:
+            lines = archive.read("functions/pyramid.mcfunction").decode().splitlines()
+        tags = ["sq_pyramid_" + h for h in ("south", "west", "north", "east")]
+        exclusions = ",".join("tag=!" + tag for tag in tags)
+        self.assertEqual(lines[0], f"execute as @s[type=player,{exclusions}] run scriptevent squiggle:pyramid start")
+        # First pass has no heading. A tagged return cannot request another load.
+        for line in lines[1:]:
+            self.assertTrue(any(line.startswith(f"execute if entity @s[type=player,tag={tag}] ")
+                                for tag in tags), line)
+            self.assertNotIn("scriptevent", line)
+            self.assertNotIn("run function", line)
+
     def test_download_matches_source(self):
         self.assertEqual(DOWNLOAD.read_bytes(), build_pack(), "Run python build_pack.py")
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
         files.extend(f"structures/squiggle/beds_{d}.mcstructure" for d in ("north", "east", "south", "west"))
         with ZipFile(DOWNLOAD) as archive:
+            files.extend(["scripts/main.js", "scripts/construction.js"])
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
-            for name in BUILDS:
+            for name in BUILDS - {"pyramid"}:
                 self.assertIn(f"say Squiggle Builds: {name} complete!".encode(),
                               archive.read(f"functions/{name}.mcfunction"))
             for path in archive.namelist():

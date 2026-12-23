@@ -7,13 +7,14 @@ from itertools import product
 from pathlib import Path
 
 from bed_reader import expand_beds
+import pyramid
 
 FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
 # Inclusive template bounds before rotation.
 BOUNDS = {
     "castle": ((3, 41), (-1, 23), (3, 41)),
     "maze": ((3, 21), (-1, 2), (3, 21)),
-    "pyramid": ((3, 23), (-1, 9), (3, 23)),
+    "pyramid": ((4, 64), (-1, 37), (3, 63)),
     "bunker": ((3, 17), (-6, 0), (3, 17)),
     "bridge": ((3, 27), (-5, 1), (3, 7)),
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
@@ -25,6 +26,14 @@ BOUNDS = {
     "village": ((3, 43), (-2, 15), (3, 40)),
 }
 
+
+REDSTONE_STATES = {
+    "sticky_piston": r'\["facing_direction"=[0-5]\]',
+    "lever": r'\["lever_direction"="up_(north_south|east_west)","open_bit"=false\]',
+    "unpowered_repeater": r'\["minecraft:cardinal_direction"="(north|south|east|west)","repeater_delay"=[0-3]\]',
+    "redstone_torch": r'\["torch_facing_direction"="top"\]',
+    "unlit_redstone_torch": r'\["torch_facing_direction"="top"\]',
+}
 
 BED_STATE = re.compile(r'\["direction"=([0-3]),"head_piece_bit"=(true|false),"occupied_bit"=false\]')
 
@@ -38,6 +47,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
     world = {}
     if source is None:
         source = (FUNCTIONS / f"{name}.mcfunction").read_text()
+        if name == "pyramid":
+            source = "\n".join(pyramid.generate())
     for line in (cmd for raw in source.splitlines() for cmd in expand_beds(raw)):
         if not line or line.startswith(("#", "say ")):
             continue
@@ -54,6 +65,10 @@ def blocks(name, origin=(0, 0, 0), source=None):
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
         mode = args[1:]
+        if block in REDSTONE_STATES:
+            if len(mode) != 1 or not re.fullmatch(REDSTONE_STATES[block], mode[0]):
+                raise ValueError(line)
+            mode = []
         if block == "bed":
             if parts[0] != "setblock" or len(mode) != 1 or not BED_STATE.fullmatch(mode[0]):
                 raise ValueError(line)
@@ -70,7 +85,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             if len(mode) != 1 or not re.fullmatch(r'\["facing_direction"=[2-5]\]', mode[0]):
                 raise ValueError(line)
             mode = []
-        if block in ("dark_oak_stairs", "spruce_stairs"):
+        if block in ("dark_oak_stairs", "spruce_stairs", "sandstone_stairs"):
             if len(mode) != 1 or not re.fullmatch(
                     r'\["weirdo_direction"=[0-3],"upside_down_bit"=false\]', mode[0]):
                 raise ValueError(line)
@@ -430,6 +445,8 @@ class StructureTests(unittest.TestCase):
 
     def test_access_routes(self):
         routes = {
+            "pyramid": ((34, 0, 3), [(34, 6, 11), (34, 0, 22), (46, 10, 41),
+                                      (46, 10, 47), (34, 10, 47)]),
             "dungeon": ((7, -1, 3), [(7, -1, 23), (13, -1, 14)]),
             "treehouse": ((11, -1, 3), [(13, 10, 7), (17, 10, 10), (13, 10, 10),
                                           (25, 10, 12), (7, 25, 12)]),
@@ -572,6 +589,8 @@ class StructureTests(unittest.TestCase):
             for name in BOUNDS:
                 with self.subTest(name=name):
                     lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                    if name == "pyramid":
+                        lines = pyramid_lines(pack)
                     world = blocks(name, source="\n".join(dispatch(lines, 0)))
                     # Facing south, positive X is left. README uses positive right.
                     axes = zip(*((-x, y, z) for x, y, z in world))
@@ -583,17 +602,22 @@ class StructureTests(unittest.TestCase):
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
-        entrances = dict(castle=22, maze=4, pyramid=13, bunker=5, skyscraper=13,
+        entrances = dict(castle=22, maze=4, pyramid=34, bunker=5, skyscraper=13,
                          dungeon=7, treehouse=11, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
                 source = blocks(name)
                 lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                if name == "pyramid":
+                    lines = pyramid_lines(pack)
                 for yaw, dx, dz in [(0, 0, 1), (90, -1, 0), (-90, 1, 0), (180, 0, -1)]:
                     with self.subTest(name=name, yaw=yaw):
                         selected = dispatch(lines, yaw)
-                        self.assertEqual(len(selected), (len(lines) - 1) // 4 + 1)
-                        self.assertTrue(selected[-1].startswith("say Squiggle Builds:"))
+                        if name == "pyramid":
+                            self.assertEqual(len(selected), len(pyramid.generate()))
+                        else:
+                            self.assertEqual(len(selected), (len(lines) - 1) // 4 + 1)
+                            self.assertTrue(selected[-1].startswith("say Squiggle Builds:"))
                         actual = blocks(name, source="\n".join(selected))
                         aligned = {}
                         for (x, y, z), block in actual.items():
@@ -630,8 +654,31 @@ class StructureTests(unittest.TestCase):
                 self.assertEqual(dispatch(lines, yaw), dispatch(lines, cardinal), yaw)
 
 
+def pyramid_lines(pack):
+    headings = {}
+    combined = pack.read("functions/pyramid.mcfunction").decode().splitlines()[1:]
+    for yaw, heading in [(0, "south"), (90, "west"), (-90, "east"), (180, "north")]:
+        tag = "sq_pyramid_" + heading
+        lines = [line for line in combined if f"tag={tag}]" in line]
+        confirmation = lines.pop()
+        assert confirmation.startswith(f"execute if entity @s[type=player,tag={tag}] if block ")
+        assert confirmation.endswith(f" run tag @s remove {tag}")
+        checks = re.findall(r"if block ~(-?\d+) ~(-?\d+) ~(-?\d+) minecraft:(\w+)", confirmation)
+        dx, dz = {0: (0, 1), 90: (-1, 0), -90: (1, 0), 180: (0, -1)}[yaw]
+        expected = {(dx*36, 10, dz*36, "beacon")}
+        expected.update((dx*f+dz*s, -1, dz*f-dx*s, "sandstone")
+                        for s in (-30, 30) for f in (3, 63))
+        assert {(int(x), int(y), int(z), b) for x, y, z, b in checks} == expected
+        guard = f"execute if entity @s[type=player,tag={tag}] run "
+        assert all(line.startswith(guard) for line in lines)
+        headings[yaw] = [line[len(guard):] for line in lines]
+    return headings
+
+
 def dispatch(lines, yaw):
-    """Model inclusive yaw filters on the invoking player only."""
+    """Model the packaged commands for a heading."""
+    if isinstance(lines, dict):
+        return lines[yaw]
     active = []
     for line in lines:
         prefix, command = line.split(" run ")

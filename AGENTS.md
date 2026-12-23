@@ -54,9 +54,21 @@ Tagline: **Big builds. Tiny commands.**
 - Avoid modifying the player's starting column.
 - Document inclusive construction bounds and terrain requirements.
 - Prioritise playable, accessible structures over purely decorative geometry.
-- Keep implementation helpers out of the distributed pack where possible. Use the existing build-time expansion mechanism.
+- Package only public build functions and help. Bedrock lists nested function files in autocomplete. Expand helpers and directional variants into their public function at build time and test the archive’s complete function list.
 - Keep the website catalogue, help function, manifest and documentation consistent with available public functions.
 - Do not advertise unfinished or removed structures.
+
+### Construction architecture
+
+- Minecraft functions define the structures. Python generates and rotates placements, then packages the functions and scripts deterministically. Keep block geometry and puzzle logic out of JavaScript.
+- Use JavaScript only to coordinate construction that needs loading. The pyramid is the only current user. Keep smaller builds on their existing command path.
+- Use stable Bedrock APIs without experiments. Verify the minimum engine version against Mojang's release metadata and assess compatibility across the whole pack.
+- Capture the invoking player's position, dimension and heading before waiting. Load only intersecting chunks, verify readiness before writing, and release promptly. Avoid background loops and permanent ticking areas.
+- Serialize requests, bound the wait, isolate request IDs and clean up on errors, disconnects and late resolution. A timed-out request must never build or release another request's area.
+- Quiet success means no unnecessary technical logging. Every structure gives one friendly player message after successful construction, following `Squiggle Builds: <name> complete!` with an optional gameplay hint.
+- For asynchronous builds, wait for the placement acknowledgement. Never announce completion on dispatch, failure, cancellation, timeout or late resolution. Give concise, actionable player errors.
+- Direct diagnostics to Minecraft’s native Content Log. Keep debug details opt-in. Never log player data, add telemetry or change global game settings to suppress Minecraft’s own command feedback.
+- Exercise loading, rotation, failure and cleanup paths. Confirm real engine behaviour separately from simulated API tests.
 
 ## Packaging and releases
 
@@ -88,6 +100,7 @@ python -m playwright install chromium
 Run the complete test suite:
 
 ```sh
+node --test tests/construction.test.mjs
 python -m unittest discover -s tests -v
 ```
 

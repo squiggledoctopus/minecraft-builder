@@ -29,7 +29,7 @@ class BuilderTests(unittest.TestCase):
         card = self.page.get_by_role("region", name="Squiggle Builds")
         for text in ("Big builds. Tiny commands.",
                      "Make entire structures appear in seconds with a single Minecraft command.",
-                     "Free .mcpack · Minecraft Bedrock", "/function castle"):
+                     "Free .mcpack · Minecraft Bedrock 26.10+", "/function castle"):
             self.assertTrue(card.get_by_text(text, exact=True).is_visible())
         link = card.get_by_role("link", name="Download Squiggle Builds")
         target = "downloads/SquiggleBuilds.mcpack"
@@ -74,8 +74,9 @@ class BuilderTests(unittest.TestCase):
                 toggle.click()
                 self.assertTrue(instructions.is_visible())
                 self.assertTrue(compatibility.is_visible())
-                self.assertTrue(card.get_by_text("Played on Android and Fire tablets").is_visible())
-                self.assertTrue(card.get_by_text("PS5 through a Minecraft Realm").is_visible())
+                self.assertTrue(card.get_by_text("Requires Minecraft Bedrock 26.10").is_visible())
+                self.assertTrue(card.get_by_text("Install on Android or Fire tablets").is_visible())
+                self.assertTrue(card.get_by_text("through a Minecraft Realm").is_visible())
                 self.assertTrue(self.page.evaluate(
                     "document.documentElement.scrollWidth <= window.innerWidth"
                 ))
@@ -108,7 +109,7 @@ class BuilderTests(unittest.TestCase):
                 self.page.get_by_text("Places to explore").click()
                 for feature in ("Treehouse · Canopy Retreat", "Skyscraper · Squiggle Tower",
                                 "House · Lantern Cottage", "Parkour · Sky Circuit", "Crownwater Castle",
-                                "take the stairs down"):
+                                "take the stairs down", "The Lost Pyramid"):
                     self.assertTrue(self.page.locator(".steps, details").get_by_text(feature).is_visible())
                 self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                 self.page.get_by_text("Places to explore").click()

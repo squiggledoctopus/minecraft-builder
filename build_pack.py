@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 from bed_structure import bed_structure
+from pyramid import generate as pyramid_commands
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "squiggle-builds"
@@ -16,7 +17,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Source X at the near edge (Z=3) aligned with the player's path.
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
-    "castle": 22, "maze": 4, "pyramid": 13, "bunker": 5,
+    "castle": 22, "maze": 4, "pyramid": 34, "bunker": 5,
     "skyscraper": 13, "dungeon": 7, "treehouse": 11, "arena": 12,
     "house": 10, "village": 23,
 }
@@ -39,7 +40,10 @@ def point(tokens):
 
 def commands(path, offset=(0, 0, 0)):
     """Flatten shared template calls before rotating their absolute template points."""
-    for line in path.read_text(encoding="utf-8").splitlines():
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if path.stem == "pyramid":
+        lines = pyramid_commands()
+    for line in lines:
         if not line or line.startswith("#"):
             continue
         parts = line.split()
@@ -63,8 +67,25 @@ COMPASS = ("south", "west", "north", "east")
 VECTORS = ((0, 1), (-1, 0), (0, -1), (1, 0))
 
 
-def rotate_state(state, direction):
+def rotate_state(state, direction, block=None):
     turns = VECTORS.index(direction)
+    if block == "minecraft:sticky_piston":
+        # Horizontal piston codes differ from wall signs. 0 and 1 are vertical.
+        code = int(re.fullmatch(r'\["facing_direction"=([0-5])\]', state)[1])
+        sides = (2, 5, 3, 4)
+        if code >= 2:
+            code = sides[(sides.index(code) + turns) % 4]
+        return f'["facing_direction"={code}]'
+    if block == "minecraft:lever":
+        axes = ("north_south", "east_west")
+        return f'["lever_direction"="up_{axes[turns % 2]}","open_bit"=false]'
+    if block == "minecraft:unpowered_repeater":
+        side, delay = re.fullmatch(
+            r'\["minecraft:cardinal_direction"="([a-z]+)","repeater_delay"=([0-3])\]', state).groups()
+        side = COMPASS[(COMPASS.index(side)+turns) % 4]
+        return f'["minecraft:cardinal_direction"="{side}","repeater_delay"={delay}]'
+    if state == '["torch_facing_direction"="top"]':
+        return state
     # Persistent leaves, hanging lanterns and mature vines have no horizontal facing.
     if state in ('["persistent_bit"=true,"update_bit"=false]', '["hanging"=true]',
                  '["growing_plant_age"=25]'):
@@ -130,13 +151,40 @@ def oriented(name, command, direction):
         coords = start
     args = parts[1 + len(coords):]
     if args[-1].startswith("["):
-        args[-1] = rotate_state(args[-1], direction)
+        args[-1] = rotate_state(args[-1], direction, args[0])
     return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords), *args])
+
+
+def pyramid_function(path):
+    # Check for a fresh invocation before any heading can clear its tag.
+    # The loader calls this same public function with one heading armed.
+    lines = [path.read_text().strip()]
+    # Keep the beta's four fixed headings. Looking around during loading
+    # must never redirect placements outside the requested chunks.
+    template = list(commands(path))
+    for heading, direction in zip(COMPASS, VECTORS):
+        tag = f"sq_pyramid_{heading}"
+        guard = f"execute if entity @s[type=player,tag={tag}] run "
+        lines.extend(guard + oriented("pyramid", cmd, direction) for cmd in template)
+        # Acknowledge only after the last placement and all foundation corners
+        # are present. A missing acknowledgement takes the loader's failure path.
+        dx, dz = direction
+        checks = [f"if block ~{36*dx} ~10 ~{36*dz} minecraft:beacon"]
+        for side in (-30, 30):
+            for ahead in (3, 63):
+                x, z = dx*ahead + dz*side, dz*ahead - dx*side
+                checks.append(f"if block ~{x} ~-1 ~{z} minecraft:sandstone")
+        lines.append(f"execute if entity @s[type=player,tag={tag}] {' '.join(checks)} run tag @s remove {tag}")
+    return ("\n".join(lines)+"\n").encode()
 
 
 def pack_content(path, manifest):
     if path.name == "manifest.json":
         return (json.dumps(manifest, indent=2) + "\n").encode()
+    if path.stem == "pyramid":
+        return pyramid_function(path)
+    if path.suffix == ".js":
+        return path.read_bytes()
     if path.stem == "help":
         return path.read_bytes().replace(b"{pack_name}", manifest["header"]["name"].encode())
     lines = []
@@ -156,7 +204,8 @@ def build_pack():
     functions = sorted((SOURCE / "functions").glob("*.mcfunction"))
     output = BytesIO()
     with ZipFile(output, "w") as archive:
-        for path in [SOURCE / "manifest.json", *functions]:
+        scripts = sorted((SOURCE / "scripts").glob("*.js"))
+        for path in [SOURCE / "manifest.json", *functions, *scripts]:
             # ZipInfo defaults to a fixed timestamp and uncompressed storage.
             # Ignore local file permissions and platform differences as well.
             entry = ZipInfo(path.relative_to(SOURCE).as_posix())
