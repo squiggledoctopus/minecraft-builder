@@ -146,9 +146,7 @@ export function construction(system, world) {
                     return player.sendMessage("Ask everyone to step clear of the build site and retry.");
                 }
                 variant = spec.choose(site);
-                if (!variant) {
-                    return player.sendMessage("Stand on dry land away from water or cliffs. Allow 37 × 55 ahead.");
-                }
+                if (variant.failure) return player.sendMessage(variant.failure);
                 debug("Selected " + variant.layout);
             }
             stage = "running function";

@@ -302,8 +302,12 @@ Keep debug off in distributed packs. The loader sends no external data.
 
 The owner could build on flat terrain but reported that ordinary world
 sites were rejected in the first review build. With the relaxed checks the owner reported better
-placement but exposed rooms, a blocked exit and dropped crops. The adaptive
-stairs, burial depth and delayed planting still need device testing. Automated tests replay commands and simulate the loader.
+placement but exposed rooms, a blocked exit and dropped crops. With the adaptive
+build, the owner saw refusals in a forest and on a beach. The screenshots
+did not identify the failed checks. This review pack shows the first reason
+for each rejected layout, or one shared reason if both fail at the entrance
+or world boundary. Retry those sites facing the same direction. Successful
+adaptive stairs, burial depth and delayed planting still need device testing. Automated tests replay commands and simulate the loader.
 Verify gameplay in spare worlds.
 
 1. Try all four headings uphill and downhill on rolling ground with caves or gravel and in a shallow flat world. Check the starting column, both approaches, hill cover, foundations, intact bedrock and one completion.

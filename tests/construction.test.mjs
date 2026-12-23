@@ -453,7 +453,7 @@ test("a completely unsupported site cannot float above the void", async () => {
     f.requests[0].ready();
     await setImmediate();
     assert.deepEqual(f.player.commands, []);
-    assert.match(f.player.messages[0], /dry land/);
+    assert.match(f.player.messages[0], /Both layouts — no ground found at entrance/);
     f.clean();
 });
 
@@ -480,7 +480,7 @@ test("unsafe bunker sites stop before writes, including custom height limits and
         await setImmediate();
         assert.deepEqual(f.player.commands, []);
         assert.equal(f.player.messages.length, 1);
-        assert.match(f.player.messages[0], /dry land|step clear/);
+        assert.match(f.player.messages[0], /Underground — .*\nHill — |Both layouts — |step clear/);
         assert.deepEqual(f.logs, []);
         f.clean();
     }
@@ -514,6 +514,26 @@ test("bunker fails closed on missing chunks or failed terrain queries", async ()
         assert.equal(f.logs.length, 1);
         assert.match(f.logs[0], missing ? /Missing chunk/ : /checking terrain/);
         assert.doesNotMatch(f.logs[0], /private terrain details/);
+        f.clean();
+    }
+});
+
+test("bunker reports shared or layout-specific reasons only if both layouts fail", async () => {
+    for (const [cells, expected] of [
+        [[["0,0,2","oak_log"]], /Both layouts — entrance blocked by oak log/],
+        [[["8,0,58","spruce_log"],["8,0,42","water"]], /Underground — exit blocked by spruce log.\nHill — exit blocked by water/],
+        [[["0,-4,20","water"],["18,0,41","chest"]], /Underground — water in rooms.\nHill — protected block in hill/],
+        [[["0,-5,20","bedrock"],["19,0,41","lava"]], /Underground — bedrock in rooms.\nHill — lava beside hill/],
+        [[["8,8,58","stone"],["15,5,22","stone"]], /exit needs 9 extra steps .*\nHill — terrain too uneven/]
+    ]) {
+        const f = terrain(70, 30, new Map(cells));
+        f.bunker();
+        f.requests[0].ready();
+        await setImmediate();
+        assert.equal(f.player.messages.length, 1);
+        assert.match(f.player.messages[0], expected);
+        assert.deepEqual(f.player.commands, []);
+        assert.deepEqual(f.logs, []);
         f.clean();
     }
 });
