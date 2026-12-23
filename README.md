@@ -128,7 +128,8 @@ the four gateways. Light the emerald, amethyst, diamond and gold seals in
 any order. Look for matching lights back at the sanctuary. Watch for gold
 shortcuts by day and amethyst by night. When the wall drops, walk up the
 steps to cross. There’s always another way around and the entrance stays open.
-Build on a fresh site to try another layout. Building over an old maze
+After lighting all four seals, climb the final staircase for a victory
+celebration. Build on a fresh site to try another layout. Building over an old maze
 replaces its progress.
 
 ### The Last Bunker · `/function bunker`
@@ -350,6 +351,15 @@ persist progress without a registry. All four are required for the light
 sequence, iron gate opening and six-note chime. Rebuilding or manually
 changing these blocks can reset or disrupt the puzzle.
 
+The two rows of stone plates at the stair landing share one lodestone
+at (0, 12, 77). The plate event identifies the maze by its four deck gems,
+checks the lit indicators and clear gate, then changes the lodestone to a
+sea lantern before scheduling effects. The first player gets the victory
+title. Nearby players can see and hear seven bursts of vanilla particles
+and firework sounds over about five seconds. No explosive rockets, polling
+or permanent timers are needed. Reloading mid-show can cut it short.
+Existing builds lack the trigger. Spawn a fresh maze to play the finale.
+
 **Playtest so far.** The owner explored the first 81 × 81 preview and
 confirmed the four levers opened the sanctuary gate. The scale felt good,
 the routes felt easy, the iron doors looked staggered and a night change
@@ -375,7 +385,11 @@ chunk budgets or mobile performance.
 4. Work on two separate mazes in different orders, toggle a seal twice and
    reload midway. Check local and sanctuary feedback. Only the fourth seal
    should open each gate. Check the chime, loot, stairs, rails and return.
-5. On a Realm, try simultaneous requests, separate players at the shrines,
+5. Check the new summit celebration in Bedrock. Before solving, fly up
+   and step on a plate. Expect no show. After solving, walk up with a
+   friend. Check the title, coloured bursts and sounds. Cross again after
+   reloading and confirm no replay. Finish another maze for a separate show.
+6. On a Realm, try simultaneous requests, separate players at the shrines,
    disconnect during loading, then retry. Check area cleanup and build a
    pyramid and bunker afterward. Avoid overlapping footprints.
 

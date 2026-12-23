@@ -46,7 +46,7 @@ def packaged(pattern):
             assert text.count('weirdo_direction"=' + str([2,1,3,0][turn])) == 13
             assert text.count('sticky_piston ["facing_direction"=1]') == 16
             world = blocks("maze", source=text)
-            assert len(checks) == 30
+            assert len(checks) == 36
             for x,y,z,block in checks:
                 assert world[int(x),int(y),int(z)] == block
             if base is None:
@@ -192,6 +192,16 @@ class LivingLabyrinth(unittest.TestCase):
                 for dx,dy,dz in ((1,0,0),(-1,0,0),(0,0,1),(0,0,-1),(0,-1,0)):
                     self.assertNotIn(w.get((x+dx,y+dy,z+dz)), (None,"air"))
         self.assertEqual(w[0,5,51], "lodestone")
+        self.assertEqual(w[0,12,77], "lodestone")
+        for i, gem in enumerate(GEMS):
+            self.assertEqual(w[2*i-3,12,78], gem)
+        for x in (-1,0,1):
+            for z in (75,76):
+                self.assertEqual(w[x,12,z], "chiseled_stone_bricks")
+                self.assertEqual(w[x,13,z], "stone_pressure_plate")
+                self.assertEqual(w[x,14,z], "air")
+                # The walking model treats every solid block as full height.
+                w[x,13,z] = "air"
         self.assertNotIn((0,-1,55), reachable(w, (0,-1,3)))
         for x in range(-1,2):
             for y in range(5):

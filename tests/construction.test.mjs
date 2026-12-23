@@ -80,7 +80,10 @@ function fixture() {
         waitTicks: async ticks => { assert.equal(ticks, 4); assert.equal(areas.size, 1); }
     };
     const log = (...args) => logs.push(args.join(" "));
-    runInNewContext(code, { BlockVolume, Player, ItemStack, system, world: { afterEvents, tickingAreaManager: manager },
+    class MolangVariableMap {
+        setColorRGB(name, rgb) { assert.equal(name, "variable.color"); this.rgb = rgb; }
+    }
+    runInNewContext(code, { MolangVariableMap, BlockVolume, Player, ItemStack, system, world: { afterEvents, tickingAreaManager: manager },
         console: { log, warn: log, error: log } });
     const player = new Player();
     const start = (sourceEntity = player, id = "squiggle:pyramid") => receive({ sourceEntity, id });
@@ -624,5 +627,57 @@ test("maze bedrock guard, failed cut, cancellation and timeout release the site"
         assert.doesNotMatch(f.logs.join(), /private message/);
         if (mode === "disconnect") assert.equal(f.volumes.length,32);
         f.clean();
+    }
+});
+
+test("every landing plate and heading starts one local show only after all seals and gate opening", () => {
+    for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {
+        for (const lane of [-1,0,1]) for (const row of [75,76]) {
+            const vm = fixture(), reload = fixture(), blocks = new Map(), titles = [], sparks = [];
+            function landing(offset) {
+                const site = sanctuary(dx,dz,offset,blocks);
+                const {at} = site;
+                const plate = at(lane,13,row);
+                plate.typeId = "minecraft:stone_pressure_plate";
+                plate.below().typeId = "minecraft:chiseled_stone_bricks";
+                plate.dimension.heightRange = { max: 320 };
+                plate.dimension.spawnParticle = (...args) => sparks.push(args);
+                at(0,12,77).typeId = "minecraft:lodestone";
+                seals.forEach((s,i) => at(2*i-3,12,78).typeId = "minecraft:"+s[3]);
+                function step(f) {
+                    f.player.onScreenDisplay = { setTitle: text => titles.push(text) };
+                    f.events.pressurePlatePush({ block:plate, source:f.player });
+                }
+                return { ...site, step };
+            }
+            const a = landing(0), b = landing(110);
+            a.step(vm);
+            for (let i=0; i<3; i++) a.use(vm,i);
+            a.step(vm);
+            a.use(vm,3);
+            a.at(1,4,51).typeId = "minecraft:iron_block";
+            a.step(vm);
+            a.at(1,4,51).typeId = "minecraft:air";
+            assert.deepEqual(titles, []);
+            a.step(vm);
+            a.step(reload);
+            b.step(reload);
+            assert.deepEqual(titles, ["You have conquered the Living Labyrinth!"]);
+            assert.equal(b.at(0,12,77).typeId, "minecraft:lodestone");
+            for (let t=1;t<=100;t++) vm.tick(t);
+            assert.equal(a.sounds.filter(([id]) => id === "firework.blast").length, 7);
+            assert.equal(new Set(sparks.filter(s => s[2]).map(s => s[2].rgb)).size,4);
+            assert.ok(sparks.every(([,p]) => p.y > 93 && Math.abs(dx*(p.x-0.5)+dz*(p.z-0.5)-83)<0.001));
+            a.step(reload);
+            assert.equal(titles.length, 1);
+            for (let i=0;i<4;i++) b.use(reload,i);
+            b.step(reload);
+            assert.equal(titles.length, 2);
+            for (let t=1;t<=100;t++) reload.tick(t);
+            for (const f of [vm,reload]) {
+                assert.deepEqual(f.logs, []);
+                f.clean();
+            }
+        }
     }
 });

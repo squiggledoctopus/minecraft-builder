@@ -1,5 +1,5 @@
 import { report } from "./construction.js";
-import { BlockVolume, ItemStack } from "@minecraft/server";
+import { BlockVolume, ItemStack, MolangVariableMap } from "@minecraft/server";
 import { caches, generateMaze, passages, realms } from "./labyrinth.js";
 
 function mazePlan() {
@@ -149,3 +149,84 @@ export const maze = {
     plan: mazePlan, checkGround, verify: verifyMaze, furnish: supplyMaze,
     hint: "Light all four seals! Look for gold shortcuts by day and amethyst by night."
 };
+
+// A short, finite sequence of rising trails and expanding bursts. Vanilla
+// particles keep the display harmless even with players standing on the deck.
+function fireworks(system, dimension, point) {
+    const colors = [[0.1,1,0.35], [0.8,0.25,1], [0.12,0.85,1], [1,0.65,0.08]];
+    const palette = colors.map(([red,green,blue]) => {
+        const color = new MolangVariableMap();
+        color.setColorRGB("variable.color", { red, green, blue });
+        return color;
+    });
+    let stopped = false;
+    function frame(delay, draw) {
+        system.runTimeout(() => {
+            if (stopped) return;
+            try {
+                draw();
+            } catch (error) {
+                stopped = true;
+                report("labyrinth fireworks", error);
+            }
+        }, delay);
+    }
+    // Four seal colours in succession, then a fan across the skyline.
+    const shells = [[1,-3,4], [17,3,5], [33,-1,5], [49,1,4], [72,-4,4], [76,4,4], [80,0,6]];
+    for (const [i,[start,x,height]] of shells.entries()) {
+        const at = (side,up) => point(side,up,83);
+        const spark = (s,y) => dimension.spawnParticle("minecraft:colored_flame_particle",
+            at(s,y), palette[i%4]);
+        for (let t = 0; t < 5; t++) {
+            frame(start+2*t, () => {
+                if (!t) dimension.playSound("firework.launch", at(x,1));
+                spark(x, 1+(height-1)*t/5);
+            });
+        }
+        for (let ring = 1; ring <= 3; ring++) {
+            frame(start+8+2*ring, () => {
+                if (ring === 1) dimension.playSound("firework.blast", at(x,height));
+                for (let j = 0; j < 16; j++) {
+                    const angle = j*Math.PI/8;
+                    const radius = ring*(i === 6 ? 0.85 : 0.6);
+                    spark(x+radius*Math.cos(angle), height+radius*Math.sin(angle)-ring*0.12);
+                }
+                if (ring === 3) dimension.spawnParticle("minecraft:totem_particle", at(x,height));
+            });
+        }
+    }
+}
+
+export function reachSummit(system, player, block) {
+    if (block.below()?.typeId !== "minecraft:chiseled_stone_bricks") return;
+    const { dimension, location } = block;
+    // Recover the build frame from the landing, independently of player yaw.
+    for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {
+        for (const lane of [-1,0,1]) for (const row of [75,76]) {
+            const point = (x,y,z) => ({
+                x: location.x+dz*(x-lane)+dx*(z-row), y: location.y+y-13,
+                z: location.z+dz*(z-row)-dx*(x-lane)
+            });
+            const at = (...args) => dimension.getBlock(point(...args));
+            const marker = at(0,12,77);
+            if (marker?.typeId !== "minecraft:lodestone" ||
+                !realms.every((r,i) => at(2*i-3,12,78)?.typeId === "minecraft:"+r.gem)) continue;
+            if (at(0,5,51)?.typeId !== "minecraft:lodestone" ||
+                !realms.every(r => at(r.indicator,2,50)?.typeId === lit)) return;
+            for (let x = -1; x <= 1; x++) for (let y = 0; y <= 4; y++) {
+                if (at(x,y,51)?.typeId !== "minecraft:air") return;
+            }
+            // Claim before any deferred effects, even for simultaneous arrivals.
+            marker.setType(lit);
+            player.onScreenDisplay.setTitle("You have conquered the Living Labyrinth!", {
+                fadeInDuration: 5, stayDuration: 65, fadeOutDuration: 15
+            });
+            const scale = Math.min(1, (dimension.heightRange.max-1-location.y)/9);
+            fireworks(system, dimension, (x,up,z) => {
+                const p = point(x,13+up*scale,z);
+                return { x: p.x+0.5, y: p.y, z: p.z+0.5 };
+            });
+            return;
+        }
+    }
+}

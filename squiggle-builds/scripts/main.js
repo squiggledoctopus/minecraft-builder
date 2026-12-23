@@ -1,7 +1,7 @@
 import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
-import { maze, activateSeal } from "./maze.js";
+import { maze, activateSeal, reachSummit } from "./maze.js";
 import { bunker } from "./bunker.js";
 
 const build = construction(system, world);
@@ -66,7 +66,16 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
 });
 
 world.afterEvents.pressurePlatePush.subscribe(({ block, source }) => {
-    if (!(source instanceof Player) || block.typeId !== "minecraft:polished_blackstone_pressure_plate") return;
+    if (!(source instanceof Player)) return;
+    if (block.typeId === "minecraft:stone_pressure_plate") {
+        try {
+            reachSummit(system, source, block);
+        } catch (error) {
+            report("labyrinth summit", error);
+        }
+        return;
+    }
+    if (block.typeId !== "minecraft:polished_blackstone_pressure_plate") return;
     if (block.below()?.typeId !== "minecraft:emerald_block" ||
         block.above(3)?.typeId !== "minecraft:amethyst_block") return;
     source.onScreenDisplay.setActionBar("§6✦ You have discovered the Tomb of the Forgotten Pharaoh!");

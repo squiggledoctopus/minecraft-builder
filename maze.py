@@ -237,6 +237,10 @@ def vault(p):
             p.box(x, 0, z, x, 13, z, "spruce_log")
             p.put(x, 14, z, "lantern")
     p.box(-6, 13, 82, 6, 13, 82, "oak_fence")
+    # All six landing plates share one persistent victory marker.
+    p.box(-1, 12, 75, 1, 12, 76, "chiseled_stone_bricks")
+    p.put(0, 12, 77, "lodestone")
+    p.box(-1, 13, 75, 1, 13, 76, "stone_pressure_plate")
     for i, realm in enumerate(REALMS):
         p.put(-3+2*i, 12, 78, realm[2])
 
@@ -291,7 +295,8 @@ def plans():
     walls, finish = Plan(), Plan()
     checks = [(x, 0, z, DARK) for x in (-40, 40) for z in (3, 83)]
     checks += [(18, 0, 41, "bed"), (0, 2, 43, LIGHT)]
-    checks += [(0, 0, 51, "iron_block"), (0, 12, 76, "spruce_planks")]
+    checks += [(0, 0, 51, "iron_block"), (0, 12, 77, "lodestone")]
+    checks += [(x, 13, z, "stone_pressure_plate") for x in (-1, 0, 1) for z in (75, 76)]
     ramparts(walls)
     for realm in REALMS:
         garden(walls, *realm)
