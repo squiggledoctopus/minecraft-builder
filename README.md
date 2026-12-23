@@ -118,7 +118,9 @@ and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/mai
 Choose a large, flat, dry site in the Overworld with open sky. Allow 30
 blocks on either side, 3–63 ahead and 38 clear above the surface. The build
 replaces one ground layer and clears the whole rectangle, including the
-forecourt. Keep the far edge loaded (increase simulation distance if needed).
+forecourt. If you see “Pyramid site not ready”, check for overhead blocks,
+wait for the terrain to load and retry. If it persists, increase the world's
+simulation distance if possible.
 Enter between the guardians. Leave room between separate builds.
 
 ### Sleeping in the Overworld
@@ -268,7 +270,16 @@ The owner activated the beacon on the first review build (8339d5f).
 The lower shell was missing around the stairs. The old fills extended
 70 blocks ahead, so an unloaded far edge could cancel entire layers.
 The owner confirmed the revised base sits on the ground in 39c93fa and
-saw the sanctuary lamp light. After the trim changes, check the recessed
+saw the sanctuary lamp light. On f6a6386 the owner reported one successful
+placement followed by intermittent missing corners and floors. Unloaded
+chunks are suspected. Before clearing, the pack now checks for air at Y +37
+every 15 blocks across the site, including both edges. A temporary player tag
+gates all writes and the completion message and is removed afterwards.
+This samples every horizontal chunk but cannot force loading or guarantee
+that Bedrock rejects unavailable air probes. On device, repeat placements
+from different positions at low simulation distance. Check that unavailable
+sites give a warning with no changes and successful sites have intact rear
+corners and floors. Also check the recessed
 lever from both sides, the enclosed summit landing and the water return.
 The Python tests check geometry and
 expected steady states, not redstone updates, note playback or beacon timing.

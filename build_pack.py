@@ -155,6 +155,26 @@ def oriented(name, command, direction):
     return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords), *args])
 
 
+def guard_pyramid(lines):
+    # Positive air checks fail closed for unavailable chunks. Include both edges
+    # and leave no gap large enough to skip a 16-block chunk at any alignment.
+    tag = "squiggle_pyramid_ready"
+    cleanup = f"execute if entity @s[type=player,tag={tag}] run tag @s remove {tag}"
+    yield cleanup
+    for (dx, dz), condition in DIRECTIONS.items():
+        probes = " ".join(
+            f"if block ~{dx*z+dz*x} ~37 ~{dz*z-dx*x} minecraft:air"
+            for x in range(-30, 31, 15) for z in range(3, 64, 15)
+        )
+        yield f"execute {condition} {probes} run tag @s add {tag}"
+    yield (f"execute if entity @s[type=player,tag=!{tag}] run say Squiggle Builds: "
+           "Pyramid site not ready. Check for clear sky, wait for chunks to load "
+           "and retry. Try a higher simulation distance if needed.")
+    for line in lines:
+        yield line.replace("@s[type=player", f"@s[type=player,tag={tag}", 1)
+    yield cleanup
+
+
 def pack_content(path, manifest):
     if path.name == "manifest.json":
         return (json.dumps(manifest, indent=2) + "\n").encode()
@@ -167,6 +187,8 @@ def pack_content(path, manifest):
         else:
             for direction, condition in DIRECTIONS.items():
                 lines.append(f"execute {condition} run {oriented(path.stem, command, direction)}")
+    if path.stem == "pyramid":
+        lines = guard_pyramid(lines)
     return ("\n".join(lines) + "\n").encode()
 
 
