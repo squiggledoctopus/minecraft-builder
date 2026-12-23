@@ -1,7 +1,7 @@
 import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
-import { maze } from "./maze.js";
+import { maze, activateSeal } from "./maze.js";
 import { bunker } from "./bunker.js";
 
 const build = construction(system, world);
@@ -32,7 +32,18 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 // Both lever edges count. The function checks the shrine, shutters and seal
 // in the world, so no coordinates or puzzle state need saving between visits.
 world.afterEvents.leverAction.subscribe(({ block, player }) => {
-    if (!(player instanceof Player) || block.below()?.typeId !== "minecraft:amethyst_block") return;
+    if (!(player instanceof Player)) return;
+    const base = block.below()?.typeId;
+    if (base === "minecraft:lodestone") {
+        try {
+            activateSeal(system, player, block);
+        } catch (error) {
+            report("labyrinth seal", error);
+            if (player.isValid) player.sendMessage("Check the sanctuary gate and try the seal again.");
+        }
+        return;
+    }
+    if (base !== "minecraft:amethyst_block") return;
     // Ignore the other amethyst station and unrelated levers without a shrine.
     if (!["north", "east", "south", "west"].some(side =>
         block[side]()?.typeId === "minecraft:amethyst_block")) return;

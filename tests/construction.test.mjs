@@ -405,3 +405,79 @@ test("bunker stops before placement on missing chunks", async () => {
     assert.match(f.logs[0], /Missing chunk/);
     f.clean();
 });
+
+// Simulate persistent world blocks separately from each script VM.
+const seals = [[-31,12,-6,"emerald_block"], [31,12,-3,"amethyst_block"],
+               [-31,74,3,"diamond_block"], [31,74,6,"gold_block"]];
+function sanctuary(dx, dz, offset, blocks = new Map()) {
+    const pos = (s,y,f) => ({ x: offset+dz*s+dx*f, y: 80+y, z: dz*f-dx*s });
+    const sounds = [];
+    const dimension = {
+        id: "minecraft:overworld",
+        playSound(...args) { sounds.push(args); },
+        getBlock(location) {
+            const key = [location.x,location.y,location.z].join();
+            if (!blocks.has(key)) blocks.set(key, {
+                dimension, location, typeId: "minecraft:air",
+                below(n=1) { return dimension.getBlock({ ...location, y: location.y-n }); },
+                setType(type) { this.typeId = type; }
+            });
+            return blocks.get(key);
+        }
+    };
+    const at = (...p) => dimension.getBlock(pos(...p));
+    const set = (s,y,f,id) => at(s,y,f).setType("minecraft:"+id);
+    set(0,5,51,"lodestone");
+    for (let x=-6;x<=6;x++) set(x,6,50,"redstone_lamp");
+    for (let x=-1;x<=1;x++) for (let y=0;y<5;y++) set(x,y,51,"iron_block");
+    const levers = seals.map(([s,f,i,gem]) => {
+        set(s,0,f,"lodestone");
+        set(s,-1,f,gem);
+        set(s,1,f+1,gem);
+        set(s,2,f+1,"redstone_lamp");
+        set(i,1,50,gem);
+        set(i,2,50,"redstone_lamp");
+        return at(s,1,f);
+    });
+    function use(vm, i) {
+        const feedback = [];
+        vm.player.playSound = () => {};
+        vm.player.onScreenDisplay = { setActionBar: message => feedback.push(message) };
+        vm.events.leverAction({ player: vm.player, block: levers[i] });
+        return feedback;
+    }
+    return { at, use, sounds };
+}
+
+test("all seal subsets, every next lever, reload, four headings and independent gates", () => {
+    for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {
+        const vm = fixture(), reload = fixture();
+        for (let mask=0; mask<16; mask++) for (let i=0; i<4; i++) {
+            const blocks = new Map();
+            const one = sanctuary(dx,dz,0,blocks), other = sanctuary(dx,dz,110,blocks);
+            for (let j=3;j>=0;j--) if (mask & 1<<j) one.use(vm,j);
+            const state = mask | 1<<i;
+            const [text] = one.use(reload,i);
+            const open = state === 15;
+            assert.equal(text.includes("gate is open"), open);
+            one.use(reload,i);
+            for (const f of [vm,reload]) {
+                for (let t=1;t<=21;t+=4) f.tick(t);
+                f.clean();
+                assert.deepEqual(f.logs, []);
+            }
+            assert.equal(one.sounds.length, open ? 6 : 0);
+            for (let j=0;j<4;j++) {
+                const [s,f,x] = seals[j];
+                const expected = state & 1<<j ? "minecraft:sea_lantern" : "minecraft:redstone_lamp";
+                assert.equal(one.at(x,2,50).typeId, expected);
+                assert.equal(one.at(s,2,f+1).typeId, expected);
+                assert.equal(other.at(x,2,50).typeId, "minecraft:redstone_lamp");
+            }
+            for (let x=-1;x<=1;x++) for (let y=0;y<5;y++) {
+                assert.equal(one.at(x,y,51).typeId, open ? "minecraft:air" : "minecraft:iron_block");
+                assert.equal(other.at(x,y,51).typeId, "minecraft:iron_block");
+            }
+        }
+    }
+});

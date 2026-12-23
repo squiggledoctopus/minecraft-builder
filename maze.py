@@ -146,12 +146,89 @@ def sanctuary(p):
             p.put(x, 1, z, "lantern")
 
 
+def shrine(p, sx, sz, gem, wall, floor, accent, light):
+    # A lodestone with a buried signature and a gem one step ahead
+    # identifies both the realm and the local forward vector after rotation.
+    x, z = 31*sx, 43+31*sz
+    p.put(x, -1, z, gem)
+    p.put(x, 0, z, "lodestone")
+    p.put(x, 1, z, 'lever ["lever_direction"="up_north_south","open_bit"=false]')
+    p.put(x, 0, z+1, accent)
+    p.put(x, 1, z+1, gem)
+    p.put(x, 2, z+1, "redstone_lamp")
+    for dx in (-1, 1):
+        p.put(x+dx, -1, z, gem)
+        p.put(x+dx, 3, z+1, light)
+    p.box(x-1, 4, z, x+1, 4, z+1, wall)
+    p.put(x, 5, z, gem)
+    p.put(x, 6, z, light)
+    # A separate cache in a remote alcove.
+    p.put(36*sx, 0, 43+26*sz, 'chest ["minecraft:cardinal_direction"="south"]')
+
+
+def vault(p):
+    for x in (-8, 8):
+        p.box(x, 0, 51, x, 11, 82, DARK)
+        p.box(x, 10, 52, x, 10, 82, TRIM)
+    p.box(-8, 0, 51, 8, 11, 51, DARK)
+    p.box(-1, 0, 51, 1, 4, 51, "iron_block")
+    p.put(0, 5, 51, "lodestone")
+    arch(p, 0, 50, "chiseled_stone_bricks", "gold_block", 9)
+    for x in (-7, -2, 2, 7):
+        p.box(x, 0, 50, x, 10, 50, TRIM)
+        p.put(x, 10, 50, LIGHT)
+    for x in range(-6, 7):
+        p.put(x, 6, 50, "redstone_lamp")
+    for x, realm in zip((-6, -3, 3, 6), REALMS):
+        p.box(x, 0, 50, x, 4, 50, realm[3])
+        p.put(x, 1, 50, realm[2])
+        p.put(x, 2, 50, "redstone_lamp")
+        p.put(x, 3, 50, realm[5])
+        p.put(x, -1, 49, realm[2])
+    # Treasury and processional stair. The final step meets the deck
+    # at Y=12 and rails enclose both sides and the far edge.
+    p.box(-7, -1, 52, 7, -1, 82, "smooth_sandstone")
+    p.box(-1, -1, 52, 1, -1, 61, "red_wool")
+    for x in (-5, 5):
+        for z in (54, 60, 67, 73):
+            p.box(x, 0, z, x, 7, z, "quartz_pillar")
+            p.put(x, 2, z, LIGHT)
+            p.put(x, 6, z, "gold_block")
+            p.box(x-1, 8, z-1, x+1, 8, z+1, LEAVES)
+            p.put(x, 9, z, SOUL)
+        p.box(x-1, 0, 56, x+1, 0, 58, MOSS)
+        p.put(x, 1, 57, "flowering_azalea")
+    p.box(-1, 0, 57, 1, 0, 57, "gold_block")
+    p.put(0, 1, 57, 'chest ["minecraft:cardinal_direction"="north"]')
+    for x in (-1, 1):
+        p.put(x, 1, 57, "lantern")
+    for y in range(13):
+        z = 62+y
+        p.box(-2, 0, z, 2, y, z, STONE)
+        p.box(-1, y, z, 1, y, z, 'stone_brick_stairs ["weirdo_direction"=2,"upside_down_bit"=false]')
+        for x in (-2, 2):
+            p.put(x, y, z, LIGHT if y % 3 == 0 else TRIM)
+            p.put(x, y+1, z, "oak_fence")
+    p.box(-7, 12, 75, 7, 12, 82, "spruce_planks")
+    for x in (-7, 7):
+        p.box(x, 13, 75, x, 13, 82, "oak_fence")
+        p.box(min(x, 2 if x > 0 else -2), 13, 75, max(x, 2 if x > 0 else -2), 13, 75, "oak_fence")
+        for z in (75, 82):
+            p.box(x, 0, z, x, 13, z, "spruce_log")
+            p.put(x, 14, z, "lantern")
+    p.box(-6, 13, 82, 6, 13, 82, "oak_fence")
+    for i, realm in enumerate(REALMS):
+        p.put(-3+2*i, 12, 78, realm[2])
+
+
 def generate():
     p = Plan()
     ramparts(p)
     for realm in REALMS:
         garden(p, *realm)
+        shrine(p, *realm)
     sanctuary(p)
+    vault(p)
     return p.lines
 
 
@@ -161,5 +238,7 @@ def plans():
     plant.box(-19, 0, 40, -18, 0, 45, "carrots")
     checks = [(x, 0, z, DARK) for x in (-40, 40) for z in (3, 83)]
     checks += [(18, 0, 41, "bed"), (0, 2, 43, LIGHT)]
+    checks += [(31*r[0], 1, 43+31*r[1], "lever") for r in REALMS]
+    checks += [(0, 0, 51, "iron_block"), (0, 12, 76, "spruce_planks")]
     return {"walls": (generate(), checks),
             "plant": (plant.lines, [(-22, 0, 40, "wheat"), (-18, 0, 45, "carrots")])}

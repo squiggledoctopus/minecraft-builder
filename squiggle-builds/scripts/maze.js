@@ -1,3 +1,4 @@
+import { report } from "./construction.js";
 import { BlockVolume, ItemStack } from "@minecraft/server";
 import { generateMaze, passages, realms } from "./labyrinth.js";
 
@@ -31,8 +32,94 @@ function checkGround({ position, bounds: { dimension } }) {
     }
 }
 
+function provision(at, x, z, items, y = 0) {
+    const chest = at(x,y,z);
+    const bag = chest?.getComponent("minecraft:inventory")?.container;
+    if (chest?.typeId !== "minecraft:chest" || !bag || bag.emptySlotsCount !== bag.size) {
+        throw Error("Missing or occupied labyrinth chest");
+    }
+    for (const [slot, [id, amount]] of items.entries()) {
+        bag.setItem(10+slot, new ItemStack("minecraft:" + id, amount));
+    }
+}
+
+function supplyMaze(at) {
+    provision(at, 21, 41, [["bread",8], ["torch",12]]);
+    for (const r of realms) {
+        provision(at, 36*r.x, 43+26*r.z, [["baked_potato",4], ["emerald",1]]);
+    }
+    provision(at, 0, 57, [["golden_apple",1], ["diamond",2], ["spyglass",1]], 1);
+}
+
+const lit = "minecraft:sea_lantern";
+const unlit = "minecraft:redstone_lamp";
+
+function light(block) {
+    if (block.typeId === unlit) block.setType(lit);
+    if (block.typeId !== lit) throw Error("Damaged seal indicator");
+}
+
+function celebrate(system, player, dimension, location) {
+    for (const [i, pitch] of [0.75, 1, 1.26, 1.5, 1.33, 1.89].entries()) {
+        system.runTimeout(() => {
+            try {
+                dimension.playSound("note.pling", location, { pitch, volume: 2 });
+                if (player.isValid && player.dimension.id === dimension.id) {
+                    player.playSound("note.pling", { pitch });
+                }
+            } catch (error) {
+                report("labyrinth chime", error);
+            }
+        }, 1 + 4*i);
+    }
+}
+
+// One-way latches. The four physical lamps at this gate are the entire save
+// state. Use either lever edge, so a second player can retry an interrupted seal.
+export function activateSeal(system, player, block) {
+    const { dimension, location } = block;
+    const r = realms.find(realm => block.below(2)?.typeId === "minecraft:" + realm.gem);
+    if (!r) return;
+    const facing = [[0,1],[-1,0],[0,-1],[1,0]].find(([dx,dz]) =>
+        dimension.getBlock({ x: location.x+dx, y: location.y, z: location.z+dz })?.typeId === "minecraft:" + r.gem);
+    if (!facing) return;
+    const [dx,dz] = facing;
+    function at(x,y,z) {
+        const s = x-31*r.x, f = z-43-31*r.z;
+        return dimension.getBlock({ x: location.x+dz*s+dx*f, y: location.y+y-1, z: location.z+dz*f-dx*s });
+    }
+    if (at(0,5,51)?.typeId !== "minecraft:lodestone") return;
+    const lamps = realms.map(realm => {
+        if (at(realm.indicator,1,50)?.typeId !== "minecraft:" + realm.gem) throw Error("Missing seal");
+        return at(realm.indicator,2,50);
+    });
+    light(at(31*r.x,2,44+31*r.z));
+    light(lamps[realms.indexOf(r)]);
+    const count = lamps.filter(lamp => lamp.typeId === lit).length;
+    player.playSound("note.bell", { pitch: 0.6 + count*0.25 });
+    if (count < 4) {
+        player.onScreenDisplay.setActionBar(r.name + " • " + count + "/4 seals lit");
+        return;
+    }
+
+    const door = [];
+    for (let y = 4; y >= 0; y--) {
+        for (let x = -1; x <= 1; x++) door.push(at(x,y,51));
+    }
+    const opening = door.some(b => b.typeId === "minecraft:iron_block");
+    if (opening) {
+        for (let x = -6; x <= 6; x++) light(at(x,6,50));
+        for (const b of door) {
+            if (b.typeId === "minecraft:iron_block") b.setType("minecraft:air");
+        }
+    }
+    if (!door.every(b => b.typeId === "minecraft:air")) throw Error("Obstructed gate");
+    player.onScreenDisplay.setActionBar("4/4 seals lit • The sanctuary gate is open!");
+    if (opening) celebrate(system, player, dimension, at(0,2,50).location);
+}
+
 export const maze = {
     name: "maze", side: [-40,40], forward: [3,83], height: [-2,16],
-    plan: mazePlan, checkGround,
+    plan: mazePlan, checkGround, furnish: supplyMaze,
     hint: "Follow the lanterns to the fountain. Light all four seals!"
 };
