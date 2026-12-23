@@ -61,7 +61,7 @@ class PackTests(unittest.TestCase):
         self.assertIn("Crownwater Castle: 39 x 39, clear 24 high", lines[-3])
         self.assertIn("Canopy Retreat: face flat dry land, 25 x 25 (16 left, 8 right), clear 28 high", lines[-5])
         self.assertIn("Squiggle Tower: flat 21 x 21, clear 56 high and 3 below", lines[-4])
-        self.assertIn("Lost Pyramid: allow 61 wide x 68 deep, clear 38 high", lines[-6])
+        self.assertIn("Lost Pyramid: allow 61 wide x 61 deep, clear 38 high", lines[-6])
         self.assertCountEqual(lines[1:-6], [f"say /function {name}" for name in BUILDS])
 
     def test_parkour_feedback(self):

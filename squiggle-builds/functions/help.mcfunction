@@ -11,7 +11,7 @@ say /function treehouse
 say /function arena
 say /function village
 say /function house
-say Lost Pyramid: allow 61 wide x 68 deep, clear 38 high on level ground. Replaces one layer below. Keep the whole site loaded.
+say Lost Pyramid: allow 61 wide x 61 deep, clear 38 high on level ground. Replaces one layer below. Keep the whole site loaded.
 say Canopy Retreat: face flat dry land, 25 x 25 (16 left, 8 right), clear 28 high. Overwrites 2 layers below. Follow lanterns to the stairs.
 say Squiggle Tower: flat 21 x 21, clear 56 high and 3 below. Gold marks stairs to the pool. Check bubbles before using the emerald lift.
 say Crownwater Castle: 39 x 39, clear 24 high on level ground. Replaces one ground layer. Side stairs lead to the towers.

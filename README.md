@@ -92,7 +92,7 @@ Your starting column is never targeted.
 | --- | --- | --- | --- | --- |
 | `/function castle` | 39 × 25 × 39 | −19…19 | −1…23 | 3…41 |
 | `/function maze` | 19 × 4 × 19 | −17…1 | −1…2 | 3…21 |
-| `/function pyramid` | 61 × 39 × 68 | −30…30 | −1…37 | 3…70 |
+| `/function pyramid` | 61 × 39 × 61 | −30…30 | −1…37 | 3…63 |
 | `/function bunker` | 15 × 7 × 15 | −12…2 | −6…0 | 3…17 |
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
@@ -116,7 +116,7 @@ and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/mai
 ### The Lost Pyramid · `/function pyramid`
 
 Choose a large, flat, dry site in the Overworld with open sky. Allow 30
-blocks on either side, 3–70 ahead and 38 clear above the surface. The build
+blocks on either side, 3–63 ahead and 38 clear above the surface. The build
 replaces one ground layer and clears the whole rectangle, including the
 forecourt. Keep the far edge loaded (increase simulation distance if needed).
 Enter between the guardians. Leave room between separate builds.
@@ -242,14 +242,14 @@ and compares a fresh in-memory build with the committed archive.
 <summary>Developer notes and Bedrock acceptance checklist for the Lost Pyramid (spoilers)</summary>
 
 `pyramid.py` expands at pack time. Local (0, 0, 0) is at foot height,
-40 blocks ahead. X increases left, Z forward. The generated structure
-uses X −30…30, Z −37…30, Y −1…37. The core is fictional.
+36 blocks ahead. X increases left, Z forward. The generated structure
+uses X −30…30, Z −33…27, Y −1…37. The core is fictional.
 
 | Area | X | Z | Floor Y |
 | --- | --- | --- | --- |
-| Forecourt and descent | −5…5 | −37…−22 | −1 → 6 → 0 |
-| Excavation | −5…15 | −21…−16 | 0 |
-| Grand Gallery | 9…15 | −15…8 | 0 → 10 |
+| Forecourt and descent | −5…5 | −33…−18 | −1 → 6 → 0 |
+| Excavation | −5…15 | −17…−12 | 0 |
+| Grand Gallery | 9…15 | −11…8 | 0 → 10 |
 | Queen’s sanctuary | 9…16 | 9…16 | 10 |
 | King’s hall | −6…5 | 10…16 | 10 |
 | Void and switches | −18…7 | −8…8 | 10 |
@@ -264,7 +264,11 @@ are on. The last inverter starts three delayed instrument and lamp pairs.
 The chamber lever is shared through the wall. The short drop beside the
 summit stair lands in water if another player resets the machine.
 
-Manual Bedrock checks remain open. The Python tests check geometry and
+The owner activated the beacon on the first review build (8339d5f).
+The lower shell was missing around the stairs. The old fills extended
+70 blocks ahead, so an unloaded far edge could cancel entire layers.
+The revised footprint and smaller fills still need an in-game check.
+Verify the base on all four sides and check the stairs from outside. The Python tests check geometry and
 expected steady states, not redstone updates, note playback or beacon timing.
 
 1. In a disposable flat world, try all four headings with different pitch.

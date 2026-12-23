@@ -19,17 +19,39 @@ class PyramidTests(unittest.TestCase):
             cls.lines = pack.read("functions/pyramid.mcfunction").decode().splitlines()
         cls.commands = dispatch(cls.lines, 0)
         world = blocks("pyramid", source="\n".join(cls.commands))
-        cls.world = {(x, y, z-40): b for (x, y, z), b in world.items()}
+        cls.world = {(x, y, z-36): b for (x, y, z), b in world.items()}
+
+    def test_lower_shell_with_limited_reach(self):
+        # Model a world where a fill fails if any corner is 64 blocks ahead.
+        # This is a regression case, not a universal Bedrock loading radius.
+        for yaw, (dx, dz) in zip((0, 90, 180, -90), VECTORS):
+            for line in dispatch(self.lines, yaw):
+                parts = line.split()
+                if parts[0] == "say":
+                    continue
+                for i in ((1, 4) if parts[0] == "fill" else (1,)):
+                    x, _, z = (int(t[1:] or 0) for t in parts[i:i+3])
+                    self.assertLessEqual(dx*x + dz*z, 63, line)
+
+        for x, z in product(range(-30, 31), range(-33, 28)):
+            self.assertEqual(self.world[x, -1, z], "sandstone")
+        for y, radius in enumerate((27, 27, 26, 26, 25, 25, 24, 24, 23, 23)):
+            for i in range(-radius, radius+1):
+                edges = [(-radius, y, i), (radius, y, i), (i, y, radius)]
+                if abs(i) > 6:  # Leave the entrance open.
+                    edges.append((i, y, -radius))
+                for point in edges:
+                    self.assertNotEqual(self.world[point], "air", point)
 
     def test_journey_and_return(self):
         w = self.world.copy()
-        start = (0, 0, -37)
+        start = (0, 0, -33)
         # Model the piston strokes, including occupied extension cells.
         w[0, 12, 9] = "red_sandstone"
         w[4, 14, 5] = "cut_sandstone"
         w[0, 12, 0] = "gold_block"
         walk = reachable(w, start)
-        for pos in [(0, 6, -29), (0, 0, -18), (12, 10, 13), (3, 10, 10)]:
+        for pos in [(0, 6, -25), (0, 0, -14), (12, 10, 13), (3, 10, 10)]:
             self.assertIn(pos, walk, str(pos))
         self.assertNotIn((0, 10, 7), walk, "bypass into the Void")
         w[0, 12, 9] = "air"
@@ -124,7 +146,7 @@ class PyramidTests(unittest.TestCase):
             if "minecraft:unpowered_repeater " in cmd:
                 x, y, z = (int(t[1:] or 0) for t in cmd.split()[1:4])
                 side, delay = re.search(r'direction"="(\w+)","repeater_delay"=(\d)', cmd).groups()
-                repeaters[x, y, z-40] = (side, int(delay))
+                repeaters[x, y, z-36] = (side, int(delay))
         self.assertEqual(repeaters[2, 12, 9], ("east", 0))
         for x in (-3, -1, 1):
             self.assertEqual(repeaters[x, 13, 2], ("west", 3))
@@ -137,9 +159,9 @@ class PyramidTests(unittest.TestCase):
         self.assertEqual(w[-4, 13, 2], "unlit_redstone_torch")
         for pos in ((-2, 12, 0), (4, 12, 5), (0, 14, 9)):
             self.assertEqual(w[pos], "sticky_piston")
-        self.assertIn('~14 ~49 minecraft:sticky_piston ["facing_direction"=0]', '\n'.join(self.commands))
-        self.assertIn('~12 ~45 minecraft:sticky_piston ["facing_direction"=1]', '\n'.join(self.commands))
-        self.assertIn('~12 ~40 minecraft:sticky_piston ["facing_direction"=4]', '\n'.join(self.commands))
+        self.assertIn('~14 ~45 minecraft:sticky_piston ["facing_direction"=0]', '\n'.join(self.commands))
+        self.assertIn('~12 ~41 minecraft:sticky_piston ["facing_direction"=1]', '\n'.join(self.commands))
+        self.assertIn('~12 ~36 minecraft:sticky_piston ["facing_direction"=4]', '\n'.join(self.commands))
 
         def wire(start, end, z, signal):
             for x in range(start, end+1):
