@@ -8,6 +8,12 @@ const build = construction(system, world);
 const treehouse = {
     name: "treehouse", side: [-28,28], forward: [3,59], height: [-2,48],
     plan: () => ({ floor: 0, phases: ["grow"] }),
+    verify(at) {
+        // A neighbour update can change the block ID before the first fluid tick.
+        if (!["minecraft:water", "minecraft:flowing_water"].includes(at(11,35,20)?.typeId)) {
+            throw Error("Missing waterfall source");
+        }
+    },
     hint: "Follow the lanterns into the roots. Check for bubbles before riding up. Take the stairs down."
 };
 

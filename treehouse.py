@@ -281,7 +281,11 @@ def falls(p):
     p.box(9,35,22,10,35,22,BLOOM)
     p.put(8,36,21,"flowering_azalea")
     p.box(10,35,19,12,35,21,LIGHT)
+    # Removing a temporary floor updates the still source from below.
+    # Leave all four sides sealed so the only flow is into the basin.
+    p.put(11,34,20,"stone")
     p.put(11,35,20,"water")
+    p.put(11,34,20,"air")
 
 
 def plans():
@@ -293,7 +297,7 @@ def plans():
         home(p,*args)
     falls(p)
     lift(p)
-    checks = [(0,-1,31,"soul_sand"), (11,35,20,"water"), (0,35,23,WOOD),
+    checks = [(0,-1,31,"soul_sand"), (11,34,20,"air"), (0,35,23,WOOD),
               (0,-1,3,"spruce_planks"), (3,0,33,"crafting_table")]
     for dx,dz,h,_ in HOMES:
         checks += [(dx*20-1,h+1,29+dz*20,"bed"), (dx*20,h,30+dz*20,WOOD)]

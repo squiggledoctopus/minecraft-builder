@@ -688,6 +688,10 @@ test("Lost Canopy loads its exact flat-world footprint and preserves the origina
         for (let x=-16;x<0;x++) for (let z=0;z<16;z++) {
             f.player.location = {x:x+0.25,y:-60,z:z+0.75};
             f.player.yaw = yaw;
+            f.dimension.getBlock = point => {
+                assert.deepEqual([point.x,point.y,point.z],[x+11*dz+20*dx,-25,z+20*dz-11*dx]);
+                return { typeId: z%2 ? "minecraft:water" : "minecraft:flowing_water" };
+            };
             f.start(f.player,"squiggle:treehouse");
             const {bounds:{from,to},ready} = f.requests.pop();
             assert.deepEqual([from.x,from.y,from.z,to.x,to.y,to.z],
@@ -724,4 +728,15 @@ test("treehouse shares the build lock and never announces a missing placement or
         assert.match(f.player.messages[0], late ? /timed out/ : /stopped/);
         f.clean();
     }
+});
+
+test("a missing waterfall source prevents treehouse completion", async () => {
+    const f = fixture();
+    f.dimension.getBlock = () => ({ typeId: "minecraft:air" });
+    f.start(f.player,"squiggle:treehouse");
+    f.requests[0].ready();
+    await setImmediate();
+    assert.match(f.player.messages[0], /stopped/);
+    assert.match(f.logs[0], /checking finished build/);
+    f.clean();
 });

@@ -453,6 +453,11 @@ class StructureTests(unittest.TestCase):
             lines = treehouse_lines(pack)
         for yaw, east, west, sign in [(0,0,1,5),(90,2,3,3),(180,1,0,4),(-90,3,2,2)]:
             selected = dispatch(lines, yaw)
+            dx,dz = {0:(0,1),90:(-1,0),180:(0,-1),-90:(1,0)}[yaw]
+            x,z = 20*dx+11*dz,20*dz-11*dx
+            source = selected.index(f"setblock ~{x} ~35 ~{z} minecraft:water")
+            self.assertEqual(selected[source-1], f"setblock ~{x} ~34 ~{z} minecraft:stone")
+            self.assertEqual(selected[source+1], f"setblock ~{x} ~34 ~{z} minecraft:air")
             slopes = [int(re.search(r'weirdo_direction"=([0-3])', line)[1])
                       for line in selected if "spruce_stairs" in line]
             self.assertEqual(slopes[-36:], ([east]*9+[west]*9)*2)

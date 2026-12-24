@@ -526,7 +526,10 @@ direct console installation, iOS or Windows testing, or coverage of every
 version, build and heading on each device.
 
 The owner rode the tower lift up and set spawn in the original treehouse.
-The Lost Canopy still needs Bedrock playtesting.
+The owner confirmed the Lost Canopy exterior and sunset deck in Bedrock.
+The waterfall stayed at the source until a neighbouring block was broken.
+New builds remove a temporary block beneath the source. Check that the
+water now reaches the pool without intervention and stays contained after reload.
 Beds were missing in the house, village and tower after #41. The owner
 reported the #42 fix worked. For full coverage, check both beds in each
 room for setting spawn, sleeping at night, waking safely and respawning
