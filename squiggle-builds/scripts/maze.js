@@ -218,7 +218,8 @@ export function reachSummit(system, player, block) {
             }
             // Claim before any deferred effects, even for simultaneous arrivals.
             marker.setType(lit);
-            player.onScreenDisplay.setTitle("You have conquered the Living Labyrinth!", {
+            player.onScreenDisplay.setTitle("You have conquered", {
+                subtitle: "the Living Labyrinth!",
                 fadeInDuration: 5, stayDuration: 65, fadeOutDuration: 15
             });
             const scale = Math.min(1, (dimension.heightRange.max-1-location.y)/9);

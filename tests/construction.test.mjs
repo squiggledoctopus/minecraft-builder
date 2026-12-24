@@ -645,7 +645,7 @@ test("every landing plate and heading starts one local show only after all seals
                 at(0,12,77).typeId = "minecraft:lodestone";
                 seals.forEach((s,i) => at(2*i-3,12,78).typeId = "minecraft:"+s[3]);
                 function step(f) {
-                    f.player.onScreenDisplay = { setTitle: text => titles.push(text) };
+                    f.player.onScreenDisplay = { setTitle: (text, options) => titles.push([text, options.subtitle]) };
                     f.events.pressurePlatePush({ block:plate, source:f.player });
                 }
                 return { ...site, step };
@@ -662,7 +662,7 @@ test("every landing plate and heading starts one local show only after all seals
             a.step(vm);
             a.step(reload);
             b.step(reload);
-            assert.deepEqual(titles, ["You have conquered the Living Labyrinth!"]);
+            assert.deepEqual(titles, [["You have conquered", "the Living Labyrinth!"]]);
             assert.equal(b.at(0,12,77).typeId, "minecraft:lodestone");
             for (let t=1;t<=100;t++) vm.tick(t);
             assert.equal(a.sounds.filter(([id]) => id === "firework.blast").length, 7);

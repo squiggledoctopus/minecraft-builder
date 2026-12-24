@@ -385,7 +385,9 @@ chunk budgets or mobile performance.
 4. Work on two separate mazes in different orders, toggle a seal twice and
    reload midway. Check local and sanctuary feedback. Only the fourth seal
    should open each gate. Check the chime, loot, stairs, rails and return.
-5. Check the new summit celebration in Bedrock. Before solving, fly up
+5. The owner confirmed the summit fireworks in Bedrock. The original
+   single-line title clipped on both sides. Check that the shorter title
+   and subtitle now fit at the same mobile UI scale. Before solving, fly up
    and step on a plate. Expect no show. After solving, walk up with a
    friend. Check the title, coloured bursts and sounds. Cross again after
    reloading and confirm no replay. Finish another maze for a separate show.
