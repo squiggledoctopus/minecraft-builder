@@ -5,6 +5,12 @@ import { maze, activateSeal, reachSummit } from "./maze.js";
 import { bunker } from "./bunker.js";
 
 const build = construction(system, world);
+const treehouse = {
+    name: "treehouse", side: [-28,28], forward: [3,59], height: [-2,48],
+    plan: () => ({ floor: 0, phases: ["grow"] }),
+    hint: "Follow the lanterns into the roots. Check for bubbles before riding up. Take the stairs down."
+};
+
 const pyramid = {
     name: "pyramid", side: [-30, 30], forward: [3, 63], height: [-1, 37],
     furnish(at) {
@@ -24,6 +30,7 @@ const pyramid = {
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
     if (!(sourceEntity instanceof Player)) return;
+    if (id === "squiggle:treehouse") build(sourceEntity, treehouse);
     if (id === "squiggle:pyramid") build(sourceEntity, pyramid);
     if (id === "squiggle:maze") build(sourceEntity, maze);
     if (id === "squiggle:bunker") build(sourceEntity, bunker);

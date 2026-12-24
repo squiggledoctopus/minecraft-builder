@@ -107,7 +107,7 @@ class BuilderTests(unittest.TestCase):
                 self.page.get_by_role("link", name="Back to Squiggle Builds").click()
                 self.assertTrue(self.page.locator("#pack-title").evaluate("el => el.matches(':target')"))
                 self.page.get_by_text("Places to explore").click()
-                for feature in ("Treehouse · Canopy Retreat", "Skyscraper · Squiggle Tower",
+                for feature in ("Treehouse · The Lost Canopy", "Skyscraper · Squiggle Tower",
                                 "House · Lantern Cottage", "Parkour · Sky Circuit", "Crownwater Castle",
                                 "take the stairs down", "The Lost Pyramid", "The Last Bunker",
                                 "Maze · The Living Labyrinth"):

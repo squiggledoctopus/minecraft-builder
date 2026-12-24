@@ -8,6 +8,7 @@ from pathlib import Path
 
 from bed_reader import expand_beds
 import pyramid
+import treehouse
 
 FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
 # Inclusive template bounds before rotation.
@@ -19,7 +20,7 @@ BOUNDS = {
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
     "parkour": ((3, 35), (-2, 23), (-5, 41)),
     "dungeon": ((3, 23), (-1, 4), (3, 23)),
-    "treehouse": ((3, 27), (-2, 27), (3, 27)),
+    "treehouse": ((-28, 28), (-2, 48), (3, 59)),
     "arena": ((3, 21), (-1, 5), (3, 21)),
     "house": ((3, 17), (-1, 15), (3, 19)),
     "village": ((3, 43), (-2, 15), (3, 40)),
@@ -46,6 +47,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
     world = {}
     if source is None:
         source = (FUNCTIONS / f"{name}.mcfunction").read_text()
+        if name == "treehouse":
+            source = "\n".join(treehouse.plans()["grow"][0])
         if name == "pyramid":
             source = "\n".join(pyramid.generate())
     for line in (cmd for raw in source.splitlines() for cmd in expand_beds(raw)):
@@ -53,7 +56,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             continue
         parts = line.split()
         if parts[:2] == ["execute", "positioned"]:
-            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/tower", "internal/flight", "internal/bough"):
+            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/tower", "internal/flight"):
                 raise ValueError(line)
             world.update(blocks(parts[7], point(parts[2:5])))
             continue
@@ -376,66 +379,85 @@ class StructureTests(unittest.TestCase):
                 self.assertEqual(world[x, y, z], "air")
 
     def test_treehouse_canopy(self):
-        world = blocks("treehouse")
-        leaves = [p for p, b in world.items() if b.startswith("azalea_leaves")]
-        self.assertGreater(len(leaves), 1500)
-        self.assertIn("azalea_leaves_flowered", world.values())
-        self.assertEqual(max(y for x, y, z in leaves), 24)
-        for xs, zs in product((range(3, 14), range(17, 28)), repeat=2):
-            quadrant = [world[x, y, z] for x, y, z in product(xs, range(6, 25), zs)]
+        w = blocks("treehouse")
+        self.assertIn("azalea_leaves_flowered", w.values())
+        self.assertGreater(sum(b == "azalea_leaves" for b in w.values()), 6000)
+        for xs,zs in product((range(-28,-9),range(10,29)), (range(3,22),range(41,60))):
+            quadrant = [w[x,y,z] for x,y,z in product(xs, range(6,49), zs)]
             self.assertGreater(quadrant.count("azalea_leaves"), 50)
             self.assertIn("oak_log", quadrant)
 
     def test_treehouse_stairs_and_guards(self):
-        world = blocks("treehouse")
-        visited = reachable(world, (11, -1, 3))
-        guards = {"oak_fence", "spruce_log"}
-        # Each flight has two lanes. Check both edges at every rise.
-        flights = [(10, 0, 10, 0, 1, 8), (12, 8, 18, 1, 0, 3),
-                   (15, 11, 20, 0, 1, 3), (14, 14, 23, -1, 0, 6),
-                   (7, 20, 22, 0, -1, 6)]
-        for x, y, z, dx, dz, length in flights:
-            for i in range(length):
-                for lane in (-1, 0, 1, 2):
-                    a, b, c = x+i*dx+lane*abs(dz), y+i, z+i*dz+lane*abs(dx)
-                    if lane in (-1, 2):
-                        self.assertIn(world[a, b+1, c], guards)
-                    else:
-                        self.assertEqual(world[a, b, c], "spruce_stairs")
-                        self.assertIn((a, b, c), visited)
-                        for h in (1, 2, 3):
-                            self.assertEqual(world.get((a, b+h, c), "air"), "air")
-        for x, z in product((19, 20), range(5, 20)):
-            self.assertIn((x, 10, z), visited)
-        for x, z in product(range(5, 12), range(10, 17)):
-            if z == 16 and x in (7, 8):
-                continue
-            if x in (5, 11) or z in (10, 16):
-                self.assertIn(world[x, 26, z], guards)
-        for z in range(10, 16):
-            self.assertIn(world[26, 11, z], guards)
-        for x, z in product(range(21, 27), (10, 15)):
-            self.assertIn(world[x, 11, z], guards)
+        w = blocks("treehouse")
+        walk = reachable(w, (0,-1,3))
+        for i in range(4):
+            z = 35 if i%2 == 0 else 37
+            for j in range(9):
+                x,y = (j-4)*(1 if i%2 == 0 else -1), 9*i+j
+                self.assertEqual(w[x,y,z], "spruce_stairs")
+                self.assertIn((x,y,z), walk)
+                for side in (-1,1):
+                    self.assertIn(w[x,y+1,z+side], {"spruce_log","shroomlight","oak_fence","oak_planks"})
+                self.assertTrue(all(w[x,y+k,z] == "air" for k in (1,2,3)))
+        for dx,dz,h in [(-1,0,8),(1,0,17),(0,-1,26)]:
+            for d in range(7,17):
+                for u in (-1,0,1):
+                    self.assertIn((dx*d-dz*u,h,30+dz*d+dx*u), walk)
+                if d <= 14:
+                    for u in (-2,2):
+                        self.assertIn(w[dx*d-dz*u,h+1,30+dz*d+dx*u], {"oak_fence","spruce_log"})
+            for u,block in [(-2,"chest"),(2,"crafting_table")]:
+                self.assertEqual(w[dx*23-dz*u,h+1,30+dz*23+dx*u],block)
+                self.assertIn((dx*22-dz*u,h,30+dz*22+dx*u),walk)
+        for x in range(-8,9):
+            for z in (22,39):
+                self.assertIn(w[x,36,z], {"oak_fence","spruce_log"})
+        for z in range(22,40):
+            for x in (-8,8):
+                self.assertIn(w[x,36,z], {"oak_fence","spruce_log"})
 
-    def test_treehouse_pond(self):
-        world = blocks("treehouse")
-        pond = [p for p, b in world.items() if b == "water"]
-        self.assertEqual(len(pond), 30)
-        for x, y, z in pond:
-            self.assertEqual(y, -1)
-            self.assertEqual(world[x, y-1, z], "mossy_cobblestone")
-            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                self.assertIn(world[x+dx, y, z+dz], {"water", "mossy_cobblestone"})
+    def test_treehouse_water(self):
+        w = blocks("treehouse")
+        walk = reachable(w,(0,-1,3))
+        self.assertEqual(w[0,-1,31],"soul_sand")
+        stops = (-1,8,17,26,35)
+        for h in stops:
+            self.assertIn((0,h,29),walk)
+        for y in range(36,40):
+            self.assertEqual(w[0,y,31],"air")
+            self.assertEqual(w[0,y,30],"air")
+        for y in range(36):
+            self.assertEqual(w[0,y,31],"water")
+            for x,z in [(-1,31),(1,31),(0,32)]:
+                self.assertEqual(w[x,y,z],"glass")
+            if any(h < y <= h+3 for h in stops):
+                self.assertEqual(w[0,y,30],"wall_sign")
+                self.assertEqual(w[-1,y,30],"shroomlight")
+                self.assertEqual(w[0,y,29],"air")
+            else:
+                self.assertEqual(w[0,y,30],"emerald_block" if y==35 else "glass")
+        self.assertEqual(w[11,35,20],"water")
+        self.assertTrue(all(w[11,y,20]=="air" for y in range(35)))
+        pond = {(x,z) for (x,y,z),b in w.items() if y==-1 and b=="water"}
+        self.assertIn((11,20),pond)
+        self.assertGreater(len(pond),30)
+        for x,z in pond:
+            self.assertEqual(w[x,-2,z],"mossy_cobblestone")
+        for (x,y,z),b in w.items():
+            if b=="water":
+                for dx,dz in ((1,0),(-1,0),(0,1),(0,-1)):
+                    self.assertNotEqual(w[x+dx,y,z+dz],"air")
 
     def test_treehouse_rotations(self):
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
-            lines = pack.read("functions/treehouse.mcfunction").decode().splitlines()
-        for yaw, east, west, south, north in [(0, 0, 1, 2, 3), (90, 2, 3, 1, 0),
-                                              (180, 1, 0, 3, 2), (-90, 3, 2, 0, 1)]:
+            lines = treehouse_lines(pack)
+        for yaw, east, west, sign in [(0,0,1,5),(90,2,3,3),(180,1,0,4),(-90,3,2,2)]:
             selected = dispatch(lines, yaw)
             slopes = [int(re.search(r'weirdo_direction"=([0-3])', line)[1])
                       for line in selected if "spruce_stairs" in line]
-            self.assertEqual(slopes, [south]*8 + [east]*3 + [south]*3 + [west]*6 + [north]*6)
+            self.assertEqual(slopes[-36:], ([east]*9+[west]*9)*2)
+            self.assertEqual([cmd.split()[-1] for cmd in selected if ":wall_sign " in cmd],
+                             [f'["facing_direction"={sign}]']*4)
             axes = "".join(re.search(r'pillar_axis"="([xz])"', line)[1]
                            for line in selected if "pillar_axis" in line)
             if yaw == 0:
@@ -449,8 +471,7 @@ class StructureTests(unittest.TestCase):
             "pyramid": ((34, 0, 3), [(34, 6, 11), (34, 0, 22), (46, 10, 41),
                                       (46, 10, 47), (34, 10, 47)]),
             "dungeon": ((7, -1, 3), [(7, -1, 23), (13, -1, 14)]),
-            "treehouse": ((11, -1, 3), [(13, 10, 7), (17, 10, 10), (13, 10, 10),
-                                          (25, 10, 12), (7, 25, 12)]),
+            "treehouse": ((0,-1,3), [(-19,8,31),(19,17,31),(1,26,11),(0,35,23)]),
             "arena": ((12, -1, 3), [(12, -1, 11), (12, 2, 19)]),
             "village": ((23, -1, 3), [(10, -1, 11), (36, -1, 11), (10, -1, 30),
                                       (36, -1, 30), (21, -1, 11), (19, -1, 31)]),
@@ -527,12 +548,14 @@ class StructureTests(unittest.TestCase):
             "house": [(7, 4, 9)],
             "village": [(7, 4, 11), (33, 4, 11), (7, 4, 30), (33, 4, 30)],
             "skyscraper": [(8, 36, 8), (8, 42, 8)],
-            "treehouse": [(10, 11, 12)],
+            "treehouse": [(-21,9,29),(19,18,29),(-1,27,9)],
         }
         vectors = [(0, 1), (-1, 0), (0, -1), (1, 0)]
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name, pillows in rooms.items():
                 lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                if name == "treehouse":
+                    lines = treehouse_lines(pack)
                 source = blocks(name)
                 for x, y, z in pillows:
                     for side in (0, 1):
@@ -545,7 +568,7 @@ class StructureTests(unittest.TestCase):
                         walk = reachable(world, (3*dx, -1, 3*dz))
                         beds = {}
                         loads = [line for line in selected if line.startswith("structure load ")]
-                        self.assertEqual(len(loads), 0 if name == "treehouse" else len(pillows))
+                        self.assertEqual(len(loads), len(pillows))
                         for line in (cmd for raw in selected for cmd in expand_beds(raw)):
                             if "minecraft:bed " in line:
                                 parts = line.split()
@@ -554,7 +577,7 @@ class StructureTests(unittest.TestCase):
                                 state = BED_STATE.fullmatch(parts[-1])
                                 beds[pos] = (int(state[1]), state[2] == "true")
                         self.assertEqual(len(beds), 4*len(pillows))
-                        facing = (turn + (0 if name == "treehouse" else 2)) % 4
+                        facing = (turn + 2) % 4
                         fx, fz = vectors[facing]
                         for (x, y, z), (direction, head) in beds.items():
                             self.assertEqual(direction, facing)
@@ -590,6 +613,8 @@ class StructureTests(unittest.TestCase):
             for name in BOUNDS:
                 with self.subTest(name=name):
                     lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                    if name == "treehouse":
+                        lines = treehouse_lines(pack)
                     if name == "pyramid":
                         lines = pyramid_lines(pack)
                     world = blocks(name, source="\n".join(dispatch(lines, 0)))
@@ -604,17 +629,21 @@ class StructureTests(unittest.TestCase):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
         entrances = dict(castle=22, pyramid=34, skyscraper=13,
-                         dungeon=7, treehouse=11, arena=12, village=23, house=10)
+                         dungeon=7, treehouse=0, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
                 source = blocks(name)
                 lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+                if name == "treehouse":
+                    lines = treehouse_lines(pack)
                 if name == "pyramid":
                     lines = pyramid_lines(pack)
                 for yaw, dx, dz in [(0, 0, 1), (90, -1, 0), (-90, 1, 0), (180, 0, -1)]:
                     with self.subTest(name=name, yaw=yaw):
                         selected = dispatch(lines, yaw)
-                        if name == "pyramid":
+                        if name == "treehouse":
+                            self.assertEqual(len(selected), len(treehouse.plans()["grow"][0]))
+                        elif name == "pyramid":
                             self.assertEqual(len(selected), len(pyramid.generate()))
                         else:
                             self.assertEqual(len(selected), (len(lines) - 1) // 4 + 1)
@@ -651,6 +680,28 @@ class StructureTests(unittest.TestCase):
         }.items():
             for yaw in samples:
                 self.assertEqual(dispatch(lines, yaw), dispatch(lines, cardinal), yaw)
+
+
+def treehouse_lines(pack):
+    header,*body = pack.read("functions/treehouse.mcfunction").decode().splitlines()
+    assert header.endswith("run scriptevent squiggle:treehouse start")
+    assert len(body) < 10000
+    result = {}
+    for yaw, heading in [(0,"south"),(90,"west"),(180,"north"),(-90,"east")]:
+        tag = "sq_treehouse_grow_" + heading
+        assert "tag=!" + tag in header
+        guard = f"execute if entity @s[type=player,tag={tag}]"
+        lines = [line for line in body if line.startswith(guard)]
+        ack = lines.pop()
+        assert ack.endswith("run tag @s remove "+tag)
+        result[yaw] = [line.removeprefix(guard+" run ") for line in lines]
+        w = blocks("treehouse",source="\n".join(result[yaw]))
+        checks = re.findall(r"if block ~(-?\d+) ~(-?\d+) ~(-?\d+) minecraft:(\w+)",ack)
+        assert len(checks) >= 11
+        for x,y,z,b in checks:
+            assert w[int(x),int(y),int(z)] == b
+    assert sum(map(len,result.values()))+4 == len(body)
+    return result
 
 
 def pyramid_lines(pack):

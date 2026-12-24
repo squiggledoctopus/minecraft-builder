@@ -61,7 +61,7 @@ Tagline: **Big builds. Tiny commands.**
 ### Construction architecture
 
 - Minecraft functions define the structures. Python generates and rotates placements, then packages the functions and scripts deterministically. Keep block geometry and puzzle logic out of JavaScript.
-- Use JavaScript only to coordinate construction that needs loading. The pyramid, maze and bunker share the loader. Use world height limits for bunker placement without terrain screening. Keep smaller builds on their existing command path.
+- Use JavaScript only to coordinate construction that needs loading. The pyramid, maze, treehouse and bunker share the loader. Use world height limits for bunker placement without terrain screening. Keep smaller builds on their existing command path.
 - The Living Labyrinth is a focused exception. JavaScript generates and validates seeded connectivity before placement and cuts only the corresponding corridor openings. Python generates all fixed architecture and mechanisms. Use local blocks for seal state and event-driven interactions, with no background polling.
 - Use stable Bedrock APIs without experiments. Verify the minimum engine version against Mojang's release metadata and assess compatibility across the whole pack.
 - Capture the invoking player's position, dimension and heading before waiting. Load only intersecting chunks, verify readiness before writing, and release promptly. Avoid background loops and permanent ticking areas.

@@ -64,7 +64,7 @@ class PackTests(unittest.TestCase):
         self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.3: Face the build site"))
         self.assertIn("house 15 wide x 17 deep, village 41 x 38", lines[-2])
         self.assertIn("Crownwater Castle: 39 x 39, clear 24 high", lines[-3])
-        self.assertIn("Canopy Retreat: face flat dry land, 25 x 25 (16 left, 8 right), clear 28 high", lines[-5])
+        self.assertIn("Lost Canopy: flat dry land, 57 x 57, clear 49 high", lines[-5])
         self.assertIn("Squiggle Tower: flat 21 x 21, clear 56 high and 3 below", lines[-4])
         self.assertIn("Lost Pyramid: allow 61 wide x 61 deep, clear 38 high", lines[-6])
         self.assertIn("Last Bunker", lines[-7])
@@ -101,7 +101,7 @@ class PackTests(unittest.TestCase):
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for script in (SOURCE / "scripts").glob("*.js"):
                 self.assertEqual(archive.read("scripts/" + script.name), script.read_bytes())
-            for name in BUILDS - {"pyramid", "bunker", "maze"}:
+            for name in BUILDS - {"pyramid", "bunker", "maze", "treehouse"}:
                 self.assertIn(f"say Squiggle Builds: {name} complete!".encode(),
                               archive.read(f"functions/{name}.mcfunction"))
             for path in archive.namelist():
