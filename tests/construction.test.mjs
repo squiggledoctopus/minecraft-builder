@@ -681,3 +681,62 @@ test("every landing plate and heading starts one local show only after all seals
         }
     }
 });
+
+test("Lost Canopy loads its exact flat-world footprint and preserves the original heading", async () => {
+    const f = fixture();
+    for (const [yaw,dx,dz,heading] of [[0,0,1,"south"],[90,-1,0,"west"],[180,0,-1,"north"],[-90,1,0,"east"]]) {
+        for (let x=-16;x<0;x++) for (let z=0;z<16;z++) {
+            f.player.location = {x:x+0.25,y:-60,z:z+0.75};
+            f.player.yaw = yaw;
+            f.dimension.getBlock = point => {
+                assert.deepEqual([point.x,point.y,point.z],[x+11*dz+20*dx,-25,z+20*dz-11*dx]);
+                return { typeId: z%2 ? "minecraft:water" : "minecraft:flowing_water" };
+            };
+            f.start(f.player,"squiggle:treehouse");
+            const {bounds:{from,to},ready} = f.requests.pop();
+            assert.deepEqual([from.x,from.y,from.z,to.x,to.y,to.z],
+                [x+31*dx-28,-62,z+31*dz-28,x+31*dx+28,-12,z+31*dz+28]);
+            f.player.yaw += 90;
+            assert.equal(f.player.commands.length,0);
+            ready();
+            await setImmediate();
+            assert.equal(f.probes.splice(0).length, ((to.x>>4)-(from.x>>4)+1)*((to.z>>4)-(from.z>>4)+1));
+            assert.equal(f.player.armedTag,"sq_treehouse_grow_"+heading);
+            assert.deepEqual(f.player.commands.splice(0),[`execute positioned ${x} -60 ${z} run function treehouse`]);
+            assert.equal(f.player.messages.length,1);
+            assert.match(f.player.messages.pop(),/^Squiggle Builds: treehouse complete!/);
+            f.clean();
+        }
+    }
+});
+
+test("treehouse shares the build lock and never announces a missing placement or late load", async () => {
+    for (const late of [false,true]) {
+        const f = fixture();
+        f.player.runCommand = () => ({successCount:1}); // acknowledgement tag still present
+        f.start(f.player,"squiggle:treehouse");
+        f.start(f.player,"squiggle:pyramid");
+        assert.equal(f.requests.length,1);
+        assert.match(f.player.messages.shift(), /Another build is loading/);
+        if (late) {
+            f.tick(200);
+            await setImmediate();
+        }
+        f.requests[0].ready();
+        await setImmediate();
+        assert.equal(f.player.messages.length,1);
+        assert.match(f.player.messages[0], late ? /timed out/ : /stopped/);
+        f.clean();
+    }
+});
+
+test("a missing waterfall source prevents treehouse completion", async () => {
+    const f = fixture();
+    f.dimension.getBlock = () => ({ typeId: "minecraft:air" });
+    f.start(f.player,"squiggle:treehouse");
+    f.requests[0].ready();
+    await setImmediate();
+    assert.match(f.player.messages[0], /stopped/);
+    assert.match(f.logs[0], /checking finished build/);
+    f.clean();
+});

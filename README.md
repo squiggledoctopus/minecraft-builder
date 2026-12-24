@@ -101,7 +101,7 @@ Your starting column is never targeted.
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
 | `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
 | `/function dungeon` | 21 × 6 × 21 | −16…4 | −1…4 | 3…23 |
-| `/function treehouse` | 25 × 30 × 25 | −16…8 | −2…27 | 3…27 |
+| `/function treehouse` | 57 × 51 × 57 | −28…28 | −2…48 | 3…59 |
 | `/function arena` | 19 × 7 × 19 | −9…9 | −1…5 | 3…21 |
 | `/function house` | 15 × 17 × 17 | −7…7 | −1…15 | 3…19 |
 | `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
@@ -109,7 +109,7 @@ Your starting column is never targeted.
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid, maze and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze, treehouse and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
@@ -158,21 +158,21 @@ Enter between the guardians. Leave room between separate builds.
 
 ### Sleeping in the Overworld
 
-The cottage, all four village homes, both tower apartments and the treehouse
-have pairs of red beds with rugs in the original room colours. The cottage, bunker
-and tower load both beds together from a 2 × 1 × 2 structure generated for
-each heading. The treehouse keeps its individually placed beds.
+The cottage, village homes, tower apartments, bunker and canopy homes
+use paired red beds loaded together from a 2 × 1 × 2 structure for each heading.
 
-### Canopy Retreat · `/function treehouse`
+### The Lost Canopy · `/function treehouse`
 
-Face a flat, dry, frost-free clearing. Leave 16 blocks to your left and 8 to
-your right, from 3 to 27 blocks ahead. The build clears 28 blocks above
-ground and overwrites up to two layers below for the stone-lined pond.
+Choose a flat, dry, frost-free Overworld site. Leave 28 blocks on each
+side, 3–59 ahead, 49 blocks of clear height and two ground layers to spare.
+The pack loads the site automatically. Stay outside until construction ends.
 
-Follow the lanterns up the winding stairs. At the fork, take the branch walk
-to the pond balcony and cabin, or continue up to the lookout. Retrace the
-stairs to descend. The cabin has a chest and crafting table. Two beds face the
-green rug. The flowering canopy uses persistent azalea leaves.
+Follow the lanterns between the roots to the hidden workshop. Enter the
+glass lift at the emerald tile once you see bubbles. Face back towards the
+entrance and move out at a lit opening. Each stop leads to a different
+home or the open lookout. Use the enclosed stairs at the back for a dry
+route both ways. Cross the hanging bridges to find beds, books, storage
+and crafting tables. Look for the waterfall beside the deck at sunset.
 
 ### Squiggle Tower · `/function skyscraper`
 
@@ -266,7 +266,7 @@ test runs the JavaScript generator with Node. The browser suite uses Playwright.
 
 The packager expands the cottage into house and village and the watchtower
 into all four corners of the castle. It repeats the tower stair flight eight times
-and rotates wall signs using Bedrock `facing_direction` values 2–5. It also expands the treehouse boughs and swaps horizontal log axes on quarter turns. Install the built
+and rotates wall signs using Bedrock `facing_direction` values 2–5. It also rotates the generated Lost Canopy and swaps horizontal log axes on quarter turns. Install the built
 archive. Only the twelve public builds and help ship as functions.
 Castle clearance uses two
 18,252-block fills. The generated castle stays below Bedrock’s
@@ -386,8 +386,8 @@ chunk budgets or mobile performance.
    reload midway. Check local and sanctuary feedback. Only the fourth seal
    should open each gate. Check the chime, loot, stairs, rails and return.
 5. The owner confirmed the summit fireworks in Bedrock. The original
-   single-line title clipped on both sides. Check that the shorter title
-   and subtitle now fit at the same mobile UI scale. Before solving, fly up
+   single-line title clipped on both sides. The owner confirmed both lines
+   now fit on the tested display. Before solving, fly up
    and step on a plate. Expect no show. After solving, walk up with a
    friend. Check the title, coloured bursts and sounds. Cross again after
    reloading and confirm no replay. Finish another maze for a separate show.
@@ -510,7 +510,7 @@ worlds before removing older copies. Try 1.0.3 alone in a fresh test world.
 - **Castle** — Check the gate on multiple headings. Walk to the throne, visit the four workshops and climb both stairways. Complete a circuit through all four lookouts without flight. Inspect the guardrails, lights and fountain for gaps or leaks. Check command errors and missing sections on mobile. Capture a front view and an elevated three-quarter view in Minecraft.
 - **Parkour** — Inspect the full pool and overhead clearance from above in Creative. Switch to Survival with full hunger and no effects. Complete all 29 jumps without flight or placed blocks. Miss jumps at each stage, retry both stairways and check the lit exit for fall damage. Try the stand with a second player, mobile controls and a second heading.
 - **Dungeon** — Enter straight ahead. Follow the lit halls to the far exit. Look behind the front-left room’s pillar for a turning passage and open the empty treasure chest.
-- **Treehouse** — Try all four headings and check the stairs and chest face correctly. Walk to both cabin entrances, the pond balcony and lookout and back. Check headroom, railings and lights. Inspect the roots and branches from ground level and above at day and dusk. After block updates and a reload, check for leaf loss and pond leaks.
+- **The Lost Canopy** — Try all four headings on fresh flat and ordinary sites at low simulation distance. Check the roots, distant branches and lanterns at dusk. Ride to all four stops and walk both ways via the stairs in Survival. Cross each bridge and try both beds in each home. Check the waterfall, pond rim, signs, bubbles, foliage and railings after a reload.
 - **Arena** — Enter through the near opening, try the floor with a friend and climb both sets of spectator steps in the far corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
 - **House** — Run `/function house` on all four headings. Check the starting column and walk straight through the porch. Use the furnace, crafting table and chest. Walk up and down both sides of the stairs without flight. Check the roof slopes, chimney, flower boxes and lights. Capture front and elevated corner screenshots in Minecraft.
 - **Village** — Follow both streets to all four homes, check each loft, walk around the well and inspect the irrigation. Check roof separation from above and capture an aerial screenshot. Repeat on mobile if available.
@@ -525,7 +525,11 @@ Realm with the pack enabled and operator permissions. This does not establish
 direct console installation, iOS or Windows testing, or coverage of every
 version, build and heading on each device.
 
-The owner rode the tower lift up and set spawn in the treehouse.
+The owner rode the tower lift up and set spawn in the original treehouse.
+The owner confirmed the Lost Canopy exterior and sunset deck in Bedrock.
+The waterfall stayed at the source until a neighbouring block was broken.
+New builds remove a temporary block beneath the source. Check that the
+water now reaches the pool without intervention and stays contained after reload.
 Beds were missing in the house, village and tower after #41. The owner
 reported the #42 fix worked. For full coverage, check both beds in each
 room for setting spawn, sleeping at night, waking safely and respawning

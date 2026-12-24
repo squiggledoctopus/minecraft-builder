@@ -8,6 +8,7 @@ from zipfile import ZipFile, ZipInfo
 
 import bunker
 import maze
+import treehouse
 from bed_structure import bed_structure
 from pyramid import generate as pyramid_commands, shrine_commands
 
@@ -20,7 +21,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
     "castle": 22, "maze": 0, "pyramid": 34, "bunker": 0,
-    "skyscraper": 13, "dungeon": 7, "treehouse": 11, "arena": 12,
+    "skyscraper": 13, "dungeon": 7, "treehouse": 0, "arena": 12,
     "house": 10, "village": 23,
 }
 
@@ -56,7 +57,7 @@ def parse_commands(path, lines, offset=(0, 0, 0)):
         if parts[0] == "say":
             yield line
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
-              and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight", "internal/bough")):
+              and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight")):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
         elif parts[:3] == ["structure", "load", "squiggle:beds_north"] and len(parts) == 6:
             yield parts, offset
@@ -216,6 +217,8 @@ def phased_function(path, plans):
 
 
 def pack_content(path, manifest):
+    if path.name == "treehouse.mcfunction":
+        return phased_function(path, treehouse.plans())
     if path.name == "maze.mcfunction":
         return phased_function(path, maze.plans())
     if path.name == "bunker.mcfunction":
