@@ -11,8 +11,8 @@ from build_pack import build_pack
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
-ORIGINAL = {"maze", "bridge"}
-BUILDS = ORIGINAL | {"bunker", "pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
+ORIGINAL = {"bridge"}
+BUILDS = ORIGINAL | {"maze", "bunker", "pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
 
 
 class PackTests(unittest.TestCase):
@@ -48,11 +48,11 @@ class PackTests(unittest.TestCase):
                 self.assertGreaterEqual(header["min_engine_version"], [1, 20, 10])
 
     def test_original_build_commands(self):
-        # Preserve the two unchanged original functions without shipping the development pack.
+        # Preserve the unchanged original bridge without shipping the development pack.
         commands = b"".join((SOURCE / "functions" / f"{name}.mcfunction").read_bytes()
                             for name in sorted(ORIGINAL))
         self.assertEqual(hashlib.sha256(commands).hexdigest(),
-                         "380021d9537b6861f8c2ae18cf59448a0707b4195eea29df69e82aa962872a82")
+                         "2c232c60359b64f5512af7dbf7274df0ed7469227f2d557e9b507791dca56682")
 
     def test_help(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -68,7 +68,8 @@ class PackTests(unittest.TestCase):
         self.assertIn("Squiggle Tower: flat 21 x 21, clear 56 high and 3 below", lines[-4])
         self.assertIn("Lost Pyramid: allow 61 wide x 61 deep, clear 38 high", lines[-6])
         self.assertIn("Last Bunker", lines[-7])
-        self.assertCountEqual(lines[1:-7], [f"say /function {name}" for name in BUILDS])
+        self.assertIn("Living Labyrinth: flat, dry 81 x 81", lines[-8])
+        self.assertCountEqual(lines[1:-8], [f"say /function {name}" for name in BUILDS])
 
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -96,11 +97,11 @@ class PackTests(unittest.TestCase):
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
         files.extend(f"structures/squiggle/beds_{d}.mcstructure" for d in ("north", "east", "south", "west"))
         with ZipFile(DOWNLOAD) as archive:
-            files.extend(["scripts/main.js", "scripts/construction.js", "scripts/bunker.js"])
+            files.extend(["scripts/main.js", "scripts/construction.js", "scripts/bunker.js", "scripts/maze.js", "scripts/labyrinth.js"])
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for script in (SOURCE / "scripts").glob("*.js"):
                 self.assertEqual(archive.read("scripts/" + script.name), script.read_bytes())
-            for name in BUILDS - {"pyramid", "bunker"}:
+            for name in BUILDS - {"pyramid", "bunker", "maze"}:
                 self.assertIn(f"say Squiggle Builds: {name} complete!".encode(),
                               archive.read(f"functions/{name}.mcfunction"))
             for path in archive.namelist():

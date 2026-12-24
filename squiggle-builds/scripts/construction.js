@@ -12,7 +12,7 @@ class ConstructionError extends Error {}
 export function report(stage, error) {
     // Native exception text can include world or entity details. Keep only
     // the exception type, API reason and our own source locations.
-    const frames = String(error?.stack ?? "").match(/(?:main|construction|bunker)\.js:\d+(?::\d+)?/g);
+    const frames = String(error?.stack ?? "").match(/(?:main|construction|bunker|maze|labyrinth)\.js:\d+(?::\d+)?/g);
     const detail = error instanceof ConstructionError ? error.message : error?.reason;
     console.error(prefix, stage, error?.name ?? "Error", detail ?? "", frames?.join(", ") ?? "");
 }
@@ -33,7 +33,7 @@ function siteFor(player, spec) {
     });
     const dimension = player.dimension;
     const at = (...args) => dimension.getBlock(position(...args));
-    return { origin, heading, at, bounds: { dimension, from, to } };
+    return { origin, heading, at, position, bounds: { dimension, from, to } };
 }
 
 function checkChunks({ dimension, from, to }) {
@@ -91,6 +91,7 @@ export function construction(system, world) {
             const { dimension, from, to } = site.bounds;
             const { min, max } = dimension.heightRange;
             const plan = spec.plan?.(site) ?? { floor: 0, phases: [null] };
+            if (plan.seed !== undefined) debug("Maze seed " + plan.seed);
             from.y += plan.floor;
             to.y += plan.floor;
             if (dimension.id !== "minecraft:overworld" || from.y < min || to.y >= max || from.y > to.y) {
@@ -142,10 +143,15 @@ export function construction(system, world) {
             if (spec.plan && dimension.getPlayers().some(other => inside(other.location))) {
                 return player.sendMessage("Ask everyone to step clear of the build site and retry.");
             }
+            stage = "checking foundation";
+            const conflict = spec.checkGround?.(site);
+            if (conflict) return player.sendMessage(conflict);
+            const active = () => player.isValid && player.dimension.id === dimension.id;
             stage = "running function";
             for (const phase of plan.phases) {
-                if (!player.isValid || player.dimension.id !== dimension.id) return;
-                await place(system, player, spec.name, site, plan.floor, phase);
+                if (!active()) return;
+                if (typeof phase === "function") await phase(site, system, active);
+                else await place(system, player, spec.name, site, plan.floor, phase);
             }
             if (!player.isValid || player.dimension.id !== dimension.id) return;
             if (spec.verify) {
@@ -154,7 +160,7 @@ export function construction(system, world) {
             }
             if (spec.furnish) {
                 stage = "furnishing";
-                spec.furnish(site.at);
+                spec.furnish(site.at, plan);
             }
             player.sendMessage("Squiggle Builds: " + spec.name + " complete! " + spec.hint);
             debug("Function returned after " + (system.currentTick-start) + " ticks");

@@ -47,7 +47,7 @@ by SquiggleDoctopus. For review before deployment, use
 ### Compatibility
 
 The minimum rises from 1.20.10 to 26.10 for the whole pack. Bedrock loads the script
-module at activation, even for the ten builds that still use plain functions.
+module at activation, even for the nine builds that still use plain functions.
 The browser generator works independently. Previous packs were played on Android
 and Fire tablets, and on PS5 through a Realm with the pack enabled and operator permissions.
 Repeat these checks with this integrated pack. Consoles cannot import the pack directly. Bedrock on Windows and iOS may also work.
@@ -84,7 +84,7 @@ The village starts at the cross street with paths on either side of the well.
 
 **Builds overwrite blocks.** Use level, clear terrain. Check overhead and
 underground, especially for the bunker. Avoid other players, falling blocks
-and fluids except under the bridge. The pack does not check terrain before building. Keep the whole site loaded and within world height limits. A completion
+and fluids except under the bridge. The maze checks for bedrock. Other obstacles can be overwritten. Keep the whole site loaded and within world height limits. A completion
 message does not guarantee every command succeeded.
 
 Inclusive offsets from your feet after snapping. Across is negative to your
@@ -94,7 +94,7 @@ Your starting column is never targeted.
 | Command | Width × height × depth | Across | Y | Ahead |
 | --- | --- | --- | --- | --- |
 | `/function castle` | 39 × 25 × 39 | −19…19 | −1…23 | 3…41 |
-| `/function maze` | 19 × 4 × 19 | −17…1 | −1…2 | 3…21 |
+| `/function maze` | 81 × 19 × 81 | −40…40 | −2…16 | 3…83 |
 | `/function pyramid` | 61 × 39 × 61 | −30…30 | −1…37 | 3…63 |
 | `/function bunker` | 37 × 11 × 40 | −18…18 | normally −8…2 | 1…40 |
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
@@ -109,12 +109,28 @@ Your starting column is never targeted.
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### The Living Labyrinth · `/function maze`
+
+Face a flat, dry Overworld site under open sky. Allow 40 blocks each side,
+3–83 ahead, 17 blocks above the ground and two ground layers that can be
+replaced. Keep players outside until the completion message. Leave space
+between adventures. If loading capacity is busy, try again later.
+
+Follow the lanterns to the fountain. Rest, gather supplies and head through
+the four gateways. Light the emerald, amethyst, diamond and gold seals in
+any order. Look for matching lights back at the sanctuary. Watch for gold
+shortcuts by day and amethyst by night. When the wall drops, walk up the
+steps to cross. There’s always another way around and the entrance stays open.
+After lighting all four seals, climb the final staircase for a victory
+celebration. Build on a fresh site to try another layout. Building over an old maze
+replaces its progress.
 
 ### The Last Bunker · `/function bunker`
 
@@ -244,9 +260,9 @@ python -m unittest discover -s tests -p 'test_bunker.py' -v
 python -m unittest discover -s tests -p 'test_pyramid.py' -v
 ```
 
-These commands use only the Python standard library. Run the loader tests with
-`node --test tests/construction.test.mjs` (Node 22, no npm install). CI runs
-these alongside the full Python suite including Playwright.
+Run `node --test tests/*.test.mjs` (Node 22, no npm install) and
+`python -m unittest discover -s tests -v` for full coverage. The maze geometry
+test runs the JavaScript generator with Node. The browser suite uses Playwright.
 
 The packager expands the cottage into house and village and the watchtower
 into all four corners of the castle. It repeats the tower stair flight eight times
@@ -289,6 +305,97 @@ failure can interrupt cleanup.
 For local diagnostics enable Minecraft's Content Log. Set `DEBUG` in
 `scripts/construction.js` to true and rebuild for heading and tick timings.
 Keep debug off in distributed packs. The loader sends no external data.
+
+<details>
+<summary>The Living Labyrinth · architecture and Bedrock playtest (spoilers)</summary>
+
+The 81 × 81 rectangle intersects six chunks on each axis at all 256
+offsets. All four headings need 36 chunks. The stable ticking area manager
+reports capacity at runtime, so the loader checks the whole rectangle
+before requesting it. A capacity refusal or failed bedrock check writes
+nothing. Never infer the device's available capacity from the static tests.
+
+Local X points left and Z forward. The fountain is at (0, 43).
+`maze.py` builds four mirrored 6 × 6 grids, four-wide cells, two solar
+gates per garden, a sanctuary and a walled treasury. The protected
+approach and final gate occupy the central strip. Local Y runs from −2
+(channel bottoms and piston foundations) to 16. The first phase checks
+all moving panels before the finishing phase powers them, plants crops
+and places one of four shrine arrangements.
+
+`scripts/labyrinth.js` starts from a fresh 32-bit seed. Set the loader's
+DEBUG flag locally to capture it in Content Log. Call `generateMaze(seed)`
+to reproduce the graph. Randomised depth-first search reserves the solar
+edges, then adds three permanent loops per realm. Up to three candidates
+per realm favour a walk of about 13 cell crossings with useful shortcuts.
+Validation checks legal, unique edges and connectivity before placement.
+The loader cuts 152 staggered openings in batches of at most 32 per tick
+and checks the resulting air. Openings are three blocks wide except at
+canal crossings where both dry banks stay clear.
+
+Each shortcut can only add to that connected graph. Permanent passages
+skip both neighbouring wall sections to prevent a sidestep around a gate.
+Stone flanks enclose the glass on both approaches. Daylight detectors
+under glass drive upward sticky pistons. Inverted detectors raise the gold
+panels in darkness, normal detectors raise the amethyst panels in daylight.
+Separate detectors light the arches. Weather and shade can affect timing.
+Half-steps approach each lowered panel from both sides. A raised panel
+leaves three blocks of headroom. There are no clocks or background scripts.
+
+The lever event recognises the shrine's lodestone, buried gem and matching
+forward marker. The block beneath the marker distinguishes two possible
+shrine positions. The script reconstructs the local gate position and checks the
+keystone and indicator signatures. Each seal changes a physical lamp to a
+sea lantern. Both lever edges are safe to repeat. The four lit blocks
+persist progress without a registry. All four are required for the light
+sequence, iron gate opening and six-note chime. Rebuilding or manually
+changing these blocks can reset or disrupt the puzzle.
+
+The two rows of stone plates at the stair landing share one lodestone
+at (0, 12, 77). The plate event identifies the maze by its four deck gems,
+checks the lit indicators and clear gate, then changes the lodestone to a
+sea lantern before scheduling effects. The first player gets the victory
+title. Nearby players can see and hear seven bursts of vanilla particles
+and firework sounds over about five seconds. No explosive rockets, polling
+or permanent timers are needed. Reloading mid-show can cut it short.
+Existing builds lack the trigger. Spawn a fresh maze to play the finale.
+
+**Playtest so far.** The owner explored the first 81 × 81 preview and
+confirmed the four levers opened the sanctuary gate. The scale felt good,
+the routes felt easy, the iron doors looked staggered and a night change
+was hard to spot. The next playtest showed the gold and amethyst
+panels in opposite positions by day and night. The owner could walk beside
+the raised gold panels. The new stone sides and wider reserved walls need
+a repeat check in a freshly generated maze. The device, version and heading were not
+recorded. Automated checks cover packaged geometry and simulated Script API
+events. They cannot establish piston motion, lighting, fluid behaviour,
+chunk budgets or mobile performance.
+
+1. In spare flat and ordinary worlds try all four headings at different
+   chunk offsets and minimum simulation distance. Turn while loading.
+   Check the starting column, far walls, orientation and single completion.
+   Repeat on a lower-powered phone or tablet. Watch for stalls or Content Log errors.
+2. Walk every garden in Survival. Check the beds, supplies, crops, canals,
+   dry alternatives and ordinary exit. Compare at least two layouts.
+3. Under open sky in clear weather, watch one gold and one amethyst gate
+   at midday and midnight. Check the lamps, piston sounds and opposite
+   movement. Try walking beside each raised panel from both sides.
+   Walk both ways without jumping and stand on a panel as it
+   rises. Try crossing together during a change and check for trapping.
+4. Work on two separate mazes in different orders, toggle a seal twice and
+   reload midway. Check local and sanctuary feedback. Only the fourth seal
+   should open each gate. Check the chime, loot, stairs, rails and return.
+5. The owner confirmed the summit fireworks in Bedrock. The original
+   single-line title clipped on both sides. Check that the shorter title
+   and subtitle now fit at the same mobile UI scale. Before solving, fly up
+   and step on a plate. Expect no show. After solving, walk up with a
+   friend. Check the title, coloured bursts and sounds. Cross again after
+   reloading and confirm no replay. Finish another maze for a separate show.
+6. On a Realm, try simultaneous requests, separate players at the shrines,
+   disconnect during loading, then retry. Check area cleanup and build a
+   pyramid and bunker afterward. Avoid overlapping footprints.
+
+</details>
 
 <details>
 <summary>The Last Bunker · Bedrock playtest notes</summary>

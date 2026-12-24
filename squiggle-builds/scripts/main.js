@@ -1,6 +1,7 @@
 import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
+import { maze, activateSeal, reachSummit } from "./maze.js";
 import { bunker } from "./bunker.js";
 
 const build = construction(system, world);
@@ -24,13 +25,25 @@ const pyramid = {
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
     if (!(sourceEntity instanceof Player)) return;
     if (id === "squiggle:pyramid") build(sourceEntity, pyramid);
+    if (id === "squiggle:maze") build(sourceEntity, maze);
     if (id === "squiggle:bunker") build(sourceEntity, bunker);
 });
 
 // Both lever edges count. The function checks the shrine, shutters and seal
 // in the world, so no coordinates or puzzle state need saving between visits.
 world.afterEvents.leverAction.subscribe(({ block, player }) => {
-    if (!(player instanceof Player) || block.below()?.typeId !== "minecraft:amethyst_block") return;
+    if (!(player instanceof Player)) return;
+    const base = block.below()?.typeId;
+    if (base === "minecraft:lodestone") {
+        try {
+            activateSeal(system, player, block);
+        } catch (error) {
+            report("labyrinth seal", error);
+            if (player.isValid) player.sendMessage("Check the sanctuary gate and try the seal again.");
+        }
+        return;
+    }
+    if (base !== "minecraft:amethyst_block") return;
     // Ignore the other amethyst station and unrelated levers without a shrine.
     if (!["north", "east", "south", "west"].some(side =>
         block[side]()?.typeId === "minecraft:amethyst_block")) return;
@@ -53,7 +66,16 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
 });
 
 world.afterEvents.pressurePlatePush.subscribe(({ block, source }) => {
-    if (!(source instanceof Player) || block.typeId !== "minecraft:polished_blackstone_pressure_plate") return;
+    if (!(source instanceof Player)) return;
+    if (block.typeId === "minecraft:stone_pressure_plate") {
+        try {
+            reachSummit(system, source, block);
+        } catch (error) {
+            report("labyrinth summit", error);
+        }
+        return;
+    }
+    if (block.typeId !== "minecraft:polished_blackstone_pressure_plate") return;
     if (block.below()?.typeId !== "minecraft:emerald_block" ||
         block.above(3)?.typeId !== "minecraft:amethyst_block") return;
     source.onScreenDisplay.setActionBar("§6✦ You have discovered the Tomb of the Forgotten Pharaoh!");

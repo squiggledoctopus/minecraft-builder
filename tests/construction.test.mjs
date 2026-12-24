@@ -8,6 +8,8 @@ import { runInNewContext } from "node:vm";
 const scripts = new URL("../squiggle-builds/scripts/", import.meta.url);
 const source = name => readFileSync(new URL(name + ".js", scripts), "utf8");
 const code = source("construction").replaceAll("export function", "function") +
+    source("labyrinth").replaceAll("export ", "") +
+    source("maze").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("bunker").replace(/^import .*$/gm, "").replace("export const", "const") +
     source("main").replace(/^import .*$/gm, "");
 
@@ -78,7 +80,10 @@ function fixture() {
         waitTicks: async ticks => { assert.equal(ticks, 4); assert.equal(areas.size, 1); }
     };
     const log = (...args) => logs.push(args.join(" "));
-    runInNewContext(code, { BlockVolume, Player, ItemStack, system, world: { afterEvents, tickingAreaManager: manager },
+    class MolangVariableMap {
+        setColorRGB(name, rgb) { assert.equal(name, "variable.color"); this.rgb = rgb; }
+    }
+    runInNewContext(code, { MolangVariableMap, BlockVolume, Player, ItemStack, system, world: { afterEvents, tickingAreaManager: manager },
         console: { log, warn: log, error: log } });
     const player = new Player();
     const start = (sourceEntity = player, id = "squiggle:pyramid") => receive({ sourceEntity, id });
@@ -402,4 +407,277 @@ test("bunker stops before placement on missing chunks", async () => {
     assert.match(f.player.messages[0], /stopped/);
     assert.match(f.logs[0], /Missing chunk/);
     f.clean();
+});
+
+// Simulate persistent world blocks separately from each script VM.
+const seals = [[-31,12,-6,"emerald_block"], [31,12,-3,"amethyst_block"],
+               [-31,74,3,"diamond_block"], [31,74,6,"gold_block"]];
+function sanctuary(dx, dz, offset, blocks = new Map(), near = false) {
+    const pos = (s,y,f) => ({ x: offset+dz*s+dx*f, y: 80+y, z: dz*f-dx*s });
+    const sounds = [];
+    const dimension = {
+        id: "minecraft:overworld",
+        playSound(...args) { sounds.push(args); },
+        getBlock(location) {
+            const key = [location.x,location.y,location.z].join();
+            if (!blocks.has(key)) blocks.set(key, {
+                dimension, location, typeId: "minecraft:air",
+                below(n=1) { return dimension.getBlock({ ...location, y: location.y-n }); },
+                setType(type) { this.typeId = type; }
+            });
+            return blocks.get(key);
+        }
+    };
+    const at = (...p) => dimension.getBlock(pos(...p));
+    const set = (s,y,f,id) => at(s,y,f).setType("minecraft:"+id);
+    set(0,5,51,"lodestone");
+    for (const x of [-2,2]) for (const z of [41,45]) set(x,0,z,"redstone_lamp");
+    for (let x=-6;x<=6;x++) set(x,6,50,"redstone_lamp");
+    for (let x=-1;x<=1;x++) for (let y=0;y<5;y++) set(x,y,51,"iron_block");
+    const levers = seals.map(([s,f,i,gem]) => {
+        if (near) {
+            s = 21*Math.sign(s);
+            set(s,0,f+1,"chiseled_stone_bricks");
+        }
+        set(s,0,f,"lodestone");
+        set(s,-1,f,gem);
+        set(s,1,f+1,gem);
+        set(s,2,f+1,"redstone_lamp");
+        set(i,1,50,gem);
+        set(i,2,50,"redstone_lamp");
+        return at(s,1,f);
+    });
+    function use(vm, i) {
+        const feedback = [];
+        vm.player.playSound = () => {};
+        vm.player.onScreenDisplay = { setActionBar: message => feedback.push(message) };
+        vm.events.leverAction({ player: vm.player, block: levers[i] });
+        return feedback;
+    }
+    return { at, use, sounds };
+}
+
+test("alternate shrine sockets reach the same gate after reload in every heading", () => {
+    for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {
+        const site = sanctuary(dx,dz,0,new Map(),true);
+        for (const [i,[s,f,x]] of seals.entries()) {
+            site.use(fixture(), i);
+            assert.equal(site.at(21*Math.sign(s),2,f+1).typeId, "minecraft:sea_lantern");
+            assert.equal(site.at(x,2,50).typeId, "minecraft:sea_lantern");
+        }
+        assert.equal(site.at(0,0,51).typeId, "minecraft:air");
+    }
+});
+
+test("all seal subsets, every next lever, reload, four headings and independent gates", () => {
+    for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {
+        const vm = fixture(), reload = fixture();
+        for (let mask=0; mask<16; mask++) for (let i=0; i<4; i++) {
+            const blocks = new Map();
+            const one = sanctuary(dx,dz,0,blocks), other = sanctuary(dx,dz,110,blocks);
+            for (let j=3;j>=0;j--) if (mask & 1<<j) one.use(vm,j);
+            const state = mask | 1<<i;
+            const [text] = one.use(reload,i);
+            const open = state === 15;
+            assert.equal(text.includes("gate is open"), open);
+            one.use(reload,i);
+            for (const f of [vm,reload]) {
+                for (let t=1;t<=21;t+=4) f.tick(t);
+                f.clean();
+                assert.deepEqual(f.logs, []);
+            }
+            assert.equal(one.sounds.length, open ? 6 : 0);
+            for (let j=0;j<4;j++) {
+                const [s,f,x] = seals[j];
+                const expected = state & 1<<j ? "minecraft:sea_lantern" : "minecraft:redstone_lamp";
+                assert.equal(one.at(x,2,50).typeId, expected);
+                assert.equal(one.at(s,2,f+1).typeId, expected);
+                assert.equal(other.at(x,2,50).typeId, "minecraft:redstone_lamp");
+            }
+            for (let x=-1;x<=1;x++) for (let y=0;y<5;y++) {
+                assert.equal(one.at(x,y,51).typeId, open ? "minecraft:air" : "minecraft:iron_block");
+                assert.equal(other.at(x,y,51).typeId, "minecraft:iron_block");
+            }
+        }
+    }
+});
+
+function mazeSite() {
+    const f = fixture();
+    const volumes = [], waits = [], phases = [];
+    f.player.location = { x: -7.5, y: -60, z: 8.25 };
+    const get = f.dimension.getBlock;
+    f.dimension.getBlock = point => {
+        if (point.y === -58) return { typeId: "minecraft:redstone_lamp" };
+        if (point.y === -61) {
+            const distances = [Math.abs(point.x+8), Math.abs(point.z-8)];
+            if (distances.includes(20) || distances.includes(23)) return { typeId: "minecraft:daylight_detector_inverted" };
+            if (distances.includes(25) || distances.includes(28)) return { typeId: "minecraft:daylight_detector" };
+            return { typeId: "minecraft:sticky_piston" };
+        }
+        return get(point);
+    };
+    f.dimension.containsBlock = () => false;
+    f.dimension.fillBlocks = ({ a,b }, type) => {
+        assert.equal(type, "minecraft:air");
+        assert.equal(f.probes.length, 36);
+        assert.equal(f.player.messages.length, 0);
+        volumes.push([a,b]);
+    };
+    const run = f.player.runCommand.bind(f.player);
+    f.player.runCommand = command => {
+        const result = run(command);
+        phases.push(f.player.armedTag);
+        return result;
+    };
+    f.system.waitTicks = async ticks => { waits.push(ticks); };
+    return { ...f, volumes, waits, phases, maze: () => f.start(f.player,"squiggle:maze") };
+}
+
+test("maze fits exactly 36 chunks at every chunk offset and heading", () => {
+    const f = mazeSite();
+    let checks = 0;
+    for (const [yaw,dx,dz] of [[0,0,1],[90,-1,0],[180,0,-1],[-90,1,0]]) {
+        for (let x=-16; x<0; x++) for (let z=1; z<=16; z++) {
+            f.player.location = { x:x+0.9, y:65, z:z+0.1 };
+            f.player.yaw = yaw;
+            f.manager.hasCapacity = ({from,to}) => {
+                assert.deepEqual([from.x,from.y,from.z,to.x,to.y,to.z],
+                    [x+43*dx-40,63,z+43*dz-40,x+43*dx+40,81,z+43*dz+40]);
+                assert.equal(((to.x>>4)-(from.x>>4)+1)*((to.z>>4)-(from.z>>4)+1),36);
+                checks++;
+                return false;
+            };
+            f.maze();
+        }
+    }
+    assert.equal(checks,1024);
+    assert.ok(f.player.messages.every(m => m.includes("capacity")));
+    assert.deepEqual(f.requests, []);
+    assert.deepEqual(f.logs, []);
+    f.clean();
+});
+
+test("maze carves only validated grid seams in batches at the captured heading", async () => {
+    for (const [yaw,dx,dz,heading] of [[0,0,1,"south"],[90,-1,0,"west"],[180,0,-1,"north"],[-90,1,0,"east"]]) {
+        const f = mazeSite();
+        f.player.yaw = yaw;
+        f.maze();
+        f.player.yaw += 90;
+        f.player.location.x += 0.1;
+        assert.equal(f.player.commands.length,0);
+        f.requests[0].ready();
+        await setImmediate();
+        assert.deepEqual(f.logs,[]);
+        assert.equal(f.phases.length, 2);
+        assert.equal(f.phases[0], "sq_maze_walls_"+heading);
+        assert.match(f.phases[1], new RegExp("^sq_maze_finish[0-3]_"+heading+"$"));
+        assert.deepEqual(f.waits,[4,1,1,1,1,4]);
+        assert.equal(f.volumes.length, 152);
+        const unique = new Set();
+        for (const points of f.volumes) {
+            const [[x,y,z],[u,v,t]] = points.map(p =>
+                [dz*(p.x+8)-dx*(p.z-8),p.y+60,dx*(p.x+8)+dz*(p.z-8)]);
+            assert.equal(y,0);
+            assert.equal(v,3);
+            const canal = z === t && x <= -35 && z > 43;
+            assert.equal(Math.abs(u-x)+Math.abs(t-z),canal ? 3 : 2);
+            assert.ok(x === u ? Math.abs(x)%5 === 4 : Math.abs(z-43)%5 === 4);
+            assert.ok(Math.abs(x) <= 38 && Math.abs(z-43) <= 38);
+            unique.add([x,z].join());
+        }
+        assert.equal(unique.size,152);
+        assert.equal(f.chests.length,14);
+        assert.equal(f.player.messages.length,1);
+        assert.match(f.player.messages[0], /maze complete!/);
+        f.clean();
+    }
+});
+
+test("incomplete solar gates cannot produce a maze completion", async () => {
+    const f = mazeSite();
+    f.dimension.getBlock = () => ({ typeId: "minecraft:air" });
+    f.maze();
+    f.requests[0].ready();
+    await setImmediate();
+    assert.match(f.player.messages[0], /stopped/);
+    assert.match(f.logs[0], /checking finished build/);
+    assert.equal(f.chests.length,0);
+    f.clean();
+});
+
+test("maze bedrock guard, failed cut, cancellation and timeout release the site", async () => {
+    for (const mode of ["bedrock","timeout","missing","failed","disconnect","throw"]) {
+        const f = mazeSite();
+        if (mode === "bedrock") f.dimension.containsBlock = () => true;
+        if (mode === "missing") f.dimension.isChunkLoaded = () => false;
+        if (mode === "failed") f.dimension.containsBlock = (_,filter) => !!filter.excludeTypes;
+        if (mode === "throw") f.dimension.fillBlocks = () => { throw Error("private message"); };
+        if (mode === "disconnect") f.system.waitTicks = async t => { if (t===1) f.player.isValid=false; };
+        f.maze();
+        if (mode === "timeout") {
+            f.tick(200);
+            await setImmediate();
+        }
+        f.requests[0].ready();
+        await setImmediate();
+        assert.equal(f.player.commands.length,["failed","disconnect","throw"].includes(mode) ? 1 : 0);
+        assert.equal(f.chests.length,0);
+        assert.doesNotMatch(f.player.messages.join(), /complete!/);
+        assert.doesNotMatch(f.logs.join(), /private message/);
+        if (mode === "disconnect") assert.equal(f.volumes.length,32);
+        f.clean();
+    }
+});
+
+test("every landing plate and heading starts one local show only after all seals and gate opening", () => {
+    for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {
+        for (const lane of [-1,0,1]) for (const row of [75,76]) {
+            const vm = fixture(), reload = fixture(), blocks = new Map(), titles = [], sparks = [];
+            function landing(offset) {
+                const site = sanctuary(dx,dz,offset,blocks);
+                const {at} = site;
+                const plate = at(lane,13,row);
+                plate.typeId = "minecraft:stone_pressure_plate";
+                plate.below().typeId = "minecraft:chiseled_stone_bricks";
+                plate.dimension.heightRange = { max: 320 };
+                plate.dimension.spawnParticle = (...args) => sparks.push(args);
+                at(0,12,77).typeId = "minecraft:lodestone";
+                seals.forEach((s,i) => at(2*i-3,12,78).typeId = "minecraft:"+s[3]);
+                function step(f) {
+                    f.player.onScreenDisplay = { setTitle: (text, options) => titles.push([text, options.subtitle]) };
+                    f.events.pressurePlatePush({ block:plate, source:f.player });
+                }
+                return { ...site, step };
+            }
+            const a = landing(0), b = landing(110);
+            a.step(vm);
+            for (let i=0; i<3; i++) a.use(vm,i);
+            a.step(vm);
+            a.use(vm,3);
+            a.at(1,4,51).typeId = "minecraft:iron_block";
+            a.step(vm);
+            a.at(1,4,51).typeId = "minecraft:air";
+            assert.deepEqual(titles, []);
+            a.step(vm);
+            a.step(reload);
+            b.step(reload);
+            assert.deepEqual(titles, [["You have conquered", "the Living Labyrinth!"]]);
+            assert.equal(b.at(0,12,77).typeId, "minecraft:lodestone");
+            for (let t=1;t<=100;t++) vm.tick(t);
+            assert.equal(a.sounds.filter(([id]) => id === "firework.blast").length, 7);
+            assert.equal(new Set(sparks.filter(s => s[2]).map(s => s[2].rgb)).size,4);
+            assert.ok(sparks.every(([,p]) => p.y > 93 && Math.abs(dx*(p.x-0.5)+dz*(p.z-0.5)-83)<0.001));
+            a.step(reload);
+            assert.equal(titles.length, 1);
+            for (let i=0;i<4;i++) b.use(reload,i);
+            b.step(reload);
+            assert.equal(titles.length, 2);
+            for (let t=1;t<=100;t++) reload.tick(t);
+            for (const f of [vm,reload]) {
+                assert.deepEqual(f.logs, []);
+                f.clean();
+            }
+        }
+    }
 });
