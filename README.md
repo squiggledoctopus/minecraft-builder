@@ -119,7 +119,7 @@ and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/mai
 
 ### Atlantis · The Forgotten City · `/function atlantis`
 
-Face open ocean at the surface in the Overworld. The dock starts three
+For the best views, swim at the surface in deep, open ocean away from shore. Facing water from dry land uses the land layout. The dock starts three
 blocks ahead. Climb the front ladders and step into the blue-marked shaft
 for a water landing. Return on green once you see bubbles. The middle
 ladder works both ways. Explore the residences, workshop, greenhouse and
@@ -555,7 +555,9 @@ reported the #42 fix worked. For full coverage, check both beds in each
 room for setting spawn, sleeping at night, waking safely and respawning
 in a disposable world. The manual checklist above remains a test plan.
 
-### Atlantis playtest · pending Bedrock verification
+### Atlantis playtest
+
+The owner confirmed the bubble lift and centre return ladder in Bedrock and found the swim entrance. Exterior ladders dropped where backed by glass. New builds use dark prismarine behind those rungs. Check the full climb on land and in water after reload. Conduit Power and long-term containment still need verification.
 
 The shared loader waits for the solid shell acknowledgement before carving
 the rooms. A submerged passage replaces the retired underwater build's

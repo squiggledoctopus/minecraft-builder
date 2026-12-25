@@ -142,6 +142,8 @@ def station(s,p):
         p.put(x,17,13,"barrel")
         p.put(x,18,13,"lantern")
     p.box(-1,0,3,1,0,3,RIM)
+    # Bedrock drops ladders attached to glass. The deck supports the top row.
+    p.box(-1,1,4,1,15,4,RIM)
     p.box(-1,1,3,1,16,3,LADDER)
     p.box(-4,1,8,-2,4,10,"glass")
     for x,marker in [(-3,"lapis_block"),(0,LIGHT),(3,"emerald_block")]:

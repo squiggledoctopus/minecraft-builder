@@ -65,7 +65,10 @@ class AtlantisTests(unittest.TestCase):
         for y in range(1,17):
             for x,b in [(-3,"air"),(0,"ladder"),(3,"water")]:
                 self.assertEqual(w[x,y,9], b)
-            self.assertEqual(w[0,y,3], "ladder")
+            self.assertEqual(w[0,y,10], "prismarine_bricks")
+            for x in (-1,0,1):
+                self.assertEqual(w[x,y,3], "ladder")
+                self.assertEqual(w[x,y,4], "dark_prismarine" if y < 16 else "spruce_planks")
         for y in (-1,0):
             self.assertEqual(w[-3,y,9],"water")
             for x in range(1,11):
