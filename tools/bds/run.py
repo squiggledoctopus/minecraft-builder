@@ -44,7 +44,7 @@ def download(root):
 def companion(root):
     folder = root / "behavior_packs/player_probe"
     folder.mkdir()
-    shutil.copyfile(Path(__file__).with_name("player.js"), folder)
+    shutil.copyfile(Path(__file__).with_name("player.js"), folder / "player.js")
     uuid = "eac6fa17-953e-44e1-a6cf-d1850b869af1"
     version = [1, 0, 0]
     (folder / "manifest.json").write_text(json.dumps({
