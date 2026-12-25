@@ -3,10 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Replay uses stable APIs. Player and ladders enable Beta APIs in the temporary world.
+        description: Replay uses stable APIs. Other modes enable Beta APIs in the temporary world.
         type: choice
-        options: [replay, player, ladders]
+        options: [replay, player, ladders, diagnostics]
         default: replay
+      structure:
+        description: Public build name for diagnostics only
+        type: string
+        default: atlantis
       version:
         description: Optional official Linux BDS version (four numbers). Leave blank for latest stable.
         required: false
@@ -27,6 +31,7 @@ jobs:
         env:
           BDS_VERSION: ${{ inputs.version }}
           BDS_MODE: ${{ inputs.mode }}
+          BDS_STRUCTURE: ${{ inputs.structure }}
         run: |
           python3 build_pack.py
           set -o pipefail

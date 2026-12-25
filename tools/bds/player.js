@@ -2,7 +2,29 @@
 import { GameMode, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
-import { mode } from "./mode.js";
+import { mode, structure } from "./mode.js";
+
+// Observe drops at spawn, before pickup, merging or falling off the elevated site.
+async function diagnose(player, dimension) {
+    const drops = new Map();
+    const observe = ({ entity }) => {
+        if (entity.typeId !== "minecraft:item" || entity.dimension.id !== dimension.id) return;
+        const { x, y, z } = entity.location;
+        // All south-facing builds fit inside this isolated observation volume.
+        if (Math.abs(x) > 44 || y < 175 || y > 265 || z < -2 || z > 88) return;
+        const stack = entity.getComponent("minecraft:item")?.itemStack;
+        if (stack) drops.set(stack.typeId, (drops.get(stack.typeId) ?? 0) + stack.amount);
+    };
+    world.afterEvents.entitySpawn.subscribe(observe);
+    try {
+        player.runCommand("function " + structure);
+        await system.waitTicks(260);
+    } finally {
+        world.afterEvents.entitySpawn.unsubscribe(observe);
+    }
+    console.warn("SQ_BDS_DROPS " + structure + " " + JSON.stringify(Object.fromEntries(drops)));
+    console.warn("SQ_BDS_OBSERVED " + structure);
+}
 
 async function checkLadders(player, dimension) {
     player.runCommand("function atlantis");
@@ -45,6 +67,10 @@ world.afterEvents.worldLoad.subscribe(() => {
             await system.waitTicks(4);
             player.teleport(origin, { rotation: { x: 0, y: 0 } });
             console.warn("SQ_BDS_PLAYER", player.typeId, String(player.getRotation().y));
+            if (mode === "diagnostics") {
+                await diagnose(player, dimension);
+                return;
+            }
             if (mode === "ladders") {
                 await checkLadders(player, dimension);
                 return;

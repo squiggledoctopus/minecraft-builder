@@ -60,7 +60,12 @@ def companion(root, mode):
     folder = root / "behavior_packs/player_probe"
     (folder / "scripts").mkdir(parents=True)
     shutil.copyfile(Path(__file__).with_name("player.js"), folder / "scripts/player.js")
-    (folder / "scripts/mode.js").write_text(f"export const mode = {json.dumps(mode)};\n")
+    structure = os.getenv("BDS_STRUCTURE") or "atlantis"
+    functions = root / "behavior_packs/squiggle/functions"
+    if structure == "help" or structure not in {f.stem for f in functions.glob("*.mcfunction")}:
+        raise ValueError("Unknown structure")
+    (folder / "scripts/mode.js").write_text(
+        f"export const mode = {json.dumps(mode)}, structure = {json.dumps(structure)};\n")
     uuid = "eac6fa17-953e-44e1-a6cf-d1850b869af1"
     version = [1, 0, 0]
     (folder / "manifest.json").write_text(json.dumps({
@@ -133,7 +138,7 @@ def boot(root, stage, marker):
 
 def main():
     mode = os.getenv("BDS_MODE") or "replay"
-    if mode not in ("replay", "player", "ladders"):
+    if mode not in ("replay", "player", "ladders", "diagnostics"):
         raise ValueError("Unknown BDS probe mode")
     LOGS.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -154,6 +159,8 @@ def main():
             log = (LOGS / "probe.log").read_text(errors="replace")
             loaded = "SQ_BDS_PLAYER_MODULE" if mode != "replay" else "SQ_BDS_MODULE_LOADED"
             placed = "SQ_BDS_PLACED atlantis" if mode == "ladders" else "SQ_BDS_PLACED"
+            if mode == "diagnostics":
+                placed = "SQ_BDS_OBSERVED"
             if loaded not in log or placed not in log or "SQ_BDS_FAILED" in log:
                 raise RuntimeError("Incomplete BDS probe. Inspect the console and content logs.")
         finally:
