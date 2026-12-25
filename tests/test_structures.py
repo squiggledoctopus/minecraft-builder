@@ -85,7 +85,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
                 or block == "lantern" and mode == ['["hanging"=true]']
                 or block == "cave_vines_head_with_berries" and mode == ['["growing_plant_age"=25]']):
             mode = []
-        if block in ("wall_sign", "barrel") and (mode or block == "wall_sign"):
+        if block in ("wall_sign", "barrel", "ladder") and (mode or block == "wall_sign"):
             if len(mode) != 1 or not re.fullmatch(r'\["facing_direction"=[2-5]\]', mode[0]):
                 raise ValueError(line)
             mode = []

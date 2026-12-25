@@ -6,6 +6,7 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
+import atlantis
 import bunker
 import maze
 import treehouse
@@ -21,7 +22,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
     "castle": 22, "maze": 0, "pyramid": 34, "bunker": 0,
-    "skyscraper": 13, "dungeon": 7, "treehouse": 0, "arena": 12,
+    "skyscraper": 13, "dungeon": 7, "treehouse": 0, "atlantis": 0, "arena": 12,
     "house": 10, "village": 23,
 }
 
@@ -217,6 +218,8 @@ def phased_function(path, plans):
 
 
 def pack_content(path, manifest):
+    if path.name == "atlantis.mcfunction":
+        return phased_function(path, atlantis.plans())
     if path.name == "treehouse.mcfunction":
         return phased_function(path, treehouse.plans())
     if path.name == "maze.mcfunction":

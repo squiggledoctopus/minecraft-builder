@@ -5,6 +5,41 @@ import { maze, activateSeal, reachSummit } from "./maze.js";
 import { bunker } from "./bunker.js";
 
 const build = construction(system, world);
+const atlantis = {
+    name: "atlantis", side: [-28,28], forward: [3,60], height: [-2,21],
+    plan({ origin, at, bounds: { dimension } }) {
+        // Only sample the player's loaded column. Keep the dock just
+        // above the surface even if the player starts below it.
+        const { min, max } = dimension.heightRange;
+        const y = origin[1];
+        const wet = offset => /^minecraft:(water|flowing_water|bubble_column|kelp|seagrass)$/.test(
+            at(0,offset,0)?.typeId);
+        let surface = 0;
+        while (surface >= -3 && y+surface >= min && !wet(surface)) surface--;
+        let floor = -1;
+        if (surface >= -3 && y+surface >= min) {
+            while (y+surface+1 < max && wet(surface+1)) surface++;
+            floor = surface+1-16;
+        }
+        return { floor: Math.max(min+3-y, floor), phases: ["seal", "open"] };
+    },
+    verify(at, { floor }) {
+        const conduit = at(14,floor+3,10);
+        if (conduit?.typeId !== "minecraft:conduit") throw Error("Missing conduit");
+        if (!conduit.isWaterlogged) conduit.setWaterlogged(true);
+        if (!conduit.isWaterlogged || at(-3,floor,9)?.typeId !== "minecraft:water" ||
+            at(-25,floor+1,30)?.typeId !== "minecraft:bed") throw Error("Incomplete habitat");
+    },
+    furnish(at, { floor }) {
+        const loot = at(20,floor+1,53)?.getComponent("minecraft:inventory")?.container;
+        if (!loot || loot.emptySlotsCount !== loot.size) throw Error("Missing or occupied treasury");
+        loot.setItem(13, new ItemStack("minecraft:heart_of_the_sea"));
+        loot.setItem(11, new ItemStack("minecraft:nautilus_shell", 8));
+        loot.setItem(15, new ItemStack("minecraft:prismarine_crystals", 16));
+    },
+    hint: "Climb to the dock. Drop on blue, ride bubbles on green or use the centre ladder."
+};
+
 const treehouse = {
     name: "treehouse", side: [-28,28], forward: [3,59], height: [-2,48],
     plan: () => ({ floor: 0, phases: ["grow"] }),
@@ -36,6 +71,7 @@ const pyramid = {
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
     if (!(sourceEntity instanceof Player)) return;
+    if (id === "squiggle:atlantis") build(sourceEntity, atlantis);
     if (id === "squiggle:treehouse") build(sourceEntity, treehouse);
     if (id === "squiggle:pyramid") build(sourceEntity, pyramid);
     if (id === "squiggle:maze") build(sourceEntity, maze);

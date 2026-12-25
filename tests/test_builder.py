@@ -59,7 +59,7 @@ class BuilderTests(unittest.TestCase):
                     "nodes => nodes.map(node => [node.offsetLeft, node.offsetTop])"
                 )
                 self.assertEqual(len({x for x, y in positions}), 3)
-                self.assertEqual(len({y for x, y in positions}), 4)
+                self.assertEqual(len({y for x, y in positions}), 5)
                 self.assertTrue(items.evaluate_all(
                     "nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)"
                 ))
@@ -107,7 +107,7 @@ class BuilderTests(unittest.TestCase):
                 self.page.get_by_role("link", name="Back to Squiggle Builds").click()
                 self.assertTrue(self.page.locator("#pack-title").evaluate("el => el.matches(':target')"))
                 self.page.get_by_text("Places to explore").click()
-                for feature in ("Treehouse · The Lost Canopy", "Skyscraper · Squiggle Tower",
+                for feature in ("Atlantis · The Forgotten City", "Treehouse · The Lost Canopy", "Skyscraper · Squiggle Tower",
                                 "House · Lantern Cottage", "Parkour · Sky Circuit", "Crownwater Castle",
                                 "take the stairs down", "The Lost Pyramid", "The Last Bunker",
                                 "Maze · The Living Labyrinth"):

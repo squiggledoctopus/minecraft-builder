@@ -740,3 +740,42 @@ test("a missing waterfall source prevents treehouse completion", async () => {
     assert.match(f.logs[0], /checking finished build/);
     f.clean();
 });
+
+test("Atlantis anchors to the surface or dry ground and confirms both phases before loot", async () => {
+    for (const [feet, top, floor] of [[61,62,47], [65,62,47], [-60,null,-61], [-59,-59,-61]]) {
+        const f = fixture();
+        f.player.location.y = feet;
+        const chest = f.dimension.getBlock({});
+        const conduit = { typeId: "minecraft:conduit", setWaterlogged(value) { this.isWaterlogged = value; } };
+        f.dimension.getBlock = ({x,y,z}) => {
+            if (z === 0) return { typeId: top !== null && y <= top ? "minecraft:water" : "minecraft:air" };
+            if (x === 13 && y === floor+3 && z === 10) return conduit;
+            if (x === -4 && y === floor && z === 9) return { typeId: "minecraft:water" };
+            if (x === -26 && y === floor+1 && z === 30) return { typeId: "minecraft:bed" };
+            if (x === 19 && y === floor+1 && z === 53) return chest;
+        };
+        f.start(f.player,"squiggle:atlantis");
+        assert.equal(f.requests[0].bounds.from.y, floor-2);
+        f.player.yaw = 90;
+        f.requests[0].ready();
+        await setImmediate();
+        assert.deepEqual(f.player.commands, Array(2).fill("execute positioned -1 "+floor+" 0 run function atlantis"));
+        assert.equal(f.player.armedTag, "sq_atlantis_open_south");
+        assert.equal(conduit.isWaterlogged, true);
+        assert.equal(f.items.get(13).typeId, "minecraft:heart_of_the_sea");
+        assert.match(f.player.messages[0], /atlantis complete!/);
+        f.clean();
+    }
+});
+
+test("Atlantis never drains an unconfirmed shell", async () => {
+    const f = fixture();
+    f.player.runCommand = cmd => { f.player.commands.push(cmd); return { successCount: 1 }; };
+    f.start(f.player,"squiggle:atlantis");
+    f.requests[0].ready();
+    await setImmediate();
+    assert.equal(f.player.commands.length,1);
+    assert.match(f.player.messages[0], /Build stopped/);
+    assert.equal(f.items.size,0);
+    f.clean();
+});
