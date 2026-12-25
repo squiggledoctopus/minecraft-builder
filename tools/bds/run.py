@@ -19,8 +19,8 @@ def fetch(url, target):
     print("Downloading", url, flush=True)
     with (LOGS / "downloads.log").open("a") as log:
         print(url, file=log)
-    subprocess.run(["curl", "--http1.1", "--proto", "=https", "-fsSL", "--max-time", "120",
-                    "--retry", "1", "-o", target, url], check=True)
+    subprocess.run(["curl", "--http1.1", "--user-agent", "SquiggleBuilds-BDS-Probe/1.0", "--compressed", "--proto", "=https", "-fsSL", "--max-time", "45",
+                    "--retry", "0", "-o", target, url], check=True)
 
 
 def download(root):
