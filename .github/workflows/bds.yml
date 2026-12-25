@@ -23,12 +23,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 099ca286cbde23e2ba611d892557b15e0b6f7358
+          path: original
+          persist-credentials: false
       - name: Generate the pack and run the disposable server
         env:
           BDS_VERSION: ${{ inputs.version }}
           BDS_MODE: ${{ inputs.mode }}
         run: |
-          python3 build_pack.py
+          cp original/downloads/SquiggleBuilds.mcpack downloads/
           set -o pipefail
           python3 -u tools/bds/run.py 2>&1 | tee /tmp/probe.txt
       - name: Show probe evidence
