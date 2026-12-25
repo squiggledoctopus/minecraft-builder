@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Use replay for stable APIs or player and ladders for GameTest with Beta APIs in the temporary world
+        description: Replay uses stable APIs. Player and ladders enable Beta APIs in the temporary world.
         type: choice
         options: [replay, player, ladders]
         default: replay
