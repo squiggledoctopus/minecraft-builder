@@ -1,12 +1,19 @@
 # Headless Bedrock feasibility probe
 
-**Status — live run pending.** The development environment returned HTTP 403
-for the official download list and blocked the Minecraft download host.
-That result says nothing about network access on GitHub's Ubuntu runners.
-A local stand-in process exercised both boots, pack extraction and registration,
-log collection and both stop commands. The generated house contains 141
-south-facing placements. The three expected blocks were checked against
-the repository's static block model. No real BDS result is implied.
+**Confirmed on GitHub Actions Ubuntu 24.04 with official BDS 1.26.71.1.**
+The [first successful run](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784719893)
+and [repeat](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784790855)
+used manual dispatch on an isolated branch through the existing workflow.
+The standalone workflow still needs registration on the default branch.
+The development environment blocked discovery. On Actions the initial HTTP/2
+transfer failed. HTTP/1.1 with a named client and compression worked twice.
+
+The server activated Squiggle Builds 1.0.3 in a new world and evaluated
+the JavaScript module with zero players. Both calls returned successCount 1.
+The public house left three air samples. The 141-command south-facing replay
+produced spruce log, oak planks and bed at the sampled positions. Both boots
+stopped cleanly. The wrapper and replay exist only in the temporary pack.
+This confirms feasibility, leaving gameplay and player-specific paths untested.
 
 ## Running it
 
