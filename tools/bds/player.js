@@ -6,6 +6,18 @@ import { mode, structure } from "./mode.js";
 
 // Observe drops at spawn, before pickup, merging or falling off the elevated site.
 async function diagnose(player, dimension) {
+    // A dispatch can succeed without placing anything. Sample the loaded
+    // approach, independently of any structure's materials or blueprint.
+    const sample = () => {
+        const ids = [];
+        for (let z = 1; z <= 19; z++) {
+            for (let y = 194; y <= 210; y++) {
+                ids.push(dimension.getBlock({ x: 0, y, z }).typeId);
+            }
+        }
+        return ids;
+    };
+    const before = sample();
     const drops = new Map();
     const observe = ({ entity }) => {
         if (entity.typeId !== "minecraft:item" || entity.dimension.id !== dimension.id) return;
@@ -23,7 +35,9 @@ async function diagnose(player, dimension) {
         world.afterEvents.entitySpawn.unsubscribe(observe);
     }
     console.warn("SQ_BDS_DROPS " + structure + " " + JSON.stringify(Object.fromEntries(drops)));
-    console.warn("SQ_BDS_OBSERVED " + structure);
+    const changed = sample().filter((id, i) => id !== before[i]).length;
+    console.warn(`SQ_BDS_OBSERVED ${structure} changed=${changed}/${before.length}`);
+    if (!changed) console.warn("SQ_BDS_INCONCLUSIVE No change in sampled blocks");
 }
 
 async function checkLadders(player, dimension) {

@@ -62,7 +62,8 @@ def companion(root, mode):
     shutil.copyfile(Path(__file__).with_name("player.js"), folder / "scripts/player.js")
     structure = os.getenv("BDS_STRUCTURE") or "atlantis"
     functions = root / "behavior_packs/squiggle/functions"
-    if structure == "help" or structure not in {f.stem for f in functions.glob("*.mcfunction")}:
+    builds = {f.stem for f in functions.glob("*.mcfunction")} - {"help"}
+    if mode == "diagnostics" and structure not in builds:
         raise ValueError("Unknown structure")
     (folder / "scripts/mode.js").write_text(
         f"export const mode = {json.dumps(mode)}, structure = {json.dumps(structure)};\n")
@@ -136,6 +137,21 @@ def boot(root, stage, marker):
         raise RuntimeError(f"BDS shutdown returned {server.returncode}")
 
 
+def report_errors(console, content):
+    # BDS can mirror Content Log records to the console. Count each source
+    # separately and preserve original lines for inspection.
+    lines = []
+    for path in [console, *sorted(content.rglob("*"))]:
+        if not path.is_file() or path.suffix.lower() not in {".log", ".txt"}:
+            continue
+        errors = [line for line in path.read_text(errors="replace").splitlines()
+                  if re.search(r"\bERROR\]", line, re.I)]
+        lines.append(f"{path.name}: {len(errors)} error lines")
+        lines.extend(errors)
+        print(f"SQ_BDS_ERRORS {path.name} {len(errors)}")
+    (console.parent / "errors.txt").write_text("\n".join(lines) + "\n")
+
+
 def main():
     mode = os.getenv("BDS_MODE") or "replay"
     if mode not in ("replay", "player", "ladders", "diagnostics"):
@@ -158,14 +174,15 @@ def main():
             boot(root, "probe", "SQ_BDS_FINISHED")
             log = (LOGS / "probe.log").read_text(errors="replace")
             loaded = "SQ_BDS_PLAYER_MODULE" if mode != "replay" else "SQ_BDS_MODULE_LOADED"
-            placed = "SQ_BDS_PLACED atlantis" if mode == "ladders" else "SQ_BDS_PLACED"
-            if mode == "diagnostics":
-                placed = "SQ_BDS_OBSERVED"
-            if loaded not in log or placed not in log or "SQ_BDS_FAILED" in log:
+            result = {"ladders": "SQ_BDS_PLACED atlantis", "diagnostics": "SQ_BDS_OBSERVED"}.get(
+                mode, "SQ_BDS_PLACED")
+            if loaded not in log or result not in log or "SQ_BDS_FAILED" in log:
                 raise RuntimeError("Incomplete BDS probe. Inspect the console and content logs.")
         finally:
-            if (root / "logs").is_dir():
-                shutil.copytree(root / "logs", LOGS / "content", dirs_exist_ok=True)
+            content = root / "logs"
+            report_errors(LOGS / "probe.log", content)
+            if content.is_dir():
+                shutil.copytree(content, LOGS / "content", dirs_exist_ok=True)
 
 
 if __name__ == "__main__":
