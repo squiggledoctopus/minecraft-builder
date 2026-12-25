@@ -2,6 +2,27 @@
 import { GameMode, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
+import { mode } from "./mode.js";
+
+async function checkLadders(player, dimension) {
+    player.runCommand("function atlantis");
+    // Allow the production loader its 200 ticks, both phases and fluid updates.
+    await system.waitTicks(260);
+    const block = (x, y, z) => dimension.getBlock({ x, y, z }).typeId;
+    let inside = 0, outside = 0, glass = 0;
+    for (let y = 200; y <= 215; y++) {
+        if (block(0, y, 9) === "minecraft:ladder") inside++;
+        for (const x of [-1, 0, 1]) {
+            if (block(x, y, 3) === "minecraft:ladder") outside++;
+            if (block(x, y, 4) === "minecraft:glass") glass++;
+        }
+    }
+    console.warn(`SQ_BDS_LADDERS inside=${inside}/16 outside=${outside}/48 glass=${glass}`);
+    if (inside !== 16) throw Error("Incomplete interior ladder");
+    if (outside !== 48) throw Error("Missing exterior ladders");
+    console.warn("SQ_BDS_PLACED atlantis");
+}
+
 console.warn("SQ_BDS_PLAYER_MODULE");
 world.afterEvents.worldLoad.subscribe(() => {
     system.run(async () => {
@@ -24,6 +45,10 @@ world.afterEvents.worldLoad.subscribe(() => {
             await system.waitTicks(4);
             player.teleport(origin, { rotation: { x: 0, y: 0 } });
             console.warn("SQ_BDS_PLAYER", player.typeId, String(player.getRotation().y));
+            if (mode === "ladders") {
+                await checkLadders(player, dimension);
+                return;
+            }
             player.runCommand("function house");
             await system.waitTicks(20);
             const blocks = read();

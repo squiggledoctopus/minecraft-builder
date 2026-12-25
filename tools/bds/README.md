@@ -4,7 +4,7 @@
 The [first successful run](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784719893)
 and [repeat](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784790855)
 used manual dispatch on an isolated branch through the existing workflow.
-The standalone workflow now supports both modes.
+The standalone workflow now supports three modes.
 The development environment blocked discovery. On Actions the initial HTTP/2
 transfer failed. HTTP/1.1 with a named client and compression worked twice.
 
@@ -23,8 +23,8 @@ feasibility → Run workflow**. Leave version blank to discover stable Linux
 BDS or enter the four-part version from the
 [official download page](https://www.minecraft.net/en-us/download/server/bedrock)
 if discovery fails. Review the Minecraft server terms there before running.
-The workflow uses Ubuntu 24.04, Python 3 and curl. No client, bot, preview
-API or extra package installation is required by the harness.
+The workflow uses Ubuntu 24.04, Python 3 and curl. No external client or extra
+package installation is required. Only replay runs without Beta APIs.
 
 For local investigation on compatible Linux, run `python3 build_pack.py`
 then `python3 tools/bds/run.py` from the root with the usual BDS ports free.
@@ -55,8 +55,29 @@ and runs `player.runCommand("function house")` once. Look for
 `SQ_BDS_PLAYER_MODULE`, `SQ_BDS_PLAYER`, `SQ_BDS_SAMPLES` and
 `SQ_BDS_PLACED house`. No client connects. This checks player selectors and
 sampled placements. It does not exercise chat input, other headings, or
-the asynchronous construction manager. A useful next experiment is to
-invoke Atlantis this way and inspect ladders after physics settles.
+the asynchronous construction manager.
+
+## Atlantis ladder regression
+
+Choose **ladders** or set `BDS_MODE=ladders`. The same GameTest companion
+runs `function atlantis` from a dry platform at Y 200 facing south. The
+production script manages construction. After 260 game ticks the probe
+checks all three exterior columns and the interior ladder. The glass count
+helps diagnose missing rungs. Only ladder presence determines this check.
+
+| Official BDS 1.26.71.1 | Exterior | Interior | Glass behind exterior |
+| --- | --- | --- | --- |
+| [Original pack, expected failure](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51788990754) | 12/48 | 16/16 | 36 |
+| [Fixed pack](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51788961797) | 48/48 | 16/16 | 0 |
+
+The control used the archived pack from commit `099ca28` with the same
+probe. To repeat locally, build the current pack in a disposable checkout,
+then replace just the test archive with
+`git show 099ca28:downloads/SquiggleBuilds.mcpack > downloads/SquiggleBuilds.mcpack`
+before running the probe. Rebuild to restore the current archive.
+
+This checks the dry build after updates. It does not measure when the rungs
+detached, test climbing, or cover ocean placement, reloads or other headings.
 
 ## Reading the evidence for replay (default)
 

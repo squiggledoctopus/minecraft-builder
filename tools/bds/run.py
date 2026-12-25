@@ -56,10 +56,11 @@ def enable_beta(level):
     level.write_bytes(raw[:4] + len(body).to_bytes(4, "little") + body)
 
 
-def companion(root):
+def companion(root, mode):
     folder = root / "behavior_packs/player_probe"
     (folder / "scripts").mkdir(parents=True)
     shutil.copyfile(Path(__file__).with_name("player.js"), folder / "scripts/player.js")
+    (folder / "scripts/mode.js").write_text(f"export const mode = {json.dumps(mode)};\n")
     uuid = "eac6fa17-953e-44e1-a6cf-d1850b869af1"
     version = [1, 0, 0]
     (folder / "manifest.json").write_text(json.dumps({
@@ -74,7 +75,7 @@ def companion(root):
     return {"pack_id": uuid, "version": version}
 
 
-def install(root, player):
+def install(root, mode):
     pack = root / "behavior_packs/squiggle"
     with ZipFile("downloads/SquiggleBuilds.mcpack") as archive:
         archive.extractall(pack)
@@ -82,9 +83,9 @@ def install(root, player):
     data = json.loads(manifest.read_text())
     header = data["header"]
     packs = [{"pack_id": header["uuid"], "version": header["version"]}]
-    if player:
+    if mode != "replay":
         enable_beta(root / WORLD / "level.dat")
-        packs.append(companion(root))
+        packs.append(companion(root, mode))
     else:
         script = next(m for m in data["modules"] if m["type"] == "script")
         assert script["entry"] == "scripts/main.js"
@@ -131,6 +132,9 @@ def boot(root, stage, marker):
 
 
 def main():
+    mode = os.getenv("BDS_MODE") or "replay"
+    if mode not in ("replay", "player", "ladders"):
+        raise ValueError("Unknown BDS probe mode")
     LOGS.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -145,12 +149,12 @@ def main():
             boot(root, "world", "Server started")
             if not (root / WORLD / "level.dat").is_file():
                 raise RuntimeError("Missing world after first shutdown")
-            player = os.getenv("BDS_MODE") == "player"
-            install(root, player)
+            install(root, mode)
             boot(root, "probe", "SQ_BDS_FINISHED")
             log = (LOGS / "probe.log").read_text(errors="replace")
-            loaded = "SQ_BDS_PLAYER_MODULE" if player else "SQ_BDS_MODULE_LOADED"
-            if loaded not in log or "SQ_BDS_PLACED" not in log or "SQ_BDS_FAILED" in log:
+            loaded = "SQ_BDS_PLAYER_MODULE" if mode != "replay" else "SQ_BDS_MODULE_LOADED"
+            placed = "SQ_BDS_PLACED atlantis" if mode == "ladders" else "SQ_BDS_PLACED"
+            if loaded not in log or placed not in log or "SQ_BDS_FAILED" in log:
                 raise RuntimeError("Incomplete BDS probe. Inspect the console and content logs.")
         finally:
             if (root / "logs").is_dir():
