@@ -60,6 +60,7 @@ async function checkLadders(player, dimension) {
 }
 
 console.warn("SQ_BDS_PLAYER_MODULE");
+console.error("Synthetic diagnostic control");
 world.afterEvents.worldLoad.subscribe(() => {
     system.run(async () => {
         const dimension = world.getDimension("overworld");
