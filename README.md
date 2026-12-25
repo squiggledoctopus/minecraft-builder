@@ -66,7 +66,7 @@ Removing a pack leaves existing structures in place.
 3. Enable cheats in your Creative world and make sure you have command permissions. Cheats may disable achievements.
 4. Type `/function help` in player chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
 
-Check that help shows **Squiggle Builds 1.0.3** and all 12 builds.
+Check that help shows **Squiggle Builds 1.0.3** and all 13 builds.
 
 ### Placement
 
@@ -84,7 +84,7 @@ The village starts at the cross street with paths on either side of the well.
 
 **Builds overwrite blocks.** Use level, clear terrain. Check overhead and
 underground, especially for the bunker. Avoid other players, falling blocks
-and fluids except under the bridge. The maze checks for bedrock. Other obstacles can be overwritten. Keep the whole site loaded and within world height limits. A completion
+and fluids except under the bridge or around Atlantis. The maze checks for bedrock. Other obstacles can be overwritten. Keep the whole site loaded and within world height limits. A completion
 message does not guarantee every command succeeded.
 
 Inclusive offsets from your feet after snapping. Across is negative to your
@@ -101,6 +101,7 @@ Your starting column is never targeted.
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
 | `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
 | `/function dungeon` | 21 × 6 × 21 | −16…4 | −1…4 | 3…23 |
+| `/function atlantis` | 57 × 24 × 58 | −28…28 | −17…6 from surface or −3…20 on land | 3…60 |
 | `/function treehouse` | 57 × 51 × 57 | −28…28 | −2…48 | 3…59 |
 | `/function arena` | 19 × 7 × 19 | −9…9 | −1…5 | 3…21 |
 | `/function house` | 15 × 17 × 17 | −7…7 | −1…15 | 3…19 |
@@ -109,12 +110,32 @@ Your starting column is never targeted.
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid, maze, treehouse and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze, Atlantis, treehouse and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### Atlantis · The Forgotten City · `/function atlantis`
+
+Face open ocean at the surface in the Overworld. The dock starts three
+blocks ahead. Climb the front ladders and step into the blue-marked shaft
+for a water landing. Return on green once you see bubbles. The middle
+ladder works both ways. Explore the residences, workshop, greenhouse and
+observation lounge. Look beyond the bookshelves for older stonework.
+
+For an ocean swim, dive through the lit floor pool behind the green lift.
+Follow the lights under the glass into the conduit garden. Return the same
+way. Check for Conduit Power before staying underwater. Avoid freezing water.
+
+The dock sits one block above the top water block in your column when
+swimming or hovering up to three blocks above water. The habitat floor
+is 16 blocks below the dock. Shallow lakes can leave windows and the swim
+exit buried. On land the floor replaces the block underfoot. Near the world
+bottom the floor rises to leave the bottom layer intact. Short piers can
+hang above deep or uneven ground. Only the local chambers, connections and
+outpost replace terrain within the bounds above.
 
 ### The Living Labyrinth · `/function maze`
 
@@ -267,7 +288,7 @@ test runs the JavaScript generator with Node. The browser suite uses Playwright.
 The packager expands the cottage into house and village and the watchtower
 into all four corners of the castle. It repeats the tower stair flight eight times
 and rotates wall signs using Bedrock `facing_direction` values 2–5. It also rotates the generated Lost Canopy and swaps horizontal log axes on quarter turns. Install the built
-archive. Only the twelve public builds and help ship as functions.
+archive. Only the thirteen public builds and help ship as functions.
 Castle clearance uses two
 18,252-block fills. The generated castle stays below Bedrock’s
 [10,000-command limit](https://learn.microsoft.com/en-us/minecraft/creator/documents/functionsintroduction)
@@ -493,7 +514,7 @@ expected steady states, not redstone updates, note playback or beacon timing.
 
 Repeat the fresh install and update steps on both an Android phone and an
 Amazon Fire tablet. Record the device, Minecraft version and any import errors.
-Confirm the help warning and all twelve public names. Run each build in a separate clear
+Confirm the help warning and all thirteen public names. Run each build in a separate clear
 area, check its position against the table, inspect the structure and messages,
 then reopen the world and check activation again.
 
@@ -528,9 +549,24 @@ version, build and heading on each device.
 The owner rode the tower lift up and set spawn in the original treehouse.
 The owner confirmed the Lost Canopy exterior and sunset deck in Bedrock.
 The waterfall stayed at the source until a neighbouring block was broken.
-New builds remove a temporary block beneath the source. Check that the
-water now reaches the pool without intervention and stays contained after reload.
+The owner confirmed the waterfall flows after the temporary block fix. Containment after reload remains unverified.
 Beds were missing in the house, village and tower after #41. The owner
 reported the #42 fix worked. For full coverage, check both beds in each
 room for setting spawn, sleeping at night, waking safely and respawning
 in a disposable world. The manual checklist above remains a test plan.
+
+### Atlantis playtest · pending Bedrock verification
+
+The shared loader waits for the solid shell acknowledgement before carving
+the rooms. A submerged passage replaces the retired underwater build's
+external wooden door. The script waterlogs the conduit if needed and checks
+the landing, a bed and treasure inventory. Static checks cannot establish
+fluid updates, Conduit Power, breathing time or Survival safety.
+
+- In disposable worlds try all four headings across chunk edges. Include
+  open ocean, a sloping seabed, shallow water and dry superflat.
+- Check the dock, surrounding water and front ladders. In Survival use
+  the blue drop, green lift and centre ladder. Walk every gallery, sleep,
+  use the workshop, check the crops and find the treasury.
+- Swim out and back, check Conduit Power and repeat after saving and
+  reloading. Check for wet rooms, escaping water on land and blocked exits.

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 ORIGINAL = {"bridge"}
-BUILDS = ORIGINAL | {"maze", "bunker", "pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
+BUILDS = ORIGINAL | {"atlantis", "maze", "bunker", "pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
 
 
 class PackTests(unittest.TestCase):
@@ -69,7 +69,7 @@ class PackTests(unittest.TestCase):
         self.assertIn("Lost Pyramid: allow 61 wide x 61 deep, clear 38 high", lines[-6])
         self.assertIn("Last Bunker", lines[-7])
         self.assertIn("Living Labyrinth: flat, dry 81 x 81", lines[-8])
-        self.assertCountEqual(lines[1:-8], [f"say /function {name}" for name in BUILDS])
+        self.assertCountEqual(lines[1:-9], [f"say /function {name}" for name in BUILDS])
 
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -101,7 +101,7 @@ class PackTests(unittest.TestCase):
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for script in (SOURCE / "scripts").glob("*.js"):
                 self.assertEqual(archive.read("scripts/" + script.name), script.read_bytes())
-            for name in BUILDS - {"pyramid", "bunker", "maze", "treehouse"}:
+            for name in BUILDS - {"pyramid", "bunker", "atlantis", "maze", "treehouse"}:
                 self.assertIn(f"say Squiggle Builds: {name} complete!".encode(),
                               archive.read(f"functions/{name}.mcfunction"))
             for path in archive.namelist():
