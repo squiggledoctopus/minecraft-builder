@@ -132,6 +132,9 @@ def boot(root, stage, marker):
 
 
 def main():
+    mode = os.getenv("BDS_MODE") or "replay"
+    if mode not in ("replay", "player", "ladders"):
+        raise ValueError("Unknown BDS probe mode")
     LOGS.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -146,12 +149,12 @@ def main():
             boot(root, "world", "Server started")
             if not (root / WORLD / "level.dat").is_file():
                 raise RuntimeError("Missing world after first shutdown")
-            mode = os.getenv("BDS_MODE", "replay")
             install(root, mode)
             boot(root, "probe", "SQ_BDS_FINISHED")
             log = (LOGS / "probe.log").read_text(errors="replace")
             loaded = "SQ_BDS_PLAYER_MODULE" if mode != "replay" else "SQ_BDS_MODULE_LOADED"
-            if loaded not in log or "SQ_BDS_PLACED" not in log or "SQ_BDS_FAILED" in log:
+            placed = "SQ_BDS_PLACED atlantis" if mode == "ladders" else "SQ_BDS_PLACED"
+            if loaded not in log or placed not in log or "SQ_BDS_FAILED" in log:
                 raise RuntimeError("Incomplete BDS probe. Inspect the console and content logs.")
         finally:
             if (root / "logs").is_dir():
