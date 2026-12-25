@@ -19,7 +19,7 @@ def fetch(url, target):
     print("Downloading", url, flush=True)
     with (LOGS / "downloads.log").open("a") as log:
         print(url, file=log)
-    subprocess.run(["curl", "--proto", "=https", "-fsSL", "--max-time", "120",
+    subprocess.run(["curl", "--http1.1", "--proto", "=https", "-fsSL", "--max-time", "120",
                     "--retry", "1", "-o", target, url], check=True)
 
 
