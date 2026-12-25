@@ -59,15 +59,15 @@ def enable_beta(level):
 
 def companion(root):
     folder = root / "behavior_packs/player_probe"
-    folder.mkdir()
-    shutil.copyfile(Path(__file__).with_name("player.js"), folder / "player.js")
+    (folder / "scripts").mkdir(parents=True)
+    shutil.copyfile(Path(__file__).with_name("player.js"), folder / "scripts/player.js")
     uuid = "eac6fa17-953e-44e1-a6cf-d1850b869af1"
     version = [1, 0, 0]
     (folder / "manifest.json").write_text(json.dumps({
         "format_version": 2,
         "header": {"name": "Player probe", "description": "Disposable BDS probe",
                    "uuid": uuid, "version": version, "min_engine_version": [1, 26, 10]},
-        "modules": [{"type": "script", "language": "javascript", "entry": "player.js",
+        "modules": [{"type": "script", "language": "javascript", "entry": "scripts/player.js",
                      "uuid": "76c9ea0f-8f72-46fb-85be-e3cf62732c43", "version": version}],
         "dependencies": [{"module_name": "@minecraft/server", "version": "2.6.0"},
                          {"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"}]
