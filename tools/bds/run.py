@@ -41,6 +41,22 @@ def download(root):
     (root / "bedrock_server").chmod(0o700)
 
 
+def enable_beta(level):
+    # Fresh BDS level.dat only. Bedrock stores uncompressed little-endian
+    # NBT after an 8-byte version/length header. Match the complete default
+    # experiments compound so a format change fails without editing it.
+    raw = level.read_bytes()
+    start = b"\x0a\x0b\x00experiments"
+    flags = (b"\x01\x15\x00experiments_ever_used", b"\x01\x1e\x00saved_with_toggled_experiments")
+    old = start + b"".join(flag + b"\x00" for flag in flags) + b"\x00"
+    new = start + b"".join(flag + b"\x01" for flag in flags) + b"\x01\x08\x00gametest\x01\x00"
+    if raw.count(old) != 1 or int.from_bytes(raw[4:8], "little") != len(raw)-8:
+        pos = raw.find(start)
+        raise ValueError(f"Unknown experiment defaults: {raw[pos:pos+115]!r}")
+    body = raw[8:].replace(old, new)
+    level.write_bytes(raw[:4] + len(body).to_bytes(4, "little") + body)
+
+
 def companion(root):
     folder = root / "behavior_packs/player_probe"
     folder.mkdir()
@@ -68,6 +84,7 @@ def install(root, player):
     header = data["header"]
     packs = [{"pack_id": header["uuid"], "version": header["version"]}]
     if player:
+        enable_beta(root / WORLD / "level.dat")
         packs.append(companion(root))
     else:
         script = next(m for m in data["modules"] if m["type"] == "script")
