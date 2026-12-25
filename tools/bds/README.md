@@ -4,7 +4,7 @@
 The [first successful run](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784719893)
 and [repeat](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784790855)
 used manual dispatch on an isolated branch through the existing workflow.
-The standalone workflow still needs registration on the default branch.
+The standalone workflow now supports both modes.
 The development environment blocked discovery. On Actions the initial HTTP/2
 transfer failed. HTTP/1.1 with a named client and compression worked twice.
 
@@ -18,7 +18,7 @@ This confirms feasibility, leaving gameplay and player-specific paths untested.
 ## Running it
 
 GitHub [requires the workflow on the default branch](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
-before manual dispatch. Once available, open **Actions → Bedrock server
+before manual dispatch. Open **Actions → Bedrock server
 feasibility → Run workflow**. Leave version blank to discover stable Linux
 BDS or enter the four-part version from the
 [official download page](https://www.minecraft.net/en-us/download/server/bedrock)
@@ -28,12 +28,37 @@ API or extra package installation is required by the harness.
 
 For local investigation on compatible Linux, run `python3 build_pack.py`
 then `python3 tools/bds/run.py` from the root with the usual BDS ports free.
-The optional environment variable is `BDS_VERSION`. Use a disposable machine.
+Set `BDS_MODE=player` for the simulated player. Optionally pin `BDS_VERSION`. Use a disposable machine.
 BDS can listen on network ports. The probe enables the allowlist and disables
 LAN discovery. The server and world live in a temporary directory.
 Local logs remain in `bds-logs/`. Keep them out of commits.
 
-## Reading the evidence
+## Simulated player (opt in)
+
+Choose **player** to run the public house function as a simulated player.
+The [default-world trial](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51785860227)
+confirmed that BDS rejects GameTest without Beta APIs.
+[With Beta APIs](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51786291609),
+official Linux BDS 1.26.71.1 on Ubuntu 24.04 loaded both packs and reported
+`minecraft:player` facing south (yaw 0). After 20 ticks the three air samples
+were spruce log, oak planks and bed. The player disconnected and BDS stopped.
+
+This mode extracts Squiggle Builds unchanged. A second pack imports
+`@minecraft/server-gametest` 1.0.0-beta. Between boots the runner enables
+Beta APIs only in the newly generated disposable world. This uses the
+`gametest` flag in Bedrock's little-endian level.dat. The runner checks the
+length and exact default experiments compound before writing. A changed
+format stops the probe. Never point it at a saved player world.
+
+The companion calls the standalone `spawnSimulatedPlayer`, sets the heading
+and runs `player.runCommand("function house")` once. Look for
+`SQ_BDS_PLAYER_MODULE`, `SQ_BDS_PLAYER`, `SQ_BDS_SAMPLES` and
+`SQ_BDS_PLACED house`. No client connects. This checks player selectors and
+sampled placements. It does not exercise chat input, other headings, or
+the asynchronous construction manager. A useful next experiment is to
+invoke Atlantis this way and inspect ladders after physics settles.
+
+## Reading the evidence for replay (default)
 
 1. Check the Actions download step and the seven-day **bedrock-logs**
    artifact. The first boot creates a world, then receives `stop`.

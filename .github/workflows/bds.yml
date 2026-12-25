@@ -2,6 +2,11 @@ name: Bedrock server feasibility
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: Use replay for stable APIs or player for GameTest with Beta APIs in the temporary world
+        type: choice
+        options: [replay, player]
+        default: replay
       version:
         description: Optional official Linux BDS version (four numbers). Leave blank for latest stable.
         required: false
@@ -21,9 +26,17 @@ jobs:
       - name: Generate the pack and run the disposable server
         env:
           BDS_VERSION: ${{ inputs.version }}
+          BDS_MODE: ${{ inputs.mode }}
         run: |
           python3 build_pack.py
-          python3 tools/bds/run.py
+          set -o pipefail
+          python3 -u tools/bds/run.py 2>&1 | tee /tmp/probe.txt
+      - name: Show probe evidence
+        if: always()
+        run: |
+          if test -f /tmp/probe.txt; then
+            grep -Ei "curl:|Error:|SQ_BDS|error\]|pack stack|stopping server" /tmp/probe.txt | tail -10 | while IFS= read -r line; do echo "::notice::$line"; done
+          fi
       - name: Keep console and content logs
         if: always()
         uses: actions/upload-artifact@v4

@@ -41,29 +41,65 @@ def download(root):
     (root / "bedrock_server").chmod(0o700)
 
 
-def install(root):
+def enable_beta(level):
+    # Fresh BDS level.dat only. Bedrock stores uncompressed little-endian
+    # NBT after an 8-byte version/length header. Match the complete default
+    # experiments compound so a format change fails without editing it.
+    raw = level.read_bytes()
+    start = b"\x0a\x0b\x00experiments"
+    flags = (b"\x01\x15\x00experiments_ever_used", b"\x01\x1e\x00saved_with_toggled_experiments")
+    old = start + b"".join(flag + b"\x00" for flag in flags) + b"\x00"
+    new = start + b"".join(flag + b"\x01" for flag in flags) + b"\x01\x08\x00gametest\x01\x00"
+    if raw.count(old) != 1 or int.from_bytes(raw[4:8], "little") != len(raw)-8:
+        raise ValueError("Unexpected level.dat format or experiment defaults")
+    body = raw[8:].replace(old, new)
+    level.write_bytes(raw[:4] + len(body).to_bytes(4, "little") + body)
+
+
+def companion(root):
+    folder = root / "behavior_packs/player_probe"
+    (folder / "scripts").mkdir(parents=True)
+    shutil.copyfile(Path(__file__).with_name("player.js"), folder / "scripts/player.js")
+    uuid = "eac6fa17-953e-44e1-a6cf-d1850b869af1"
+    version = [1, 0, 0]
+    (folder / "manifest.json").write_text(json.dumps({
+        "format_version": 2,
+        "header": {"name": "Player probe", "description": "Disposable BDS probe",
+                   "uuid": uuid, "version": version, "min_engine_version": [1, 26, 10]},
+        "modules": [{"type": "script", "language": "javascript", "entry": "scripts/player.js",
+                     "uuid": "76c9ea0f-8f72-46fb-85be-e3cf62732c43", "version": version}],
+        "dependencies": [{"module_name": "@minecraft/server", "version": "2.6.0"},
+                         {"module_name": "@minecraft/server-gametest", "version": "1.0.0-beta"}]
+    }))
+    return {"pack_id": uuid, "version": version}
+
+
+def install(root, player):
     pack = root / "behavior_packs/squiggle"
     with ZipFile("downloads/SquiggleBuilds.mcpack") as archive:
         archive.extractall(pack)
     manifest = pack / "manifest.json"
     data = json.loads(manifest.read_text())
     header = data["header"]
-    script = next(m for m in data["modules"] if m["type"] == "script")
-    assert script["entry"] == "scripts/main.js"
-    script["entry"] = "scripts/probe.js"
-    shutil.copyfile(Path(__file__).with_name("probe.js"), pack / script["entry"])
-    manifest.write_text(json.dumps(data))
+    packs = [{"pack_id": header["uuid"], "version": header["version"]}]
+    if player:
+        enable_beta(root / WORLD / "level.dat")
+        packs.append(companion(root))
+    else:
+        script = next(m for m in data["modules"] if m["type"] == "script")
+        assert script["entry"] == "scripts/main.js"
+        script["entry"] = "scripts/probe.js"
+        shutil.copyfile(Path(__file__).with_name("probe.js"), pack / script["entry"])
+        manifest.write_text(json.dumps(data))
 
-    # Replay only the generated south-facing commands, without a player selector.
-    guard = "execute if entity @s[type=player,rym=-45,ry=45] run "
-    house = pack / "functions/house.mcfunction"
-    commands = [s[len(guard):] for s in house.read_text().splitlines() if s.startswith(guard)]
-    if not commands:
-        raise ValueError("No south-facing house commands found")
-    house.with_name("sq_bds_house.mcfunction").write_text("\n".join(commands) + "\n")
-    (root / WORLD / "world_behavior_packs.json").write_text(json.dumps([
-        {"pack_id": header["uuid"], "version": header["version"]}
-    ]))
+        # Replay only the generated south-facing commands, without a player selector.
+        guard = "execute if entity @s[type=player,rym=-45,ry=45] run "
+        house = pack / "functions/house.mcfunction"
+        commands = [s[len(guard):] for s in house.read_text().splitlines() if s.startswith(guard)]
+        if not commands:
+            raise ValueError("No south-facing house commands found")
+        house.with_name("sq_bds_house.mcfunction").write_text("\n".join(commands) + "\n")
+    (root / WORLD / "world_behavior_packs.json").write_text(json.dumps(packs))
 
 
 def boot(root, stage, marker):
@@ -109,10 +145,12 @@ def main():
             boot(root, "world", "Server started")
             if not (root / WORLD / "level.dat").is_file():
                 raise RuntimeError("Missing world after first shutdown")
-            install(root)
+            player = os.getenv("BDS_MODE") == "player"
+            install(root, player)
             boot(root, "probe", "SQ_BDS_FINISHED")
             log = (LOGS / "probe.log").read_text(errors="replace")
-            if "SQ_BDS_MODULE_LOADED" not in log or "SQ_BDS_PLACED" not in log or "SQ_BDS_FAILED" in log:
+            loaded = "SQ_BDS_PLAYER_MODULE" if player else "SQ_BDS_MODULE_LOADED"
+            if loaded not in log or "SQ_BDS_PLACED" not in log or "SQ_BDS_FAILED" in log:
                 raise RuntimeError("Incomplete BDS probe. Inspect the console and content logs.")
         finally:
             if (root / "logs").is_dir():
