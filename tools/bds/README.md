@@ -4,7 +4,7 @@
 The [first successful run](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784719893)
 and [repeat](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784790855)
 used manual dispatch on an isolated branch through the existing workflow.
-The standalone workflow now supports three modes.
+The standalone workflow now supports four modes.
 The development environment blocked discovery. On Actions the initial HTTP/2
 transfer failed. HTTP/1.1 with a named client and compression worked twice.
 
@@ -56,6 +56,42 @@ and runs `player.runCommand("function house")` once. Look for
 `SQ_BDS_PLACED house`. No client connects. This checks player selectors and
 sampled placements. It does not exercise chat input, other headings, or
 the asynchronous construction manager.
+
+## Generic diagnostics (report only)
+
+Choose **diagnostics** and enter a public build name such as `atlantis`
+or `house` without the command prefix. Locally set `BDS_MODE=diagnostics`
+and `BDS_STRUCTURE=atlantis`. This uses the same simulated player and
+temporary Beta APIs world. The distributed pack stays unchanged.
+
+Open the Actions job summary or download **bedrock-logs**. A green run
+means the observation completed. Review the findings even on success.
+
+- **SQ_BDS_DROPS** totals item stack quantities by type at spawn during
+  dispatch and the next 260 ticks. The listener then disconnects. Existing
+  items are ignored. A fixed volume around the elevated dry site excludes
+  most natural activity. Intentional drops and disturbed terrain can still
+  produce findings. Later drops and failures that produce no items can be missed.
+- **SQ_BDS_OBSERVED** counts changed blocks in a small central slice near
+  the player. Zero changes are flagged as inconclusive. Changes give evidence
+  of placement without proving completion. This site cannot simulate every
+  structure's intended terrain.
+- **SQ_BDS_ERRORS** counts error lines per source for all modes. Inspect
+  `errors.txt` for the original lines. The probe console includes Content
+  Log output. Separate log files, when present, may duplicate these messages.
+  The live runs below reported the console only. Probe failures such as
+  a missing script marker still fail the job.
+
+| BDS 1.26.71.1 on Ubuntu | Drops | Console errors |
+| --- | --- | --- |
+| [Archived Atlantis](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51790838373) | 36 ladders | 0 |
+| [Current Atlantis](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51790829044) | None | 0 |
+| [House](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51790832044) | None | 0 |
+| [House with a deliberate companion script error](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51790859181) | None | 1 |
+
+The historical pack and deliberate error were isolated controls. Diagnostics
+uses no expected item types or block layout. Use **ladders** separately
+for a pass/fail check of the actual rungs.
 
 ## Atlantis ladder regression
 
