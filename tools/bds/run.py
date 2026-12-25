@@ -51,8 +51,7 @@ def enable_beta(level):
     old = start + b"".join(flag + b"\x00" for flag in flags) + b"\x00"
     new = start + b"".join(flag + b"\x01" for flag in flags) + b"\x01\x08\x00gametest\x01\x00"
     if raw.count(old) != 1 or int.from_bytes(raw[4:8], "little") != len(raw)-8:
-        pos = raw.find(start)
-        raise ValueError(f"Unknown experiment defaults: {raw[pos:pos+115]!r}")
+        raise ValueError("Unexpected level.dat format or experiment defaults")
     body = raw[8:].replace(old, new)
     level.write_bytes(raw[:4] + len(body).to_bytes(4, "little") + body)
 
@@ -110,7 +109,7 @@ def boot(root, stage, marker):
                                   stdout=out, stderr=subprocess.STDOUT,
                                   env={"HOME": str(root), "LD_LIBRARY_PATH": str(root), "PATH": os.defpath})
         try:
-            deadline = time.monotonic() + 30
+            deadline = time.monotonic() + 90
             while marker not in console.read_text(errors="replace"):
                 if server.poll() is not None:
                     raise RuntimeError(f"BDS exited early ({server.returncode})")

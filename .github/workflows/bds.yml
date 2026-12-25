@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Probe type
+        description: Use replay for stable APIs or player for GameTest with Beta APIs in the temporary world
         type: choice
         options: [replay, player]
         default: replay
