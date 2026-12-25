@@ -29,12 +29,13 @@ jobs:
           BDS_MODE: ${{ inputs.mode }}
         run: |
           python3 build_pack.py
-          python3 tools/bds/run.py
+          set -o pipefail
+          python3 -u tools/bds/run.py 2>&1 | tee /tmp/probe.txt
       - name: Show probe evidence
         if: always()
         run: |
-          if test -f bds-logs/probe.log; then
-            grep -Ei "SQ_BDS|error\]|pack stack|stopping server" bds-logs/probe.log | tail -10 | while IFS= read -r line; do echo "::notice::$line"; done
+          if test -f /tmp/probe.txt; then
+            grep -Ei "curl:|Error:|SQ_BDS|error\]|pack stack|stopping server" /tmp/probe.txt | tail -10 | while IFS= read -r line; do echo "::notice::$line"; done
           fi
       - name: Keep console and content logs
         if: always()
