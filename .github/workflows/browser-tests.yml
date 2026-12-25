@@ -36,7 +36,13 @@ jobs:
           BDS_VERSION: ${{ inputs.version }}
         run: |
           python3 build_pack.py
-          python3 tools/bds/run.py
+          set -o pipefail
+          python3 -u tools/bds/run.py 2>&1 | tee /tmp/probe.txt
+        continue-on-error: false
+      - name: Record diagnostic summary
+        if: always()
+        run: |
+          grep -Ei "SQ_BDS|error|failed|download|started|stopping|version:|Timeout|curl:|Exception" /tmp/probe.txt | tail -30 | while IFS= read -r line; do echo "::notice::$line"; done
       - name: Keep console and content logs
         if: always()
         uses: actions/upload-artifact@v4
