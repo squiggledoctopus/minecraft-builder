@@ -22,9 +22,16 @@ const atlantis = {
             while (y+surface+1 < max && wet(surface+1)) surface++;
             floor = surface+1-16;
         }
-        return { floor: Math.max(min+3-y, floor), phases: ["seal", "open"] };
+        return { floor: Math.max(min+3-y, floor), phases: ["seal", "open", "plant"] };
     },
     verify(at, { floor }) {
+        // Check after block updates, before stocking the treasury.
+        for (const z of [29,31,35,37]) {
+            const crop = z < 33 ? "minecraft:wheat" : "minecraft:carrots";
+            for (let x = 19; x <= 23; x++) {
+                if (at(x,floor+2,z)?.typeId !== crop) throw Error("Incomplete greenhouse");
+            }
+        }
         const conduit = at(14,floor+3,10);
         if (conduit?.typeId !== "minecraft:conduit") throw Error("Missing conduit");
         if (!conduit.isWaterlogged) conduit.setWaterlogged(true);
@@ -87,7 +94,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 
 // A disconnect can leave a player tag behind before placement is acknowledged.
 // Clear only our dispatch tags on join, never during an in-session respawn.
-const placementTag = /^sq_(?:pyramid|arena_raise|treehouse_grow|atlantis_(?:seal|open)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
+const placementTag = /^sq_(?:pyramid|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     if (!initialSpawn) return;
     for (const tag of player.getTags()) {
