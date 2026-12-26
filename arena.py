@@ -134,8 +134,10 @@ def terraces(p):
                 s(a*x,5,b*z,a*x,5,b*z,LIGHT)
             for x,z in ((6,19),(12,20),(22,15),(28,8)):
                 s(a*x,5,b*z,a*x,5,b*z,LIGHT)
-            for i in range(9):
-                s(a*7,5+i,b*(15+i),a*9,5+i,b*(15+i),stairs(2 if b>0 else 3))
+            # Close the notch where the straight wall turns beside the aisle.
+            s(a*11,3,b*14,a*11,5,b*14,STONE)
+            for i in range(10):
+                s(a*7,4+i,b*(14+i),a*9,4+i,b*(14+i),stairs(2 if b>0 else 3))
             s(a*7,4,b*15,a*9,4,b*15,IVORY)
             # Lit voussoirs around the fighter exits.
             s(a*21,4,b*3,a*21,8,b*3,WHITE)

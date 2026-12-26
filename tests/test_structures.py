@@ -148,7 +148,17 @@ class StructureTests(unittest.TestCase):
         public = reachable(w,entry)
         for pos in [(0,-1,71),(0,8,54),(0,-1,37),(0,13,60)]:
             self.assertIn(pos, public)
-        self.assertNotIn((0,3,37), public)
+        self.assertIn((0,3,37), public)
+        for side,end in product((-1,1), repeat=2):
+            for x in range(7,10):
+                for i in range(10):
+                    step = (side*x,4+i,37+end*(14+i))
+                    self.assertEqual(w[step],"sandstone_stairs")
+                    self.assertIn(step,public)
+                # Isolate the fighter gates by closing the new spectator routes.
+                w[side*x,4,37+end*14] = "oak_fence"
+            self.assertEqual(w[side*11,4,37+end*14],"stone_bricks")
+        self.assertNotIn((0,3,37), reachable(w,entry))
         for side in (-1,1):
             for end in (-1,1):
                 for x,y,z in [(14,13,26),(8,6,16),(16,-1,7),(17,-1,14)]:
