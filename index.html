@@ -71,6 +71,9 @@ details:last-child summary{padding-bottom:8px}
 details ol{margin:0 0 14px}
 details li{margin-top:5px}
 details p{margin-bottom:12px}
+#guide h3{margin:18px 0 8px;color:var(--green)}
+#guide code{margin:2px 0}
+#guide p+p{border-top:1px solid var(--line);padding-top:10px}
 #builder,#results{max-width:740px;margin:28px auto 0}
 #builder{scroll-margin:16px;border-top:8px solid #30669b}
 #builder .kicker{color:#295d8e}
@@ -117,7 +120,7 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 <p class="tagline">Big builds. Tiny commands.</p>
 <p>Make entire structures appear in seconds with a single Minecraft command.</p>
 </div>
-<aside><strong>Before you build</strong>Back up your world or start a new Creative world. Choose a large, clear, level site with room above and below. Builds can overwrite blocks without warning. Cheats may disable achievements.</aside>
+<aside><strong>Before you build</strong>Back up your world or start a new Creative world. Choose a large, clear, level site with room above and below. Builds can overwrite blocks without warning. Check “Places to explore” for space requirements. Cheats may disable achievements.</aside>
 <div>
 <a class="download" href="downloads/SquiggleBuilds.mcpack" download><span aria-hidden="true">↓</span> Download Squiggle Builds</a>
 <small>Free .mcpack · Minecraft Bedrock 26.10+</small>
@@ -151,7 +154,7 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 </div>
 <div class="steps">
 <h3>Stand, face, build</h3>
-<p><strong>Stand</strong> on level ground or swim at the surface for Atlantis. Leave two empty rows before the build starts three blocks ahead.</p>
+<p><strong>Stand</strong> on level ground in the Overworld or swim at the surface for Atlantis. Most builds start three blocks ahead. The bunker path starts one block ahead.</p>
 <p><strong>Face</strong> your site. Builds snap to the nearest compass direction. For a bridge, stand on the bank and face across. The deck starts one block ahead.</p>
 <p><strong>Build</strong> Crownwater Castle with <code>/function castle</code> in player chat. Type <code>/function help</code> for all 13 commands.</p>
 </div>
@@ -171,16 +174,25 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 </details>
 <details>
 <summary>Places to explore</summary>
-<p><strong>Arena · The Grand Colosseum</strong> — Host a duel on the sand or cheer from the royal box. Follow the red paving to the cells and take the side tunnels to the gates. Allow 85 × 69 blocks, 27 clear above ground and one layer below.</p>
-<p><strong>Dungeon · The Descent</strong> — Explore the Prison of the Forgotten King. Follow the violet stones below the cells. The golden lever starts an optional fight. Allow 49 × 98 blocks, 41 layers below and 10 above ground. On shallow worlds the fortress rises up to 50 blocks above ground.</p>
-<p><strong>Maze · The Living Labyrinth</strong> — Find four seals in a new maze each time. Shortcuts shift with the sun. Choose flat, dry land under open sky, 81 × 81 blocks, with 17 clear above and two ground layers to spare.</p>
-<p><strong>The Lost Pyramid</strong> — Walk between the guardians and uncover the secrets of an ancient tomb.</p>
-<p><strong>The Last Bunker</strong> — Open the blast door, power up your headquarters and grow food. One entrance leads under a grassy hill. Allow 37 × 40 blocks. It builds through terrain and can flood.</p>
-<p><strong>House · Lantern Cottage</strong> — Follow the flowers to the reading loft, or explore four cottages around the village well.</p>
-<p><strong>Atlantis · The Forgotten City</strong> — For the best views, swim at the surface in deep water away from shore and use <code>/function atlantis</code>. Allow 57 × 58 blocks, 17 below the surface and 7 above. Explore glass domes, a greenhouse and a sunken ruin. On land, climb the dock ladder. Allow three layers below your feet and 21 above ground.</p>
-<p><strong>Treehouse · The Lost Canopy</strong> — Ride the bubble lift to three lantern-lit homes and a waterfall lookout. Return by the enclosed stairs. Allow 57 × 57 flat, dry, frost-free blocks, 49 clear above and two below.</p>
-<p><strong>Skyscraper · Squiggle Tower</strong> — Follow the emerald steps to the bubble lift. Ride straight to the rooftop pool and take the stairs down.</p>
-<p><strong>Parkour · Sky Circuit</strong> — Take 29 leaps from emerald to gold. Retry from the white stairs.</p>
+<div id="guide">
+<p>Choose a build and type its command in player chat. Sizes are width × depth in blocks. Count upper layers from your feet and lower layers from the block underfoot. Wait for the completion message before entering.</p>
+<h3>Adventures and games</h3>
+<p><strong>Arena · The Grand Colosseum</strong> <code>/function arena</code><br>Host a duel on the sand or cheer from the royal box. Follow the red paving to the cells. Allow 85 × 69 blocks, 27 above ground and 1 below.</p>
+<p><strong>Dungeon · The Descent</strong> <code>/function dungeon</code><br>Follow the violet stones below the cells. The golden lever starts an optional fight. Allow 49 × 98 blocks, 10 above ground and 41 below. On shallow worlds, allow 50 above and 1 below.</p>
+<p><strong>Maze · The Living Labyrinth</strong> <code>/function maze</code><br>Find four seals and climb the final stairs for fireworks. Shortcuts shift with the sun. Allow 81 × 81 dry blocks under open sky, 17 above ground and 2 below.</p>
+<p><strong>The Lost Pyramid</strong> <code>/function pyramid</code><br>Walk between the guardians and uncover an ancient tomb. Allow 61 × 61 dry blocks under open sky, 38 above ground and 1 below.</p>
+<p><strong>Parkour · Sky Circuit</strong> <code>/function parkour</code><br>Take 29 leaps from emerald to gold. Check the pool before jumping. Allow 47 × 33 blocks, 24 above ground and 2 below. Leave 10 blocks to your left and 36 to your right.</p>
+<h3>Homes and hideouts</h3>
+<p><strong>House · Lantern Cottage</strong> <code>/function house</code><br>Follow the flowers to a furnished cottage with a reading loft. Allow 15 × 17 blocks, 16 above ground and 1 below.</p>
+<p><strong>Village</strong> <code>/function village</code><br>Explore four cottages around a well and wheat fields. Allow 41 × 38 blocks, 16 above ground and 2 below.</p>
+<p><strong>The Last Bunker</strong> <code>/function bunker</code><br>Follow the lanterns to the hidden headquarters. Allow 37 × 40 blocks, normally 3 above ground and 8 below. The bunker rises near the world floor. Water can flood the entrance.</p>
+<p><strong>Treehouse · The Lost Canopy</strong> <code>/function treehouse</code><br>Ride the bubble lift to three homes and a waterfall lookout. Allow 57 × 57 dry, frost-free blocks, 49 above ground and 2 below.</p>
+<p><strong>Atlantis · The Forgotten City</strong> <code>/function atlantis</code><br>Swim at the surface in deep, open water for the best views. Allow 57 × 58 blocks, 7 above the surface and 17 below. On land, allow 21 above ground and 3 below. Climb the dock ladder to enter.</p>
+<h3>Landmarks</h3>
+<p><strong>Crownwater Castle</strong> <code>/function castle</code><br>Walk the walls between four towers or follow the red carpet to the throne. Allow 39 × 39 blocks, 24 above ground and 1 below.</p>
+<p><strong>Skyscraper · Squiggle Tower</strong> <code>/function skyscraper</code><br>Ride the bubble lift to the rooftop pool and take the stairs down. Allow 21 × 21 frost-free blocks, 56 above ground and 3 below.</p>
+<p><strong>Bridge</strong> <code>/function bridge</code><br>Stand on the last solid block of the bank. Allow 5 × 25 blocks, 2 above ground and 5 below, including the supports.</p>
+</div>
 </details>
 </div>
 </section>

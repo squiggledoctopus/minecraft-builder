@@ -1,5 +1,8 @@
-# Headless Bedrock feasibility probe
+# Headless Bedrock checks
 
+Choose **diagnostics** to check a single structure for drops and errors, **ladders** or **dungeon** for focused regressions, **player** for house placement or **replay** for the original playerless experiment. See [running instructions](#running-it).
+
+## Original feasibility run
 **Confirmed on GitHub Actions Ubuntu 24.04 with official BDS 1.26.71.1.**
 The [first successful run](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784719893)
 and [repeat](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784790855)
@@ -85,8 +88,9 @@ means the observation completed. Review the findings even on success.
 | BDS 1.26.71.1 on Ubuntu | Drops | Console errors |
 | --- | --- | --- |
 | [Archived Atlantis](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51790838373) | 36 ladders | 0 |
-| [Current Atlantis](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51790829044) | None | 0 |
+| [Atlantis after ladder fix](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51790829044) | None | 0 |
 | [House](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51790832044) | None | 0 |
+| [Grand Colosseum](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51936011715) | None | 0 |
 | [House with a deliberate companion script error](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51790859181) | None | 1 |
 
 The historical pack and deliberate error were isolated controls. Diagnostics
@@ -153,4 +157,4 @@ floor at Y −60. The companion checks the stocked vault, uses the altar and
 challenge levers, checks repeated activation, kills the local King through
 the API and checks the vault, replay protection and shortcut. The lower
 site tests the raised geometry in ordinary terrain. A shallow flat world,
-actual combat, walking routes and multiplayer still need manual playtesting.
+combat, walking routes and multiplayer are outside this probe. See the [owner playtest notes](../../DEVELOPMENT.md#the-descent-playtest).

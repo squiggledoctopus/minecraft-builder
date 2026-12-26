@@ -1,4 +1,5 @@
 import os
+import re
 import unittest
 from pathlib import Path
 from zipfile import ZipFile
@@ -29,14 +30,23 @@ class BuilderTests(unittest.TestCase):
         card = self.page.get_by_role("region", name="Squiggle Builds")
         for text in ("Big builds. Tiny commands.",
                      "Make entire structures appear in seconds with a single Minecraft command.",
-                     "Free .mcpack · Minecraft Bedrock 26.10+", "/function castle"):
+                     "Free .mcpack · Minecraft Bedrock 26.10+"):
             self.assertTrue(card.get_by_text(text, exact=True).is_visible())
+        self.assertTrue(card.locator(".steps").get_by_text("/function castle", exact=True).is_visible())
         link = card.get_by_role("link", name="Download Squiggle Builds")
         target = "downloads/SquiggleBuilds.mcpack"
         with ZipFile(Path(__file__).resolve().parents[1] / target) as pack:
             builds = [path.stem.capitalize() for path in map(Path, pack.namelist())
                       if path.parent == Path("functions") and path.suffix == ".mcfunction"
                       and path.stem != "help"]
+        commands = card.locator("#guide code").all_text_contents()
+        self.assertCountEqual(commands, [f"/function {name.lower()}" for name in builds])
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+        footprints = re.findall(r"`(/function [a-z]+)` \| (\d+) × \d+ × (\d+) ", readme)
+        self.assertCountEqual([cmd for cmd, _, _ in footprints], commands)
+        for cmd, width, depth in footprints:
+            entry = card.locator("#guide p").filter(has=self.page.get_by_text(cmd, exact=True))
+            self.assertIn(f"{width} × {depth}", entry.text_content())
         grid = card.get_by_role("list", name="Available structures")
         items = grid.get_by_role("listitem")
         self.assertCountEqual(items.evaluate_all(
@@ -106,14 +116,14 @@ class BuilderTests(unittest.TestCase):
                 self.assertTrue(self.generate.is_visible())
                 self.page.get_by_role("link", name="Back to Squiggle Builds").click()
                 self.assertTrue(self.page.locator("#pack-title").evaluate("el => el.matches(':target')"))
-                self.page.get_by_text("Places to explore").click()
+                self.page.get_by_text("Places to explore", exact=True).click()
                 for feature in ("Dungeon · The Descent", "Atlantis · The Forgotten City", "Treehouse · The Lost Canopy", "Skyscraper · Squiggle Tower",
                                 "House · Lantern Cottage", "Parkour · Sky Circuit", "Crownwater Castle",
                                 "take the stairs down", "The Lost Pyramid", "The Last Bunker",
                                 "Maze · The Living Labyrinth"):
-                    self.assertTrue(self.page.locator(".steps, details").get_by_text(feature).is_visible())
+                    self.assertTrue(self.page.locator("#guide").get_by_text(feature).is_visible())
                 self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-                self.page.get_by_text("Places to explore").click()
+                self.page.get_by_text("Places to explore", exact=True).click()
 
     def test_release_gallery(self):
         images = self.page.locator(".pack img")
