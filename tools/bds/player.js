@@ -17,6 +17,14 @@ async function diagnose(player, dimension) {
         }
         return ids;
     };
+    const manager = world.tickingAreaManager;
+    await manager.createTickingArea("tank", { dimension, from:{x:-32,y:180,z:-4}, to:{x:31,y:205,z:65} });
+    dimension.runCommand("time set midnight");
+    for (let y=180;y<=200;y+=7) {
+        dimension.runCommand("fill -32 "+y+" -4 31 "+(y+6)+" 65 water");
+    }
+    await system.waitTicks(20);
+    player.teleport({x:0.5,y:200,z:0.5},{rotation:{x:0,y:0}});
     const before = sample();
     const drops = new Map();
     const observe = ({ entity }) => {
@@ -35,8 +43,15 @@ async function diagnose(player, dimension) {
         world.afterEvents.entitySpawn.unsubscribe(observe);
     }
     console.warn("SQ_BDS_DROPS " + structure + " " + JSON.stringify(Object.fromEntries(drops)));
+    const counts = {};
+    for(const z of [29,31,35,37]) for(let x=19;x<=23;x++){
+        const crop=dimension.getBlock({x,y:187,z}).typeId;
+        counts[crop]=(counts[crop]||0)+1;
+    }
+    console.warn("SQ_BDS_CROPS "+JSON.stringify(counts));
     const changed = sample().filter((id, i) => id !== before[i]).length;
     console.warn(`SQ_BDS_OBSERVED ${structure} changed=${changed}/${before.length}`);
+    manager.removeTickingArea("tank");
     if (!changed) console.warn("SQ_BDS_INCONCLUSIVE No change in sampled blocks");
 }
 
