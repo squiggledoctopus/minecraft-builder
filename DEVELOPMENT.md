@@ -263,7 +263,10 @@ in a disposable world. The manual checklist above remains a test plan.
 The owner confirmed the bubble lift, centre ladder and swim entrance. The exterior ladders worked after dark prismarine replaced the glass backing. Check the full climb on land and in water after reload. Conduit Power and long-term containment still need verification.
 
 The shared loader waits for the solid shell acknowledgement before carving
-the rooms. The script waterlogs the conduit if needed and checks
+the rooms. The owner reported loose carrots twice. Planting now runs in a
+separate phase after the water and lighting updates. Check all four rows
+on a fresh underwater build and after reload. The script verifies all 20
+crops before stocking the treasury. It waterlogs the conduit if needed and checks
 the landing, a bed and treasure inventory. Static checks cannot establish
 fluid updates, Conduit Power, breathing time or Survival safety.
 
