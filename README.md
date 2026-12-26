@@ -100,7 +100,7 @@ Your starting column is never targeted.
 | `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
 | `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
-| `/function dungeon` | 21 × 6 × 21 | −16…4 | −1…4 | 3…23 |
+| `/function dungeon` | 49 × 51 × 98 | −24…24 | −41…9 or −1…49 raised | 3…100 |
 | `/function atlantis` | 57 × 24 × 58 | −28…28 | −17…6 from surface or −3…20 on land | 3…60 |
 | `/function treehouse` | 57 × 51 × 57 | −28…28 | −2…48 | 3…59 |
 | `/function arena` | 19 × 7 × 19 | −9…9 | −1…5 | 3…21 |
@@ -110,12 +110,33 @@ Your starting column is never targeted.
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid, maze, Atlantis, treehouse and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, treehouse and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### The Descent · Prison of the Forgotten King · `/function dungeon`
+
+Face a dry Overworld site and leave 24 blocks on each side, 3–100 ahead.
+Construction can overwrite this area. Normally the ruin replaces the ground
+layer and extends 40 more layers down. Allow ten blocks above ground. With
+fewer than 41 replaceable layers above the world bottom, the fortress rises
+from the block underfoot. A long stair leads up to the ruin. Leave 50 blocks
+above ground and avoid water or falling terrain around the approach.
+
+Follow the blue lights into the spiral. Search the guardroom for supplies
+and check the backs of the open cells. Beyond the prison, violet stone leads
+to the altar. Throw its lever, cross under the three heads and enter the
+throne room. The lever on gilded blackstone calls the King. You can always
+retreat through the low arch. Look behind the pillars for a pale lever and
+a hidden stair to the ruined tower. The fight is optional.
+
+Peaceful keeps the cells and throne quiet. Inspect the treasury through the
+window behind the throne. In Creative you can explore freely or challenge
+the King with hostiles enabled. The vault opens on his death. If he disappears,
+return to the loaded throne room and try the gilded lever again.
 
 ### Atlantis · The Forgotten City · `/function atlantis`
 
@@ -530,7 +551,7 @@ worlds before removing older copies. Try 1.0.3 alone in a fresh test world.
 - **Skyscraper** — Inspect the entrance and setbacks at several headings, day and night. Walk up and down all eight flights without flying. Check the penthouse, pool lining, guardrails and dry lower floors. In Creative check the lift for bubbles at every level, enter through the signs, exit onto emerald and recheck for leaks after reloading. Repeat on mobile and capture the lobby, roof and a front corner view.
 - **Castle** — Check the gate on multiple headings. Walk to the throne, visit the four workshops and climb both stairways. Complete a circuit through all four lookouts without flight. Inspect the guardrails, lights and fountain for gaps or leaks. Check command errors and missing sections on mobile. Capture a front view and an elevated three-quarter view in Minecraft.
 - **Parkour** — Inspect the full pool and overhead clearance from above in Creative. Switch to Survival with full hunger and no effects. Complete all 29 jumps without flight or placed blocks. Miss jumps at each stage, retry both stairways and check the lit exit for fall damage. Try the stand with a second player, mobile controls and a second heading.
-- **Dungeon** — Enter straight ahead. Follow the lit halls to the far exit. Look behind the front-left room’s pillar for a turning passage and open the empty treasure chest.
+- **Dungeon** — Check the spiral, barred cells, violet altar, hound bridge and return stair. See the Descent checklist below.
 - **The Lost Canopy** — Try all four headings on fresh flat and ordinary sites at low simulation distance. Check the roots, distant branches and lanterns at dusk. Ride to all four stops and walk both ways via the stairs in Survival. Cross each bridge and try both beds in each home. Check the waterfall, pond rim, signs, bubbles, foliage and railings after a reload.
 - **Arena** — Enter through the near opening, try the floor with a friend and climb both sets of spectator steps in the far corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
 - **House** — Run `/function house` on all four headings. Check the starting column and walk straight through the porch. Use the furnace, crafting table and chest. Walk up and down both sides of the stairs without flight. Check the roof slopes, chimney, flower boxes and lights. Capture front and elevated corner screenshots in Minecraft.
@@ -576,3 +597,22 @@ fluid updates, Conduit Power, breathing time or Survival safety.
   use the workshop, check the crops and find the treasury.
 - Swim out and back, check Conduit Power and repeat after saving and
   reloading. Check for wet rooms, escaping water on land and blocked exits.
+
+### The Descent playtest · owner review before merge
+
+The shared loader checks the keep and approach separately. Lever actions
+use local masonry to identify the gate and orientation. The world stores the
+active entity ID or defeat state per throne position. The named King carries
+his own anchor. Loot is stocked once at build time. Lever retries never
+restock it. As with other builds, rebuilding overwrites the site. Players
+can mine through blocks in Survival.
+
+- In disposable ordinary and shallow flat worlds, try all four headings at
+  chunk boundaries. Check the approach, spiral, lighting and return stair.
+- In Survival check the cells, supplies, hidden cache, enchanting and brewing.
+  Use the altar, cross the bridge and retreat through the low arch mid-fight.
+- In Creative and Peaceful inspect the vault window. With hostiles enabled,
+  try two independent builds with friends. Press together, reload mid-fight
+  and defeat one King. Only his vault should open. Loot it and reload again.
+- Check the second King, missing-mob retry, sealed lava channels, walkable
+  shortcut without a kill and a single victory message.
