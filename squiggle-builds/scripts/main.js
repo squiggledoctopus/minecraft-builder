@@ -76,28 +76,36 @@ const pyramid = {
     hint: "Walk between the guardians to enter the Lost Pyramid."
 };
 
+const builds = new Map(
+    [atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
+);
+
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
-    if (!(sourceEntity instanceof Player)) return;
-    if (id === "squiggle:atlantis") build(sourceEntity, atlantis);
-    if (id === "squiggle:dungeon") build(sourceEntity, dungeon);
-    if (id === "squiggle:arena") build(sourceEntity, arena);
-    if (id === "squiggle:treehouse") build(sourceEntity, treehouse);
-    if (id === "squiggle:pyramid") build(sourceEntity, pyramid);
-    if (id === "squiggle:maze") build(sourceEntity, maze);
-    if (id === "squiggle:bunker") build(sourceEntity, bunker);
+    const spec = builds.get(id);
+    if (spec && sourceEntity instanceof Player) build(sourceEntity, spec);
 });
 
-// Both lever edges count. The function checks the shrine, shutters and seal
-// in the world, so no coordinates or puzzle state need saving between visits.
+// A disconnect can leave a player tag behind before placement is acknowledged.
+// Clear only our dispatch tags on join, never during an in-session respawn.
+const placementTag = /^sq_(?:pyramid|arena_raise|treehouse_grow|atlantis_(?:seal|open)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+    if (!initialSpawn) return;
+    for (const tag of player.getTags()) {
+        if (tag === "sq_shrine" || placementTag.test(tag)) player.removeTag(tag);
+    }
+});
+
 world.afterEvents.entityDie.subscribe(kingDied);
 
 world.afterEvents.leverAction.subscribe(({ block, player }) => {
     if (!(player instanceof Player)) return;
-    const base = block.below()?.typeId;
+    let base;
     try {
+        base = block.below()?.typeId;
         dungeonLever(block, player, base);
     } catch (error) {
-        report("dungeon lever", error);
+        report("lever", error);
+        if (!base) return;
         player.sendMessage("Check the dungeon gate and try again.");
     }
     if (base === "minecraft:lodestone") {
@@ -110,20 +118,22 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
         return;
     }
     if (base !== "minecraft:amethyst_block") return;
-    // Ignore the other amethyst station and unrelated levers without a shrine.
-    if (!["north", "east", "south", "west"].some(side =>
-        block[side]()?.typeId === "minecraft:amethyst_block")) return;
-    if (player.getTags().some(tag => tag.startsWith("sq_pyramid_"))) return;
-    const { x, y, z } = block.location;
-    if (!player.addTag("sq_shrine")) return;
+    let armed = false;
     try {
+        // Ignore the other amethyst station and unrelated levers without a shrine.
+        if (!["north", "east", "south", "west"].some(side =>
+            block[side]()?.typeId === "minecraft:amethyst_block")) return;
+        if (player.getTags().some(tag => tag.startsWith("sq_pyramid_"))) return;
+        const { x, y, z } = block.location;
+        armed = player.addTag("sq_shrine");
+        if (!armed) return;
         player.runCommand(`execute positioned ${x} ${y} ${z} run function pyramid`);
     } catch (error) {
         report("shrine interaction", error);
     } finally {
         // The function consumes its own tag. Allow queued commands to run
         // before clearing a leftover tag on failure.
-        if (player.isValid && player.hasTag("sq_shrine")) {
+        if (armed && player.isValid && player.hasTag("sq_shrine")) {
             system.runTimeout(() => {
                 if (player.isValid) player.removeTag("sq_shrine");
             }, 4);
@@ -142,7 +152,11 @@ world.afterEvents.pressurePlatePush.subscribe(({ block, source }) => {
         return;
     }
     if (block.typeId !== "minecraft:polished_blackstone_pressure_plate") return;
-    if (block.below()?.typeId !== "minecraft:emerald_block" ||
-        block.above(3)?.typeId !== "minecraft:amethyst_block") return;
-    source.onScreenDisplay.setActionBar("§6✦ You have discovered the Tomb of the Forgotten Pharaoh!");
+    try {
+        if (block.below()?.typeId !== "minecraft:emerald_block" ||
+            block.above(3)?.typeId !== "minecraft:amethyst_block") return;
+        source.onScreenDisplay.setActionBar("§6✦ You have discovered the Tomb of the Forgotten Pharaoh!");
+    } catch (error) {
+        report("tomb discovery", error);
+    }
 });

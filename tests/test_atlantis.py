@@ -4,7 +4,7 @@ from zipfile import ZipFile
 
 import atlantis
 from build_pack import DOWNLOAD
-from test_structures import blocks, reachable
+from test_structures import blocks, reachable, replay_phase
 
 
 class AtlantisTests(unittest.TestCase):
@@ -15,16 +15,12 @@ class AtlantisTests(unittest.TestCase):
         reference = None
         for heading,dx,dz in [("south",0,1),("west",-1,0),("north",0,-1),("east",1,0)]:
             world = {}
-            for phase,(commands,checks) in atlantis.plans().items():
-                tag = "sq_atlantis_" + phase + "_" + heading
-                selected = [line.split(" run ")[1] for line in lines if "tag="+tag+"]" in line]
-                self.assertEqual(selected.pop(), "tag @s remove "+tag)
-                self.assertEqual(len(selected), len(commands))
-                placed = blocks("atlantis", source="\n".join(selected))
-                world.update({(x*dz-z*dx,y,x*dx+z*dz): b for (x,y,z),b in placed.items()})
+            for phase,plan in atlantis.plans().items():
+                _, placed = replay_phase(lines, "atlantis", phase, heading, dx, dz, plan)
+                world.update(placed)
                 if phase == "seal":
                     self.assertNotIn("air", world.values())
-                for x,y,z,b in checks:
+                for x,y,z,b in plan[1]:
                     self.assertEqual(world[x,y,z], b)
             if reference is None:
                 reference = world

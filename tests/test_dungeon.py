@@ -4,7 +4,7 @@ from zipfile import ZipFile
 
 import dungeon
 from build_pack import DOWNLOAD
-from test_structures import blocks, reachable
+from test_structures import blocks, reachable, replay_phase
 
 
 class DungeonTests(unittest.TestCase):
@@ -20,19 +20,15 @@ class DungeonTests(unittest.TestCase):
         self.assertLess(len(lines), 10000)
         self.assertTrue(lines[0].endswith("run scriptevent squiggle:dungeon start"))
         for heading,dx,dz,uphill in [("south",0,1,2),("west",-1,0,1),("north",0,-1,3),("east",1,0,0)]:
-            for phase,(commands,checks) in self.plans.items():
-                tag = "sq_dungeon_" + phase + "_" + heading
-                selected = [s.split(" run ")[1] for s in lines if "tag="+tag+"]" in s]
-                self.assertEqual(selected.pop(), "tag @s remove "+tag)
-                self.assertEqual(len(selected), len(commands))
+            for phase,plan in self.plans.items():
+                selected, local = replay_phase(lines, "dungeon", phase, heading, dx, dz, plan)
                 if phase == "rise":
                     steps = [cmd for cmd in selected if "stone_brick_stairs" in cmd]
                     self.assertEqual(len(steps), 40)
                     self.assertTrue(all(f'"weirdo_direction"={uphill}' in cmd for cmd in steps))
-                w = blocks("dungeon",source="\n".join(selected))
-                self.assertTrue(self.parts[phase] == {(x*dz-z*dx,y,x*dx+z*dz):b for (x,y,z),b in w.items()})
-                for x,y,z,b in checks:
-                    self.assertEqual(w[dx*z+dz*x,y,dz*z-dx*x],b)
+                self.assertTrue(self.parts[phase] == local, (phase, heading))
+                for x,y,z,b in plan[1]:
+                    self.assertEqual(local[x,y,z], b)
 
     def test_journey_and_locks(self):
         for phase,h in [("rise",1),("road",40)]:

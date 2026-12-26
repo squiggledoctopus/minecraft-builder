@@ -55,6 +55,8 @@ planting phases from the same public function at the saved floor position.
 The loader waits four ticks after each phase. It plants after irrigation
 and lights are in place, then checks all 18 crops before reporting completion.
 
+On initial join the pack removes leftover placement and shrine tags from interrupted commands. Ordinary respawns leave active requests alone. To check recovery, reconnect after a failed placement and confirm the next build uses the new site and heading.
+
 The shared loader handles one request at a time per world. It waits up to 200 game ticks for chunks to load. After a timeout it accepts new requests. Late completion only cleans up the old area. Normal cleanup
 follows four ticks for function execution and block updates. Removal errors get
 one retry. No polling runs between requests. A server shutdown or persistent API

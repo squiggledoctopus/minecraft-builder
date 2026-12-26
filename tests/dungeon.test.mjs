@@ -102,3 +102,20 @@ test("dungeon placement keeps the bottom layer and selects the matching approach
         assert.deepEqual([...plan.phases],["keep",path]);
     }
 });
+
+test("King retry checks every chunk of the throne room at every chunk alignment", () => {
+    const { room, dimension } = fixture();
+    const r = room(0,0,1);
+    r.press();
+    const probes = [];
+    dimension.isChunkLoaded = point => { probes.push(point); return true; };
+    r.press();
+    // The 25 by 13 room extends three blocks behind the challenge lever.
+    for (let x=0; x<16; x++) for (let z=0; z<16; z++) {
+        const chunk = (u,v) => [(x+u)>>4,(z+v)>>4].join();
+        const checked = new Set(probes.map(p => chunk(p.x,p.z)));
+        for (let u=-12; u<=12; u++) for (let v=-3; v<=9; v++) {
+            assert.ok(checked.has(chunk(u,v)));
+        }
+    }
+});

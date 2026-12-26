@@ -219,17 +219,12 @@ def phased_function(path, plans):
     return ("\n".join(lines)+"\n").encode()
 
 
+PHASED = {module.__name__: module.plans for module in (atlantis, dungeon, arena, treehouse, maze)}
+
+
 def pack_content(path, manifest):
-    if path.name == "atlantis.mcfunction":
-        return phased_function(path, atlantis.plans())
-    if path.name == "dungeon.mcfunction":
-        return phased_function(path, dungeon.plans())
-    if path.name == "arena.mcfunction":
-        return phased_function(path, arena.plans())
-    if path.name == "treehouse.mcfunction":
-        return phased_function(path, treehouse.plans())
-    if path.name == "maze.mcfunction":
-        return phased_function(path, maze.plans())
+    if path.suffix == ".mcfunction" and path.stem in PHASED:
+        return phased_function(path, PHASED[path.stem]())
     if path.name == "bunker.mcfunction":
         return bunker_function(path)
     if path.name == "manifest.json":

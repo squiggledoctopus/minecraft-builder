@@ -121,11 +121,12 @@ class BuilderTests(unittest.TestCase):
                 self.page.get_by_role("link", name="Back to Squiggle Builds").click()
                 self.assertTrue(self.page.locator("#pack-title").evaluate("el => el.matches(':target')"))
                 self.page.get_by_text("Places to explore", exact=True).click()
-                for feature in ("Dungeon · The Descent", "Atlantis · The Forgotten City", "Treehouse · The Lost Canopy", "Skyscraper · Squiggle Tower",
-                                "House · Lantern Cottage", "Parkour · Sky Circuit", "Crownwater Castle",
-                                "take the stairs down", "The Lost Pyramid", "The Last Bunker",
-                                "Maze · The Living Labyrinth"):
-                    self.assertTrue(self.page.locator("#guide").get_by_text(feature).is_visible())
+                entries = self.page.locator("#guide p")
+                self.assertEqual(entries.count(), self.page.locator(".catalogue li").count())
+                for entry in entries.all():
+                    self.assertTrue(entry.locator("strong").is_visible())
+                    self.assertTrue(entry.locator("code").is_visible())
+                    self.assertTrue(entry.evaluate("p => p.lastChild.textContent.trim().length > 0"))
                 self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                 self.page.get_by_text("Places to explore", exact=True).click()
 

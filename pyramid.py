@@ -1,5 +1,7 @@
 """The Lost Pyramid. Coordinates relative to the shaft, Y measured from player feet."""
 
+from structure_plan import Plan
+
 CASING = "smooth_sandstone"
 STONE = "cut_sandstone"
 GLYPH = "chiseled_sandstone"
@@ -11,23 +13,16 @@ COPPER = "waxed_cut_copper"
 GEM = "amethyst_block"
 
 
-class Plan:
-    def __init__(self):
-        self.lines = []
+class PyramidPlan(Plan):
+    @staticmethod
+    def point(x, y, z):
+        return Plan.point(x + 34, y, z + 36)
 
-    def box(self, x, y, z, end_x, end_y, end_z, material):
-        start, end = (x, y, z), (end_x, end_y, end_z)
-        assert all(a <= b for a, b in zip(start, end))
-        kind = "setblock" if start == end else "fill"
-        coords = " ".join(f"~{a+34} ~{b} ~{c+36}" for a, b, c in
-                          ([start] if start == end else [start, end]))
-        self.lines.append(f"{kind} {coords} minecraft:{material}")
-
-    def put(self, x, y, z, material):
-        self.box(x, y, z, x, y, z, material)
-
-    def air(self, *bounds):
-        self.box(*bounds, "air")
+    def box(self, x, y, z, a, b, c, block):
+        if (x, y, z) == (a, b, c):
+            self.put(x, y, z, block)
+        else:
+            super().box(x, y, z, a, b, c, block)
 
     def steps(self, x, y, z, direction, width=1):
         block = f'sandstone_stairs ["weirdo_direction"={direction},"upside_down_bit"=false]'
@@ -502,7 +497,7 @@ def mechanisms(p):
 
 
 def generate():
-    plan = Plan()
+    plan = PyramidPlan()
     monument(plan)
     descent(plan)
     gallery(plan)
