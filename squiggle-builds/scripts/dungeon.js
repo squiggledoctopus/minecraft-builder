@@ -102,10 +102,11 @@ function challenge(player, dimension, anchor) {
     try {
         king.nameTag = "The Forgotten King";
         king.setDynamicProperty("sq:throne", JSON.stringify(anchor));
-        const gear = king.getComponent("minecraft:equippable");
-        for (const [slot,item] of [["Head","golden_helmet"],["Chest","diamond_chestplate"],
-                                   ["Legs","iron_leggings"],["Feet","iron_boots"],["Mainhand","iron_sword"]]) {
-            if (!gear.setEquipment(slot,new ItemStack("minecraft:"+item))) throw Error("King equipment");
+        // Vanilla mobs may lack the equippable component. Only target this entity.
+        for (const [slot,item] of [["armor.head","golden_helmet"],["armor.chest","diamond_chestplate"],
+                                   ["armor.legs","iron_leggings"],["armor.feet","iron_boots"],["weapon.mainhand","iron_sword"]]) {
+            const result = king.runCommand(`replaceitem entity @s slot.${slot} 0 minecraft:${item}`);
+            if (!result.successCount) throw Error("King equipment");
         }
         world.setDynamicProperty(id, king.id);
     } catch (error) {

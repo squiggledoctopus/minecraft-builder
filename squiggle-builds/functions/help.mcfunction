@@ -12,6 +12,7 @@ say /function arena
 say /function village
 say /function house
 say /function atlantis
+say The Descent: 49 wide x 98 deep. Replaces 41 layers below or rises on shallow worlds. Find the violet altar. The golden lever challenges the King.
 say Atlantis: swim at the surface of deep, open water for the best views. Allow 57 wide x 58 deep. Climb to the dock, drop on blue and ride bubbles on green.
 say Living Labyrinth: flat, dry 81 x 81 under open sky. Allow 17 high and 2 below. Light four seals. Each maze is new!
 say Last Bunker: allow 37 wide x 40 ahead. Follow the lanterns to the iron door. Overwrites terrain and can flood.

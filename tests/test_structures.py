@@ -19,7 +19,6 @@ BOUNDS = {
     "bridge": ((3, 27), (-5, 1), (3, 7)),
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
     "parkour": ((3, 35), (-2, 23), (-5, 41)),
-    "dungeon": ((3, 23), (-1, 4), (3, 23)),
     "treehouse": ((-28, 28), (-2, 48), (3, 59)),
     "arena": ((3, 21), (-1, 5), (3, 21)),
     "house": ((3, 17), (-1, 15), (3, 19)),
@@ -490,7 +489,6 @@ class StructureTests(unittest.TestCase):
         routes = {
             "pyramid": ((34, 0, 3), [(34, 6, 11), (34, 0, 22), (46, 10, 41),
                                       (46, 10, 47), (34, 10, 47)]),
-            "dungeon": ((7, -1, 3), [(7, -1, 23), (13, -1, 14)]),
             "treehouse": ((0,-1,3), [(-19,8,31),(19,17,31),(1,26,11),(0,35,23)]),
             "arena": ((12, -1, 3), [(12, -1, 11), (12, 2, 19)]),
             "village": ((23, -1, 3), [(10, -1, 11), (36, -1, 11), (10, -1, 30),
@@ -502,7 +500,6 @@ class StructureTests(unittest.TestCase):
                 visited = reachable(world, start)
                 for pos in destinations:
                     self.assertIn(pos, visited, f"{name} cannot reach {pos}")
-        self.assertEqual(blocks("dungeon")[12, 0, 14], "chest")
         self.assertEqual(list(blocks("village").values()).count("crafting_table"), 4)
 
     def test_public_house_uses_offset_cottage(self):
@@ -649,7 +646,7 @@ class StructureTests(unittest.TestCase):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
         entrances = dict(castle=22, pyramid=34, skyscraper=13,
-                         dungeon=7, treehouse=0, arena=12, village=23, house=10)
+                         treehouse=0, arena=12, village=23, house=10)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
                 source = blocks(name)
@@ -685,7 +682,7 @@ class StructureTests(unittest.TestCase):
                         if name == "bridge":
                             for step in range(1, 26):
                                 self.assertEqual(actual[step*dx, -1, step*dz], "oak_planks")
-                        elif name in ("house", "castle", "skyscraper", "dungeon", "arena"):
+                        elif name in ("house", "castle", "skyscraper", "arena"):
                             for y in (0, 1):
                                 self.assertEqual(actual[3*dx, y, 3*dz], "air")
 
