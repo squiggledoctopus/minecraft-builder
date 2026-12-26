@@ -387,6 +387,15 @@ class StructureTests(unittest.TestCase):
             self.assertGreater(quadrant.count("azalea_leaves"), 50)
             self.assertIn("oak_log", quadrant)
 
+    def test_treehouse_vines_are_supported_and_placed_last(self):
+        w = blocks("treehouse")
+        vines = [(x,y,z) for (x,y,z),b in w.items() if b == "cave_vines_head_with_berries"]
+        self.assertEqual(len(vines), 148)
+        for x,y,z in vines:
+            self.assertIn(w[x,y+1,z], {"azalea_leaves", "azalea_leaves_flowered", "oak_planks", "moss_block"})
+        lines = treehouse.plans()["grow"][0]
+        self.assertEqual([line for line in lines if treehouse.VINE in line], lines[-len(vines):])
+
     def test_treehouse_stairs_and_guards(self):
         w = blocks("treehouse")
         walk = reachable(w, (0,-1,3))
@@ -406,6 +415,12 @@ class StructureTests(unittest.TestCase):
                 if d <= 14:
                     for u in (-2,2):
                         self.assertIn(w[dx*d-dz*u,h+1,30+dz*d+dx*u], {"oak_fence","spruce_log"})
+            for d in range(9,13):
+                for u in (-2,2):
+                    x,z = dx*d-dz*u,30+dz*d+dx*u
+                    self.assertEqual(w[x,h+1,z], "oak_fence")
+                    for offset in (2,3):
+                        self.assertEqual(w[x,h+offset,z], "air")
             for u,block in [(-2,"chest"),(2,"crafting_table")]:
                 self.assertEqual(w[dx*23-dz*u,h+1,30+dz*23+dx*u],block)
                 self.assertIn((dx*22-dz*u,h,30+dz*22+dx*u),walk)
