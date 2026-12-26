@@ -15,6 +15,31 @@ HANG = 'lantern ["hanging"=true]'
 HOMES = [(-1, 0, 8, "green_carpet"), (1, 0, 17, "red_carpet"), (0, -1, 26, "blue_carpet")]
 
 
+class CanopyPlan(Plan):
+    """Hang vines last, skipping sites reclaimed by later construction."""
+
+    def __init__(self):
+        super().__init__()
+        self.vines = {}  # Preserve placement order for reproducible packaging.
+
+    def put(self, x, y, z, block):
+        if block == VINE:
+            self.vines[x,y,z] = None
+        else:
+            self.vines.pop((x,y,z), None)
+            super().put(x,y,z,block)
+
+    def box(self, x, y, z, a, b, c, block):
+        for i,j,k in list(self.vines):
+            if x <= i <= a and y <= j <= b and z <= k <= c:
+                del self.vines[i,j,k]
+        super().box(x,y,z,a,b,c,block)
+
+    def hang_vines(self):
+        for point in self.vines:
+            super().put(*point, VINE)
+
+
 def limb(p, start, end, radius):
     """Overlapping knots along a diagonal. Narrow the tips of larger boughs."""
     dx, _, dz = delta = [b-a for a,b in zip(start,end)]
@@ -179,8 +204,6 @@ def home(p,dx,dz,h,rug):
         for d in (8,13):
             box(s*2,1,d,s*2,4,d,BARK)
             put(s*2,5,d,"lantern")
-        for d in range(9,13):
-            put(s*2,3 if d in (9,12) else 2,d,RAIL)
         for d in (15,20,25):
             put(6*s,1,d,BARK)
             put(6*s,2,d,"lantern")
@@ -289,7 +312,7 @@ def falls(p):
 
 
 def plans():
-    p = Plan()
+    p = CanopyPlan()
     tree(p)
     summit(p)
     trunk(p)
@@ -297,6 +320,7 @@ def plans():
         home(p,*args)
     falls(p)
     lift(p)
+    p.hang_vines()
     checks = [(0,-1,31,"soul_sand"), (11,34,20,"air"), (0,35,23,WOOD),
               (0,-1,3,"spruce_planks"), (3,0,33,"crafting_table")]
     for dx,dz,h,_ in HOMES:
