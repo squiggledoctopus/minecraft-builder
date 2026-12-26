@@ -550,6 +550,10 @@ The owner rode the tower lift up and set spawn in the original treehouse.
 The owner confirmed the Lost Canopy exterior and sunset deck in Bedrock.
 The waterfall stayed at the source until a neighbouring block was broken.
 The owner confirmed the waterfall flows after the temporary block fix. Containment after reload remains unverified.
+The owner spotted loose glow berries and disconnected bridge fences.
+The [original BDS run](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51800234145) counted six drops.
+[Placing vines last](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51882729581) produced no drops or console errors on BDS 1.26.71.1.
+On a fresh build, visually check the berry trails and the single rail between lantern posts on all three bridges.
 Beds were missing in the house, village and tower after #41. The owner
 reported the #42 fix worked. For full coverage, check both beds in each
 room for setting spawn, sleeping at night, waking safely and respawning
