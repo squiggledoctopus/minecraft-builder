@@ -5,7 +5,7 @@ on:
       mode:
         description: Replay uses stable APIs. Other modes enable Beta APIs in the temporary world.
         type: choice
-        options: [replay, player, ladders, diagnostics]
+        options: [replay, player, ladders, diagnostics, dungeon]
         default: replay
       structure:
         description: Public build name for diagnostics only

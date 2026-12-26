@@ -12,7 +12,7 @@ class ConstructionError extends Error {}
 export function report(stage, error) {
     // Native exception text can include world or entity details. Keep only
     // the exception type, API reason and our own source locations.
-    const frames = String(error?.stack ?? "").match(/(?:main|construction|bunker|maze|labyrinth)\.js:\d+(?::\d+)?/g);
+    const frames = String(error?.stack ?? "").match(/(?:main|construction|dungeon|bunker|maze|labyrinth)\.js:\d+(?::\d+)?/g);
     const detail = error instanceof ConstructionError ? error.message : error?.reason;
     console.error(prefix, stage, error?.name ?? "Error", detail ?? "", frames?.join(", ") ?? "");
 }

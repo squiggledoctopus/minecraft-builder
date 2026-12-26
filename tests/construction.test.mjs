@@ -10,6 +10,7 @@ const source = name => readFileSync(new URL(name + ".js", scripts), "utf8");
 const code = source("construction").replaceAll("export function", "function") +
     source("labyrinth").replaceAll("export ", "") +
     source("maze").replace(/^import .*$/gm, "").replaceAll("export ", "") +
+    source("dungeon").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("bunker").replace(/^import .*$/gm, "").replace("export const", "const") +
     source("main").replace(/^import .*$/gm, "");
 
@@ -23,7 +24,7 @@ function fixture() {
     const items = new Map(), chests = [];
     const inventory = { size: 27, emptySlotsCount: 27, setItem: (i, item) => items.set(i, item) };
     const events = {};
-    const afterEvents = Object.fromEntries(["leverAction", "pressurePlatePush"].map(key =>
+    const afterEvents = Object.fromEntries(["leverAction", "pressurePlatePush", "entityDie"].map(key =>
         [key, { subscribe(fn) { events[key] = fn; } }]));
     class BlockVolume {
         constructor(a, b) { this.a = a; this.b = b; }

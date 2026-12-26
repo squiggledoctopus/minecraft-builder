@@ -4,7 +4,7 @@
 The [first successful run](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784719893)
 and [repeat](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784790855)
 used manual dispatch on an isolated branch through the existing workflow.
-The standalone workflow now supports four modes.
+The standalone workflow now supports five modes.
 The development environment blocked discovery. On Actions the initial HTTP/2
 transfer failed. HTTP/1.1 with a named client and compression worked twice.
 
@@ -144,3 +144,13 @@ If the marker is missing, check pack activation, script errors, console log
 routing and whether the empty server advances ticks. If the run succeeds,
 repeat with the same pinned server version before considering any wider use.
 Keep this manual until the live evidence warrants a different approach.
+
+## The Descent
+
+Choose **dungeon** or set `BDS_MODE=dungeon`. The simulated player builds
+twice at the same horizontal coordinates, first at Y 200 then near the world
+floor at Y −60. The companion checks the stocked vault, uses the altar and
+challenge levers, checks repeated activation, kills the local King through
+the API and checks the vault, replay protection and shortcut. The lower
+site tests the raised geometry in ordinary terrain. A shallow flat world,
+actual combat, walking routes and multiplayer still need manual playtesting.

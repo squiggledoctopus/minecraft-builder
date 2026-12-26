@@ -3,6 +3,7 @@ import { construction, report } from "./construction.js";
 
 import { maze, activateSeal, reachSummit } from "./maze.js";
 import { bunker } from "./bunker.js";
+import { dungeon, dungeonLever, kingDied } from "./dungeon.js";
 
 const build = construction(system, world);
 const atlantis = {
@@ -72,6 +73,7 @@ const pyramid = {
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
     if (!(sourceEntity instanceof Player)) return;
     if (id === "squiggle:atlantis") build(sourceEntity, atlantis);
+    if (id === "squiggle:dungeon") build(sourceEntity, dungeon);
     if (id === "squiggle:treehouse") build(sourceEntity, treehouse);
     if (id === "squiggle:pyramid") build(sourceEntity, pyramid);
     if (id === "squiggle:maze") build(sourceEntity, maze);
@@ -80,9 +82,17 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 
 // Both lever edges count. The function checks the shrine, shutters and seal
 // in the world, so no coordinates or puzzle state need saving between visits.
+world.afterEvents.entityDie.subscribe(kingDied);
+
 world.afterEvents.leverAction.subscribe(({ block, player }) => {
     if (!(player instanceof Player)) return;
     const base = block.below()?.typeId;
+    try {
+        dungeonLever(block, player, base);
+    } catch (error) {
+        report("dungeon lever", error);
+        player.sendMessage("Check the dungeon gate and try again.");
+    }
     if (base === "minecraft:lodestone") {
         try {
             activateSeal(system, player, block);
