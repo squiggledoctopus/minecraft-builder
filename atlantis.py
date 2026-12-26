@@ -92,7 +92,6 @@ def city(s, p):
         for row in (z-1,z+1):
             p.box(19,1,row,23,1,row,'farmland ["moisturized_amount"=7]')
             p.box(19,4,row,23,4,row,LIGHT)
-            p.box(19,2,row,23,2,row,"wheat" if z == 30 else "carrots")
     for z,block in enumerate(["cartography_table","brewing_stand","barrel"],32):
         p.put(26,1,z,"smooth_quartz")
         p.put(26,2,z,block)
@@ -185,7 +184,15 @@ def plans():
     city(s,p)
     station(s,p)
     moon_pool(s,p)
+
+    # Let the room drain and the lanterns light the farmland before planting.
+    plants = Plan()
+    checks = []
+    for z, crop in ((29,"wheat"), (31,"wheat"), (35,"carrots"), (37,"carrots")):
+        plants.box(19,2,z,23,2,z,crop)
+        checks.append((19,2,z,crop))
     return {
         "seal": (s.lines,[(0,13,33,LIGHT),(-21,0,33,TILE),(20,6,53,"mossy_stone_bricks"),(8,6,5,"glass")]),
-        "open": (p.lines,[(0,1,33,"air"),(0,1,54,"air"),(3,0,9,"soul_sand"),(14,3,10,"conduit"),(20,1,53,"chest")])
+        "open": (p.lines,[(0,1,33,"air"),(0,1,54,"air"),(3,0,9,"soul_sand"),(14,3,10,"conduit"),(20,1,53,"chest")]),
+        "plant": (plants.lines, checks),
     }

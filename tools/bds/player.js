@@ -98,7 +98,7 @@ async function dungeonSite(player, dimension, floor) {
 
 async function checkLadders(player, dimension) {
     player.runCommand("function atlantis");
-    // Allow the production loader its 200 ticks, both phases and fluid updates.
+    // Allow the production loader its 200 ticks, all phases and fluid updates.
     await system.waitTicks(260);
     const block = (x, y, z) => dimension.getBlock({ x, y, z }).typeId;
     let inside = 0, outside = 0, glass = 0;

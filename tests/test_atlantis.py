@@ -17,6 +17,16 @@ class AtlantisTests(unittest.TestCase):
             world = {}
             for phase,plan in atlantis.plans().items():
                 _, placed = replay_phase(lines, "atlantis", phase, heading, dx, dz, plan)
+                if phase == "plant":
+                    self.assertFalse({"wheat", "carrots"} & set(world.values()))
+                    self.assertEqual(len(placed), 20)
+                    for z in (29,31,35,37):
+                        for x in range(19,24):
+                            self.assertEqual(world[x,1,z], "farmland")
+                            self.assertEqual(world[x,1,30 if z < 33 else 36], "water")
+                            self.assertEqual(world[x,2,z], "air")
+                            self.assertEqual(world[x,4,z], "sea_lantern")
+                            self.assertEqual(placed[x,2,z], "wheat" if z < 33 else "carrots")
                 world.update(placed)
                 if phase == "seal":
                     self.assertNotIn("air", world.values())
