@@ -30,7 +30,7 @@ def approach(raised):
         p.box(-2,40,3,2,40,42,STONE)
         p.air(-4,41,3,4,46,42)
     for i in range(40):
-        y,z = (i if raised else 40), i+3
+        y,z = (i+1 if raised else 40), i+3
         if raised:
             p.box(-4,0,z,4,y,z,DARK)
             p.box(-2,y,z,2,y,z,stair(2))
@@ -39,7 +39,7 @@ def approach(raised):
             p.put(x,y+1,z,MOSS if i%3 else CRACK)
             if i%6 == 2:
                 p.put(x,y+2,z,SOUL)
-    return p.lines, [(0,40 if not raised else 39,42,"stone_brick_stairs" if raised else STONE)]
+    return p.lines, [(0,40,42,"stone_brick_stairs" if raised else STONE)]
 
 
 def ruins(p):
@@ -85,6 +85,30 @@ def ruins(p):
     p.put(0,47,6,"chiseled_stone_bricks")
     p.box(-2,46,7,2,46,7,IRON)
     p.put(-3,41,11,SOUL)
+    p.box(-4,40,9,0,40,9,CRACK)
+    p.put(-4,40,10,LIGHT)
+    # A collapsed cloister and three memorials visible from the way out.
+    for s in (-1,1):
+        for i in range(7):
+            x,z = s*(9+i%3),28+4*i
+            p.box(x,41,z,x,41+(3*i+s)%5,z+1,MOSS)
+            p.put(x+s,41,z,"moss_block")
+            p.put(x-s,41,z+1,CRACK)
+        for z in range(28,60,6):
+            p.box(s*5,40,z,s*5,40,z+3,CRACK)
+            p.put(s*5,41,z,SOUL)
+    for x in (-3,0,3):
+        p.box(x,41,36,x,41,39,STONE)
+        p.box(x,42,39,x,43,39,CRACK)
+        p.put(x,42,38,"bone_block")
+        p.put(x,44,39,SOUL)
+    # Recessed slit windows in the front face of the raised keep.
+    for x in (-17,-10,10,17):
+        for y in (6,17,28):
+            p.box(x-1,y,5,x+1,y+5,5,BLACK)
+            p.box(x,y+1,6,x,y+4,6,LIGHT)
+            p.box(x,y+1,5,x,y+4,5,IRON)
+            p.put(x,y+5,5,"chiseled_stone_bricks")
 
 
 def spiral(p):
@@ -194,6 +218,8 @@ def library(p):
     p.put(0,18,39,"crying_obsidian")
     p.put(0,19,39,LEVER)
     p.put(0,18,38,"chiseled_deepslate")
+    for z in (36,37,42,43,44,45):
+        p.put(0,17,z,"amethyst_block")
     # Violet inlay leads to the portcullis and a descending gallery.
     p.air(-2,18,28,2,21,32)
     p.box(-1,18,32,1,20,32,IRON)
@@ -289,17 +315,20 @@ def throne(p):
     # Vault window and single-use gate to the left of the throne.
     p.air(-11,5,57,1,9,60)
     p.box(-7,5,56,-5,7,56,IRON)
-    p.box(-4,6,56,-2,7,56,"glass")
+    p.box(-4,5,56,-2,8,56,"glass")
     p.box(-10,4,58,0,4,60,GOLD)
     for x in (-10,-6,-2):
         p.put(x,9,59,LIGHT)
     p.put(-3,5,58,"chest")
     p.put(-9,5,59,"diamond_block")
+    p.put(-4,8,55,LIGHT)
+    p.put(11,7,53,LIGHT)
     # Behind the eastern pillars a narrow stair leads to a ruined watchtower.
     p.air(13,5,52,22,6,54)
+    p.air(20,7,52,22,8,54)
     p.air(20,5,12,22,44,51)
     for i in range(36):
-        p.box(20,4+i,51-i,22,4+i,51-i,stair(3))
+        p.box(20,5+i,51-i,22,5+i,51-i,stair(3))
         if i%6 == 2:
             p.put(19,5+i,51-i,LIGHT)
     p.box(20,40,12,22,40,15,STONE)

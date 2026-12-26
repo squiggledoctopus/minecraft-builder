@@ -27,10 +27,15 @@ export const dungeon = {
         stock(at(-9,floor+18,84), [["blaze_powder",8],["nether_wart",6],["glass_bottle",6],["glistering_melon_slice",4],["water_bucket"]]);
         // Stock once during construction. Neither lever presses nor deaths issue loot.
         stock(at(-3,floor+5,96), [["diamond",8],["netherite_ingot"],["enchanted_golden_apple"],["emerald",24]]);
+        const throne = key(at(0,floor+6,84).location);
+        if (world.getDynamicProperty(throne) === "defeated") world.setDynamicProperty(throne, undefined);
         if (!peaceful()) {
             for (const x of [-9,9]) {
                 const cell = at(x,floor+25,75);
-                cell.dimension.spawnEntity("minecraft:zombie", cell.bottomCenter());
+                const point = cell.bottomCenter();
+                if (!cell.dimension.getEntities({ type: "minecraft:zombie", location: point, maxDistance: 4 }).length) {
+                    cell.dimension.spawnEntity("minecraft:zombie", point).nameTag = "The Last Watch";
+                }
             }
         }
     },

@@ -41,17 +41,32 @@ async function diagnose(player, dimension) {
 }
 
 async function checkDungeon(player, dimension) {
+    // Exercise the raised variant near the world floor in a second, vertically
+    // separate site. Only the test player's starting column needs clearing.
+    for (const feet of [200,-60]) {
+        const floor = feet === 200 ? 159 : -61;
+        if (feet < 0) {
+            for (let y = feet; y <= feet+2; y++) dimension.getBlock({ x:0,y,z:0 }).setType("minecraft:air");
+            dimension.getBlock({ x:0,y:feet-1,z:0 }).setType("minecraft:stone");
+            player.teleport({ x:0.5,y:feet,z:0.5 }, { rotation: { x:0,y:0 } });
+        }
+        await dungeonSite(player, dimension, floor);
+    }
+    console.warn("SQ_BDS_PLACED dungeon");
+}
+
+async function dungeonSite(player, dimension, floor) {
     player.runCommand("function dungeon");
     await system.waitTicks(240);
     const manager = world.tickingAreaManager;
     const id = "sq_bds_throne";
     await manager.createTickingArea(id, {
-        dimension, from: { x: -18, y: 159, z: 50 }, to: { x: 22, y: 190, z: 100 }
+        dimension, from: { x: -18, y: floor, z: 50 }, to: { x: 22, y: floor+40, z: 100 }
     });
     try {
-        const at = (x,y,z) => dimension.getBlock({ x, y: y+159, z });
+        const at = (x,y,z) => dimension.getBlock({ x, y: y+floor, z });
         const press = async (x,y,z) => {
-            player.teleport({ x: x+0.5, y: y+158, z: z-1.5 });
+            player.teleport({ x: x+0.5, y: y+floor-1, z: z-1.5 });
             await system.waitTicks(8);
             if (!player.interactWithBlock(at(x,y,z).location)) throw Error("Lever unavailable " + z);
             await system.waitTicks(10);
@@ -59,7 +74,7 @@ async function checkDungeon(player, dimension) {
         const treasure = at(-3,5,96).getComponent("minecraft:inventory")?.container;
         if (!treasure?.getItem(0)) throw Error("Empty treasury");
         if (at(0,19,70).isAir || at(-6,6,94).isAir) throw Error("Missing gate");
-        console.warn("SQ_BDS_DUNGEON stocked");
+        console.warn("SQ_BDS_DUNGEON stocked", String(floor));
         await press(0,19,77);
         if (!at(0,19,70).isAir) throw Error("Altar failed");
         await press(0,6,84);
@@ -71,7 +86,11 @@ async function checkDungeon(player, dimension) {
         if (!at(-6,6,94).isAir) throw Error("Vault locked");
         await press(0,6,84);
         if (kings().length) throw Error("King respawned");
-        console.warn("SQ_BDS_PLACED dungeon");
+        player.teleport({ x:12.5, y:floor+5, z:91.5 });
+        await system.waitTicks(4);
+        player.interactWithBlock(at(14,6,91).location);
+        await system.waitTicks(8);
+        if (!at(17,5,91).isAir) throw Error("Shortcut locked");
     } finally {
         manager.removeTickingArea(id);
     }
