@@ -10,6 +10,7 @@ import atlantis
 import bunker
 import dungeon
 import maze
+import arena
 import treehouse
 from bed_structure import bed_structure
 from pyramid import generate as pyramid_commands, shrine_commands
@@ -23,7 +24,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
     "castle": 22, "maze": 0, "pyramid": 34, "bunker": 0,
-    "skyscraper": 13, "dungeon": 0, "treehouse": 0, "atlantis": 0, "arena": 12,
+    "skyscraper": 13, "dungeon": 0, "treehouse": 0, "atlantis": 0, "arena": 0,
     "house": 10, "village": 23,
 }
 
@@ -223,6 +224,8 @@ def pack_content(path, manifest):
         return phased_function(path, atlantis.plans())
     if path.name == "dungeon.mcfunction":
         return phased_function(path, dungeon.plans())
+    if path.name == "arena.mcfunction":
+        return phased_function(path, arena.plans())
     if path.name == "treehouse.mcfunction":
         return phased_function(path, treehouse.plans())
     if path.name == "maze.mcfunction":

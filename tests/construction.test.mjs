@@ -780,3 +780,26 @@ test("Atlantis never drains an unconfirmed shell", async () => {
     assert.equal(f.items.size,0);
     f.clean();
 });
+
+test("Colosseum captures its rectangular footprint and heading on shallow chunk edges", async () => {
+    const f = fixture();
+    for (const [yaw,dx,dz,heading] of [[0,0,1,"south"],[90,-1,0,"west"],[180,0,-1,"north"],[-90,1,0,"east"]]) {
+        for (const x of [-17,-16,15,16]) {
+            f.player.location = {x:x+0.25,y:-60,z:15.75};
+            f.player.yaw = yaw;
+            f.start(f.player,"squiggle:arena");
+            const {bounds:{from,to},ready} = f.requests.pop();
+            const w = dx ? 34 : 42, d = dx ? 42 : 34;
+            assert.deepEqual([from.x,from.y,from.z,to.x,to.y,to.z],
+                [x+37*dx-w,-61,15+37*dz-d,x+37*dx+w,-34,15+37*dz+d]);
+            f.player.yaw += 90;
+            ready();
+            await setImmediate();
+            assert.equal(f.probes.splice(0).length, ((to.x>>4)-(from.x>>4)+1)*((to.z>>4)-(from.z>>4)+1));
+            assert.equal(f.player.armedTag,"sq_arena_raise_"+heading);
+            assert.deepEqual(f.player.commands.splice(0),[`execute positioned ${x} -60 15 run function arena`]);
+            assert.match(f.player.messages.pop(),/^Squiggle Builds: arena complete!/);
+            f.clean();
+        }
+    }
+});
