@@ -248,7 +248,7 @@ test("rejoining after an unacknowledged placement clears only pack dispatch tags
 
     const player = new f.Player();
     player.tags = new Set([...f.player.tags, "sq_shrine", "sq_bunker_entry7_west",
-        "sq_pyramid_north", "sq_atlantis_open_south", "sq_maze_finish3_east",
+        "sq_pyramid_north", "sq_atlantis_plant_south", "sq_maze_finish3_east",
         "sq_treehouse_grow_west", "sq_dungeon_keep_south", "sq_arena_team_south", "vip"]);
     f.events.playerSpawn({ player, initialSpawn: false });
     assert.ok(player.hasTag("sq_arena_raise_south"));
@@ -785,14 +785,18 @@ test("a missing waterfall source prevents treehouse completion", async () => {
     f.clean();
 });
 
-test("Atlantis anchors to the surface or dry ground and confirms both phases before loot", async () => {
-    for (const [feet, top, floor] of [[61,62,47], [65,62,47], [-60,null,-61], [-59,-59,-61]]) {
+test("Atlantis anchors to the surface or dry ground and checks the planted greenhouse before loot", async () => {
+    for (const [feet, top, floor, missing] of [[61,62,47,37],[61,62,47,29],[61,62,47], [65,62,47], [-60,null,-61], [-59,-59,-61]]) {
         const f = fixture();
         f.player.location.y = feet;
         const chest = f.dimension.getBlock({});
         const conduit = { typeId: "minecraft:conduit", setWaterlogged(value) { this.isWaterlogged = value; } };
         f.dimension.getBlock = ({x,y,z}) => {
             if (z === 0) return { typeId: top !== null && y <= top ? "minecraft:water" : "minecraft:air" };
+            if (x >= 18 && x <= 22 && y === floor+2 && [29,31,35,37].includes(z)) {
+                if (x === 22 && z === missing) return { typeId: "minecraft:air" };
+                return { typeId: z < 33 ? "minecraft:wheat" : "minecraft:carrots" };
+            }
             if (x === 13 && y === floor+3 && z === 10) return conduit;
             if (x === -4 && y === floor && z === 9) return { typeId: "minecraft:water" };
             if (x === -26 && y === floor+1 && z === 30) return { typeId: "minecraft:bed" };
@@ -803,8 +807,14 @@ test("Atlantis anchors to the surface or dry ground and confirms both phases bef
         f.player.yaw = 90;
         f.requests[0].ready();
         await setImmediate();
-        assert.deepEqual(f.player.commands, Array(2).fill("execute positioned -1 "+floor+" 0 run function atlantis"));
-        assert.equal(f.player.armedTag, "sq_atlantis_open_south");
+        assert.deepEqual(f.player.commands, Array(3).fill("execute positioned -1 "+floor+" 0 run function atlantis"));
+        assert.equal(f.player.armedTag, "sq_atlantis_plant_south");
+        if (missing) {
+            assert.match(f.player.messages[0], /Build stopped/);
+            assert.equal(f.items.size, 0);
+            f.clean();
+            continue;
+        }
         assert.equal(conduit.isWaterlogged, true);
         assert.equal(f.items.get(13).typeId, "minecraft:heart_of_the_sea");
         assert.match(f.player.messages[0], /atlantis complete!/);
