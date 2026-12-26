@@ -103,19 +103,33 @@ Your starting column is never targeted.
 | `/function dungeon` | 49 × 51 × 98 | −24…24 | −41…9 or −1…49 raised | 3…100 |
 | `/function atlantis` | 57 × 24 × 58 | −28…28 | −17…6 from surface or −3…20 on land | 3…60 |
 | `/function treehouse` | 57 × 51 × 57 | −28…28 | −2…48 | 3…59 |
-| `/function arena` | 19 × 7 × 19 | −9…9 | −1…5 | 3…21 |
+| `/function arena` | 85 × 28 × 69 | −42…42 | −1…26 | 3…71 |
 | `/function house` | 15 × 17 × 17 | −7…7 | −1…15 | 3…19 |
 | `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
 
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, treehouse and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, arena, treehouse and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
 Posts stay vertical. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
+
+### Grand Colosseum · `/function arena`
+
+Face a clear site with 85 blocks across and room through block 71 ahead.
+The oval starts three blocks ahead. Construction clears the full rectangle
+above ground and lays a level base one block below your feet. Uneven edges
+may overhang slopes. The raised sand keeps the hypogeum above bedrock even
+on shallow flat worlds.
+
+Take the stairs just inside either main arch to the stands. The royal box
+overlooks the winners’ podium. Follow the red paving beneath the stands to
+the cells and workstations. Side passages lead out to the concourse and
+the two opposing stair tunnels. Tap the wooden gates from either side.
+Bring your own competitors and equipment. Normal spawning rules apply.
 
 ### The Descent · Prison of the Forgotten King · `/function dungeon`
 
@@ -553,7 +567,7 @@ worlds before removing older copies. Try 1.0.3 alone in a fresh test world.
 - **Parkour** — Inspect the full pool and overhead clearance from above in Creative. Switch to Survival with full hunger and no effects. Complete all 29 jumps without flight or placed blocks. Miss jumps at each stage, retry both stairways and check the lit exit for fall damage. Try the stand with a second player, mobile controls and a second heading.
 - **Dungeon** — Check the spiral, barred cells, violet altar, hound bridge and return stair. See the Descent checklist below.
 - **The Lost Canopy** — Try all four headings on fresh flat and ordinary sites at low simulation distance. Check the roots, distant branches and lanterns at dusk. Ride to all four stops and walk both ways via the stairs in Survival. Cross each bridge and try both beds in each home. Check the waterfall, pond rim, signs, bubbles, foliage and railings after a reload.
-- **Arena** — Enter through the near opening, try the floor with a friend and climb both sets of spectator steps in the far corners. Check the view over the glass and lighting after dark. No mobs are summoned. Normal world spawning rules still apply.
+- **Arena** — On shallow superflat and uneven sites, try all headings across chunk boundaries. Walk both public staircases in Survival, check the royal sightline and circle the upper rim. Visit the cells, open and close both fighter gates from both sides, visit the podium and inspect the arches after dark.
 - **House** — Run `/function house` on all four headings. Check the starting column and walk straight through the porch. Use the furnace, crafting table and chest. Walk up and down both sides of the stairs without flight. Check the roof slopes, chimney, flower boxes and lights. Capture front and elevated corner screenshots in Minecraft.
 - **Village** — Follow both streets to all four homes, check each loft, walk around the well and inspect the irrigation. Check roof separation from above and capture an aerial screenshot. Repeat on mobile if available.
 
@@ -598,7 +612,9 @@ fluid updates, Conduit Power, breathing time or Survival safety.
 - Swim out and back, check Conduit Power and repeat after saving and
   reloading. Check for wet rooms, escaping water on land and blocked exits.
 
-### The Descent playtest · owner review before merge
+### The Descent playtest
+
+Owner playtest confirmed the three-headed guardian, Survival battle, vault opening and secret exit.
 
 The shared loader checks the keep and approach separately. Lever actions
 use local masonry to identify the gate and orientation. The world stores the

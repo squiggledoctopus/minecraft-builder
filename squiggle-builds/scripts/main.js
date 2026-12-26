@@ -41,6 +41,12 @@ const atlantis = {
     hint: "Climb to the dock. Drop on blue, ride bubbles on green or use the centre ladder."
 };
 
+const arena = {
+    name: "arena", side: [-42,42], forward: [3,71], height: [-1,26],
+    plan: () => ({ floor: 0, phases: ["raise"] }),
+    hint: "Take the side stairs for the stands or follow the red path to the cells. Fighter gates are at either end."
+};
+
 const treehouse = {
     name: "treehouse", side: [-28,28], forward: [3,59], height: [-2,48],
     plan: () => ({ floor: 0, phases: ["grow"] }),
@@ -74,6 +80,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
     if (!(sourceEntity instanceof Player)) return;
     if (id === "squiggle:atlantis") build(sourceEntity, atlantis);
     if (id === "squiggle:dungeon") build(sourceEntity, dungeon);
+    if (id === "squiggle:arena") build(sourceEntity, arena);
     if (id === "squiggle:treehouse") build(sourceEntity, treehouse);
     if (id === "squiggle:pyramid") build(sourceEntity, pyramid);
     if (id === "squiggle:maze") build(sourceEntity, maze);
