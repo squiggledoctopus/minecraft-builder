@@ -139,7 +139,8 @@ replaces its progress.
 
 Face the site and allow 18 blocks each side and 40 ahead. Keep players
 clear until construction finishes. Follow the lanterns and use the lever
-beside the iron door. The single entrance serves the command desk, workshop,
+on the gold doorframe. The lamp lights when the iron door opens. Use the same
+lever from inside to close it. The single entrance serves the command desk, workshop,
 four beds, kitchen, irrigated farm and generator.
 
 The floor sits eight blocks below your feet, raised near the world bottom

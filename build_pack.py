@@ -87,6 +87,10 @@ def rotate_state(state, direction, block=None):
             code = sides[(sides.index(code) + turns) % 4]
         return f'["facing_direction"={code}]'
     if block == "minecraft:lever":
+        wall = re.fullmatch(r'\["lever_direction"="(north|south|west|east)","open_bit"=false\]', state)
+        if wall:
+            facing = COMPASS[(COMPASS.index(wall[1]) + turns) % 4]
+            return f'["lever_direction"="{facing}","open_bit"=false]'
         axes = ("north_south", "east_west")
         return f'["lever_direction"="up_{axes[turns % 2]}","open_bit"=false]'
     if block == "minecraft:unpowered_repeater":
