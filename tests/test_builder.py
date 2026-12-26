@@ -32,7 +32,6 @@ class BuilderTests(unittest.TestCase):
         self.assertTrue(card.get_by_text("Big builds. Tiny commands.", exact=True).is_visible())
         for name in ("Atlantis", "Living Labyrinth", "The Descent"):
             self.assertTrue(card.locator(".hero").get_by_text(name).is_visible())
-        self.assertTrue(card.locator(".steps").get_by_text("/function arena", exact=True).is_visible())
         link = card.get_by_role("link", name="Download Squiggle Builds")
         target = "downloads/SquiggleBuilds.mcpack"
         with ZipFile(Path(__file__).resolve().parents[1] / target) as pack:
@@ -62,7 +61,8 @@ class BuilderTests(unittest.TestCase):
                 self.page.set_viewport_size({"width": width, "height": 720})
                 self.assertTrue(card.get_by_role("heading", name="Squiggle Builds").is_visible())
                 self.assertTrue(link.is_visible())
-                self.assertTrue(card.locator(".steps").get_by_text("/function help", exact=True).is_visible())
+                for command in ("/function castle", "/function treehouse", "/function help"):
+                    self.assertTrue(card.locator(".steps").get_by_text(command, exact=True).is_visible())
                 self.assertTrue(label.is_visible())
                 self.assertLess(card.locator("aside").bounding_box()["y"], link.bounding_box()["y"])
                 self.assertNotIn("awaiting in-game testing", card.text_content())
