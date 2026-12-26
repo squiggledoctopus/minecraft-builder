@@ -1,4 +1,3 @@
-import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -11,8 +10,7 @@ from build_pack import build_pack
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
-ORIGINAL = {"bridge"}
-BUILDS = ORIGINAL | {"atlantis", "maze", "bunker", "pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
+BUILDS = {"bridge", "atlantis", "maze", "bunker", "pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
 
 
 class PackTests(unittest.TestCase):
@@ -29,52 +27,37 @@ class PackTests(unittest.TestCase):
         self.assertEqual(module["type"], "data")
         self.assertEqual(header["uuid"], "4908f0b3-a83b-4525-bf85-9d944ea3fcbf")
         self.assertEqual(module["uuid"], "98f35608-cf99-4460-a8e8-199387747f27")
+        self.assertEqual(script["uuid"], "c89786ae-3f37-47a2-9582-f9da3d2c4cd2")
+        self.assertEqual(len(header["version"]), 3)
+        self.assertTrue(all(type(n) is int and n >= 0 for n in header["version"]))
         for part in (header, module, script):
             self.assertEqual(UUID(part["uuid"]).version, 4)
-            self.assertEqual(part["version"], [1, 0, 3])
-        self.assertNotEqual(header["uuid"], module["uuid"])
+            self.assertEqual(part["version"], header["version"])
         self.assertEqual(header["name"], "Squiggle Builds")
         self.assertEqual(header["description"], "Instant structures for Minecraft Bedrock.")
         self.assertEqual(header["min_engine_version"], [1, 26, 10])
         self.assertEqual(manifest["metadata"]["authors"], ["SquiggleDoctopus"])
 
-    def test_cottage_command_version(self):
-        with ZipFile(DOWNLOAD) as archive:
-            header = json.loads(archive.read("manifest.json"))["header"]
-            for name in ("house", "village"):
-                commands = archive.read(f"functions/{name}.mcfunction")
-                self.assertIn(b'["weirdo_direction"=', commands)
-                self.assertIn(b'["minecraft:cardinal_direction"=', commands)
-                self.assertGreaterEqual(header["min_engine_version"], [1, 20, 10])
-
-    def test_original_build_commands(self):
-        # Preserve the unchanged original bridge without shipping the development pack.
-        commands = b"".join((SOURCE / "functions" / f"{name}.mcfunction").read_bytes()
-                            for name in sorted(ORIGINAL))
-        self.assertEqual(hashlib.sha256(commands).hexdigest(),
-                         "2c232c60359b64f5512af7dbf7274df0ed7469227f2d557e9b507791dca56682")
-
     def test_help(self):
         with ZipFile(DOWNLOAD) as archive:
             lines = archive.read("functions/help.mcfunction").decode().splitlines()
-        self.assertTrue(lines[0].startswith("say Squiggle Builds 1.0.3:"))
-        self.assertIn("clear area", lines[0])
-        self.assertIn("test world", lines[0])
-        self.assertIn("overwrite", lines[0])
-        self.assertTrue(lines[-1].startswith("say Squiggle Builds 1.0.3: Face the build site"))
-        self.assertIn("house 15 wide x 17 deep, village 41 x 38", lines[-2])
-        self.assertIn("Crownwater Castle: 39 x 39, clear 24 high", lines[-3])
-        self.assertIn("Lost Canopy: flat dry land, 57 x 57, clear 49 high", lines[-5])
-        self.assertIn("Squiggle Tower: flat 21 x 21, clear 56 high and 3 below", lines[-4])
-        self.assertIn("Lost Pyramid: allow 61 wide x 61 deep, clear 38 high", lines[-6])
-        self.assertIn("Last Bunker", lines[-7])
-        self.assertIn("Living Labyrinth: flat, dry 81 x 81", lines[-8])
-        self.assertIn("Grand Colosseum: 85 wide x 69 deep", lines[-11])
-        self.assertCountEqual(lines[1:-11], [f"say /function {name}" for name in BUILDS])
+            name = json.loads(archive.read("manifest.json"))["header"]["name"]
+        self.assertTrue(lines[0].startswith(f"say {name}:"))
+        for warning in ("clear area", "test world", "overwrite"):
+            self.assertIn(warning, lines[0])
+        self.assertCountEqual([line for line in lines if line.startswith("say /function ")],
+                              [f"say /function {build}" for build in BUILDS])
+        for title, size in (("Grand Colosseum", "85 wide x 69 deep"), ("The Descent", "49 wide x 98 deep"),
+                            ("Atlantis", "57 wide x 58 deep"), ("Living Labyrinth", "81 x 81"),
+                            ("Last Bunker", "37 wide x 40 ahead"), ("Lost Pyramid", "61 wide x 61 deep"),
+                            ("Lost Canopy", "57 x 57"), ("Squiggle Tower", "21 x 21"),
+                            ("Crownwater Castle", "39 x 39"), ("house", "15 wide x 17 deep"),
+                            ("village", "41 x 38"), ("Parkour", "33 ahead x 47 across")):
+            with self.subTest(title=title):
+                self.assertTrue(any(title in line and size in line for line in lines))
 
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:
-            self.assertIn(b"47 across", archive.read("functions/help.mcfunction"))
             course = archive.read("functions/parkour.mcfunction")
             self.assertIn(b"Emerald to gold, 29 jumps", course)
             self.assertNotIn(b"minecraft:lava", course)

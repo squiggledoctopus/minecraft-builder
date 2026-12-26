@@ -24,7 +24,7 @@ function fixture() {
     const items = new Map(), chests = [];
     const inventory = { size: 27, emptySlotsCount: 27, setItem: (i, item) => items.set(i, item) };
     const events = {};
-    const afterEvents = Object.fromEntries(["leverAction", "pressurePlatePush", "entityDie"].map(key =>
+    const afterEvents = Object.fromEntries(["leverAction", "pressurePlatePush", "entityDie", "playerSpawn"].map(key =>
         [key, { subscribe(fn) { events[key] = fn; } }]));
     class BlockVolume {
         constructor(a, b) { this.a = a; this.b = b; }
@@ -234,6 +234,49 @@ test("completion waits for placement checks and skips disconnected players", asy
         assert.deepEqual(logs, []);
         clean();
     }
+});
+
+test("rejoining after an unacknowledged placement clears only pack dispatch tags", async () => {
+    const f = fixture();
+    f.player.runCommand = () => ({ successCount: 1 }); // no acknowledgement
+    f.system.waitTicks = async () => { f.player.isValid = false; };
+    f.start(f.player, "squiggle:arena");
+    f.requests.shift().ready();
+    await setImmediate();
+    assert.deepEqual(f.player.messages, []);
+    assert.deepEqual([...f.player.tags], ["sq_arena_raise_south"]);
+
+    const player = new f.Player();
+    player.tags = new Set([...f.player.tags, "sq_shrine", "sq_bunker_entry7_west",
+        "sq_pyramid_north", "sq_atlantis_open_south", "sq_maze_finish3_east",
+        "sq_treehouse_grow_west", "sq_dungeon_keep_south", "sq_arena_team_south", "vip"]);
+    f.events.playerSpawn({ player, initialSpawn: false });
+    assert.ok(player.hasTag("sq_arena_raise_south"));
+    f.events.playerSpawn({ player, initialSpawn: true });
+    assert.deepEqual([...player.tags], ["sq_arena_team_south", "vip"]);
+    player.runCommand = function (cmd) {
+        assert.ok(this.hasTag("sq_arena_raise_south"));
+        this.removeTag("sq_arena_raise_south");
+        return { successCount: 1 };
+    };
+    f.system.waitTicks = async () => {};
+    f.start(player, "squiggle:arena");
+    assert.deepEqual(player.messages, []);
+    f.requests.shift().ready();
+    await setImmediate();
+    assert.match(player.messages[0], /arena complete/);
+    assert.deepEqual([...player.tags], ["sq_arena_team_south", "vip"]);
+});
+
+test("inaccessible neighbours on unrelated levers and plates cannot trigger puzzles", () => {
+    const { events, player, logs, clean } = fixture();
+    const block = { typeId: "minecraft:polished_blackstone_pressure_plate",
+        below() { throw Error("outside world"); } };
+    events.leverAction({ player, block });
+    events.pressurePlatePush({ source: player, block });
+    assert.equal(logs.length, 2);
+    assert.deepEqual(player.messages, []);
+    clean();
 });
 
 test("the shrine routes either lever edge to the original block and never rebuilds", () => {

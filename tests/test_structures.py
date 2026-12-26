@@ -139,6 +139,21 @@ def reachable(world, start):
 
 
 class StructureTests(unittest.TestCase):
+    def test_bridge_crossing(self):
+        w = blocks("bridge")
+        for x in range(3,28):
+            for z in range(3,8):
+                self.assertEqual(w[x,-1,z], "oak_planks")
+                if z in (3,7):
+                    self.assertEqual(w[x,0,z], "oak_fence")
+                    if (x-3) % 8 == 0:
+                        self.assertEqual(w[x,1,z], "sea_lantern")
+                        for y in range(-5,-1):
+                            self.assertEqual(w[x,y,z], "stone_bricks")
+                else:
+                    for y in (0,1):
+                        self.assertNotIn((x,y,z), w)
+
     def test_colosseum_routes_and_gates(self):
         w = blocks("arena")
         for pos, block in w.items():
@@ -745,6 +760,24 @@ class StructureTests(unittest.TestCase):
         }.items():
             for yaw in samples:
                 self.assertEqual(dispatch(lines, yaw), dispatch(lines, cardinal), yaw)
+
+
+def replay_phase(lines, name, phase, heading, dx, dz, plan):
+    """Check the packaged dispatch and return the placements in local coordinates."""
+    commands, checks = plan
+    tag = f"sq_{name}_{phase}_{heading}"
+    assert f"tag=!{tag}" in lines[0]
+    guard = f"execute if entity @s[type=player,tag={tag}]"
+    selected = [line for line in lines if line.startswith(guard)]
+    ack = selected.pop()
+    assert len(selected) == len(commands)
+    assert ack.endswith("run tag @s remove " + tag)
+    selected = [line.removeprefix(guard + " run ") for line in selected]
+    placed = blocks(name, source="\n".join(selected))
+    local = {(x*dz-z*dx,y,x*dx+z*dz): b for (x,y,z),b in placed.items()}
+    for x,y,z,block in checks:
+        assert f" if block ~{dx*z+dz*x} ~{y} ~{dz*z-dx*x} minecraft:{block} " in ack
+    return selected, local
 
 
 def phased_lines(pack, name):

@@ -10,7 +10,6 @@ LAMP = "redstone_lamp"
 WOOD = "spruce_planks"
 LEVER = 'lever ["lever_direction"="up_north_south","open_bit"=false]'
 STAIR = 'stone_brick_stairs ["weirdo_direction"={},"upside_down_bit"=false]'
-LEAVES = 'oak_leaves ["persistent_bit"=true,"update_bit"=false]'
 
 
 def facing(block, direction):

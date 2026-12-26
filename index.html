@@ -26,7 +26,7 @@ button:hover{border-color:var(--green)}
 #sizes{grid-template-columns:repeat(auto-fit,minmax(0,1fr));margin:18px 0 12px}
 label{font-size:14px;min-width:0}
 input,select{display:block;width:100%;margin-top:5px;font-size:16px;font-weight:550}
-#guide{background:#edf5fa;padding:12px;border-radius:8px;margin-top:16px;font-size:15px}
+#guide,#fill-guide{background:#edf5fa;padding:12px;border-radius:8px;margin-top:16px;font-size:15px}
 #summary{display:block;margin:16px 0 10px;font-weight:700;color:var(--green);overflow-wrap:anywhere}
 #summary.error{color:#a12716}
 #generate{background:#ffca51;border-color:var(--ink);box-shadow:0 3px var(--ink);width:100%;font-size:18px}
@@ -206,7 +206,7 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 <label id="materialLabel">Material
 <select id="material"></select>
 </label>
-<div id="guide">
+<div id="fill-guide">
 <strong>Where to stand</strong>
 <p id="stand"></p>
 For generated commands, width goes east (+X), length goes south (+Z), and up is +Y. Facing a different way won’t rotate the build. Check the area is clear.
