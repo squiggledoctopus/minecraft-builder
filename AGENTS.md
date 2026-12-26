@@ -80,7 +80,7 @@ Tagline: **Big builds. Tiny commands.**
 - Preserve reproducible packaging.
 - Keep the manifest UUIDs stable after public release.
 - Keep header and module versions consistent.
-- Keep the source name unversioned. Generate the Minecraft display name and help label from the manifest header version (Squiggle Builds X.Y.Z). Keep the website brand and download filename unversioned.
+- Keep the source name unversioned. Generate the Minecraft display name and help label from the manifest header version (Squiggle Builds X.Y.Z). Keep the website brand and download filename unversioned. Show the packaged manifest version beside the download button. Update it only when the pack version changes.
 - Change release versions deliberately, not for every commit.
 - Preserve the existing public download URL unless explicitly requested otherwise.
 
@@ -122,10 +122,11 @@ When the owner reports a successful or failed playtest, reconcile the product co
 ## User experience
 
 - Keep the website playful, compact and easy to understand.
-- Every detail on the product page should help players decide, install or play. Keep implementation details and engineering verification in developer documentation. Explain important safety and compatibility limits in concise, player-friendly language.
+- Lead with flagship experiences. Give each build its command and a short description of what players can do. Include site guidance only when it materially affects play or safety.
+- Keep dimensions, offsets and technical placement details in the README. Keep engineering and verification notes in DEVELOPMENT.md. Avoid repeating either on the public site.
 - Make downloads and installation straightforward.
 - Keep detailed instructions collapsible where appropriate.
-- Preserve warnings about overwriting blocks, cheats and achievements.
+- Give one visible warning about overwriting blocks, backups and the effect of cheats on achievements. Link to it from the generator.
 - Do not claim direct installation support on consoles.
 - Describe the available product in straightforward player language on the website, in installation instructions and in release descriptions. Keep internal progress, pending tests and developer commentary out of this copy.
 - Keep safety, compatibility requirements and known limitations affecting play visible. Distinguish the behaviour pack from the browser generator and Realm play from direct installation.

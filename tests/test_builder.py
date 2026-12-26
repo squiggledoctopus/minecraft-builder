@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import unittest
@@ -28,14 +29,14 @@ class BuilderTests(unittest.TestCase):
 
     def test_squiggle_builds_card(self):
         card = self.page.get_by_role("region", name="Squiggle Builds")
-        for text in ("Big builds. Tiny commands.",
-                     "Make entire structures appear in seconds with a single Minecraft command.",
-                     "Free .mcpack · Minecraft Bedrock 26.10+"):
-            self.assertTrue(card.get_by_text(text, exact=True).is_visible())
-        self.assertTrue(card.locator(".steps").get_by_text("/function castle", exact=True).is_visible())
+        self.assertTrue(card.get_by_text("Big builds. Tiny commands.", exact=True).is_visible())
+        for name in ("Atlantis", "Living Labyrinth", "The Descent"):
+            self.assertTrue(card.locator(".hero").get_by_text(name).is_visible())
+        self.assertTrue(card.locator(".steps").get_by_text("/function arena", exact=True).is_visible())
         link = card.get_by_role("link", name="Download Squiggle Builds")
         target = "downloads/SquiggleBuilds.mcpack"
         with ZipFile(Path(__file__).resolve().parents[1] / target) as pack:
+            version = ".".join(map(str, json.loads(pack.read("manifest.json"))["header"]["version"]))
             builds = [path.stem.capitalize() for path in map(Path, pack.namelist())
                       if path.parent == Path("functions") and path.suffix == ".mcfunction"
                       and path.stem != "help"]
@@ -44,9 +45,9 @@ class BuilderTests(unittest.TestCase):
         readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
         footprints = re.findall(r"`(/function [a-z]+)` \| (\d+) × \d+ × (\d+) ", readme)
         self.assertCountEqual([cmd for cmd, _, _ in footprints], commands)
-        for cmd, width, depth in footprints:
-            entry = card.locator("#guide p").filter(has=self.page.get_by_text(cmd, exact=True))
-            self.assertIn(f"{width} × {depth}", entry.text_content())
+        self.assertNotRegex(card.locator("#guide").text_content(), r"\d+\s*[×x]\s*\d+")
+        label = card.locator(".download + small")
+        self.assertEqual(label.inner_text(), f"Free .mcpack · v{version} · Minecraft Bedrock 26.10+")
         grid = card.get_by_role("list", name="Available structures")
         items = grid.get_by_role("listitem")
         self.assertCountEqual(items.evaluate_all(
@@ -62,7 +63,7 @@ class BuilderTests(unittest.TestCase):
                 self.assertTrue(card.get_by_role("heading", name="Squiggle Builds").is_visible())
                 self.assertTrue(link.is_visible())
                 self.assertTrue(card.locator(".steps").get_by_text("/function help", exact=True).is_visible())
-                self.assertTrue(card.get_by_text("For a bridge, stand on the bank").is_visible())
+                self.assertTrue(label.is_visible())
                 self.assertLess(card.locator("aside").bounding_box()["y"], link.bounding_box()["y"])
                 self.assertNotIn("awaiting in-game testing", card.text_content())
                 positions = items.evaluate_all(
@@ -84,7 +85,7 @@ class BuilderTests(unittest.TestCase):
                 toggle.click()
                 self.assertTrue(instructions.is_visible())
                 self.assertTrue(compatibility.is_visible())
-                self.assertTrue(card.get_by_text("Requires Minecraft Bedrock 26.10").is_visible())
+                self.assertTrue(card.get_by_text("No experiments needed.").is_visible())
                 self.assertTrue(card.get_by_text("Install on Android or Fire tablets").is_visible())
                 self.assertTrue(card.get_by_text("through a Minecraft Realm").is_visible())
                 self.assertTrue(self.page.evaluate(
@@ -99,13 +100,16 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(self.page.locator("table, #space").count(), 0)
         self.assertNotIn("How much space do I need?", self.page.content())
         warning = pack.locator("aside").inner_text()
-        for phrase in ("Back up your world", "new Creative world", "large, clear, level",
-                       "above and below", "overwrite blocks", "Cheats may disable achievements"):
+        for phrase in ("Back up your world", "new Creative world", "overwrite blocks",
+                       "Cheats may disable achievements"):
             self.assertIn(phrase, warning)
-        steps = pack.locator(".steps").inner_text()
-        for phrase in ("Stand, face, build", "three blocks ahead", "nearest compass direction",
-                       "stand on the bank and face across", "deck starts one block ahead"):
-            self.assertIn(phrase, steps)
+            self.assertEqual(self.page.locator("body").text_content().count(phrase), 1)
+        self.assertEqual(self.page.locator("#builder a[href='#safety']").count(), 1)
+        self.assertTrue(pack.locator("aside#safety").is_visible())
+        self.assertIn("Stand, face, build", pack.locator(".steps").inner_text())
+        guide = pack.locator("#guide").text_content()
+        for hint in ("Stand on the bank and face across", "deep, open water", "open sky", "Check the pool"):
+            self.assertIn(hint, guide)
 
     def test_navigation_and_build_guide(self):
         for width in (320, 390, 740, 1280):
