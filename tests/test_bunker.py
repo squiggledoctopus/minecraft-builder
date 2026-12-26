@@ -56,7 +56,9 @@ class LastBunker(unittest.TestCase):
                 self.assertEqual(source.count("structure load squiggle:beds_" + pillow), 2)
                 self.assertIn(f'spruce_stairs ["weirdo_direction"={stair}', source)
                 axis = "east_west" if dx else "north_south"
-                self.assertEqual(source.count(f'"lever_direction"="up_{axis}"'), 3)
+                self.assertEqual(source.count(f'"lever_direction"="up_{axis}"'), 2)
+                facing = {"south":"east", "west":"south", "north":"west", "east":"north"}[heading]
+                self.assertIn(f'"lever_direction"="{facing}"', source)
         self.assertEqual(count, len(lines))
 
     def test_turf_wraps_shell_and_rear_is_sealed(self):
@@ -97,8 +99,15 @@ class LastBunker(unittest.TestCase):
         self.assertTrue({"crafting_table", "cartography_table", "chest", "barrel",
                          "furnace", "smoker", "anvil"} <= set(world.values()))
         self.assertEqual(world[0,4,13], "sticky_piston")
-        self.assertEqual(world[-2,2,13], "unpowered_repeater")
-        self.assertEqual(world[-1,3,13], "redstone_torch")
+        self.assertEqual(world[-1,2,13], "lever")
+        self.assertEqual(world[-2,2,13], "gold_block")
+        self.assertEqual(world[-2,1,13], "redstone_lamp")
+        self.assertEqual(world[-1,4,13], "unpowered_repeater")
+        self.assertEqual(world[-2,3,13], "redstone_torch")
+        for z in (12,14):
+            for x in (-2,-1):
+                self.assertEqual(world[x,2,z], "air")
+                self.assertEqual(world[x,3,z], bunker.TRIM)
         for x in range(-7, 3):
             self.assertEqual(world[x,2,29], "redstone_wire")
         self.assertEqual(list(world.values()).count("water"), 6)

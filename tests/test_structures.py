@@ -29,7 +29,7 @@ BOUNDS = {
 
 REDSTONE_STATES = {
     "sticky_piston": r'\["facing_direction"=[0-5]\]',
-    "lever": r'\["lever_direction"="up_(north_south|east_west)","open_bit"=false\]',
+    "lever": r'\["lever_direction"="(up_north_south|up_east_west|north|south|east|west)","open_bit"=false\]',
     "unpowered_repeater": r'\["minecraft:cardinal_direction"="(north|south|east|west)","repeater_delay"=[0-3]\]',
     "redstone_torch": r'\["torch_facing_direction"="top"\]',
     "unlit_redstone_torch": r'\["torch_facing_direction"="top"\]',

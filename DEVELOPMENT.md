@@ -148,6 +148,8 @@ The owner confirmed the four seals opened the sanctuary, observed opposite day a
 <details>
 <summary>The Last Bunker · Bedrock playtest notes</summary>
 
+The owner found the original switch difficult to spot. The [Bedrock switch check](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/52013696554) opened the revised door from outside and closed it from inside. The lamp followed both changes. Check visibility and touch access on device.
+
 The owner reported rejected sites, exposed rooms, a blocked exit and dropped crops during earlier iterations. The owner preferred the simplified single entrance. The current build skips terrain screening. Recheck crop survival, entrance access and flooding on varied terrain.
 
 1. In spare worlds, try all headings, including shallow flat terrain, slopes and a spruce trunk directly ahead. Check the starting column, path, turf cover and one completion.

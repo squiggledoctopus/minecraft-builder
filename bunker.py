@@ -71,12 +71,16 @@ def security(p):
         p.put(x, 5, 13, LIGHT)
     p.put(0, 4, 13, 'sticky_piston ["facing_direction"=0]')
     p.put(0, 3, 13, "iron_block")
-    p.put(-3, 2, 13, "gold_block")
-    p.put(-3, 3, 13, LEVER)
-    p.put(-4, 2, 13, LAMP)
-    p.put(-2, 2, 13, 'unpowered_repeater ["minecraft:cardinal_direction"="west","repeater_delay"=0]')
-    p.put(-2, 3, 13, "glass")
-    p.put(-1, 3, 13, 'redstone_torch ["torch_facing_direction"="top"]')
+    # A single eye-level switch in the jamb, reachable from either side.
+    # Its gold support powers the lamp and turns off the torch above.
+    p.put(-2, 2, 13, "gold_block")
+    p.put(-2, 1, 13, LAMP)
+    p.put(-1, 1, 13, "gold_block")
+    p.put(-1, 2, 13, 'lever ["lever_direction"="east","open_bit"=false]')
+    p.put(-2, 3, 13, 'redstone_torch ["torch_facing_direction"="top"]')
+    p.put(-1, 4, 13, 'unpowered_repeater ["minecraft:cardinal_direction"="west","repeater_delay"=0]')
+    for z in (12, 14):
+        p.box(-2, 3, z, -1, 4, z, TRIM)
     p.put(0, 5, 12, LIGHT)
     p.put(0, 5, 14, LIGHT)
     for z in (12, 14):
@@ -212,4 +216,4 @@ def generate():
 def checks():
     return [(0, 7, 20, "grass_block"), (8, 2, 33, WALL),
             (0, 4, 13, "sticky_piston"), (9, 1, 26, "water"),
-            (-8, 3, 29, "lever"), (6, 1, 13, "bed")]
+            (-1, 2, 13, "lever"), (-8, 3, 29, "lever"), (6, 1, 13, "bed")]
