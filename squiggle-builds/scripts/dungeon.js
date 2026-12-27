@@ -27,7 +27,8 @@ export const dungeon = {
         stock(at(-9,floor+18,84), [["blaze_powder",8],["nether_wart",6],["glass_bottle",6],["glistering_melon_slice",4],["water_bucket"]]);
         // Stock once during construction. Neither lever presses nor deaths issue loot.
         stock(at(-3,floor+5,96), [["diamond",8],["netherite_ingot"],["enchanted_golden_apple"],["emerald",24]]);
-        const throne = key(at(0,floor+6,84).location);
+        const lever = at(0,floor+6,84);
+        const throne = key(lever.location, lever.dimension.id);
         if (world.getDynamicProperty(throne) === "defeated") world.setDynamicProperty(throne, undefined);
         if (!peaceful()) {
             for (const x of [-9,9]) {
@@ -56,8 +57,10 @@ function station(block) {
     }
 }
 
-function key({x,y,z}) {
-    return `sq:king_${x}_${y}_${z}`;
+function key({x,y,z}, dimensionId) {
+    // Preserve the saved keys of existing Overworld dungeons.
+    const suffix = dimensionId === "minecraft:overworld" ? "" : "_" + dimensionId.replace(":", "_");
+    return `sq:king_${x}_${y}_${z}${suffix}`;
 }
 
 function open(dimension, anchor, side, ahead, height, material) {
@@ -84,7 +87,7 @@ function challenge(player, dimension, anchor) {
         player.sendMessage("The King sleeps in Peaceful. Look through the vault window behind the throne.");
         return;
     }
-    const id = key(anchor);
+    const id = key(anchor, dimension.id);
     const previous = world.getDynamicProperty(id);
     if (previous === "defeated") {
         vault(dimension, anchor);
@@ -106,7 +109,7 @@ function challenge(player, dimension, anchor) {
     const king = dimension.spawnEntity("minecraft:wither_skeleton", spawn.bottomCenter());
     try {
         king.nameTag = "The Forgotten King";
-        king.setDynamicProperty("sq:throne", JSON.stringify(anchor));
+        king.setDynamicProperty("sq:throne", JSON.stringify({ ...anchor, dimensionId: dimension.id }));
         // Vanilla mobs may lack the equippable component. Only target this entity.
         for (const [slot,item] of [["armor.head","golden_helmet"],["armor.chest","diamond_chestplate"],
                                    ["armor.legs","iron_leggings"],["armor.feet","iron_boots"],["weapon.mainhand","iron_sword"]]) {
@@ -124,7 +127,6 @@ function challenge(player, dimension, anchor) {
 export function dungeonLever(block, player, base) {
     if (!["minecraft:crying_obsidian","minecraft:gilded_blackstone","minecraft:polished_diorite"].includes(base)) return;
     const dimension = block.dimension;
-    if (dimension.id !== "minecraft:overworld") return;
     const anchor = station(block);
     if (!anchor) return;
     if (base === "minecraft:gilded_blackstone") {
@@ -146,10 +148,12 @@ export function kingDied({ deadEntity }) {
         const home = deadEntity.getDynamicProperty("sq:throne");
         if (!home) return;
         const anchor = JSON.parse(home);
-        const id = key(anchor);
+        const id = key(anchor, anchor.dimensionId ?? "minecraft:overworld");
         if (world.getDynamicProperty(id) !== deadEntity.id) return;
         world.setDynamicProperty(id, "defeated");
         const dimension = deadEntity.dimension;
+        // If the King crossed a portal, the home lever can release the vault later.
+        if (dimension.id !== (anchor.dimensionId ?? "minecraft:overworld")) return;
         if (vault(dimension, anchor)) {
             for (const player of dimension.getPlayers({ location: deadEntity.location, maxDistance: 24 })) {
                 player.sendMessage("The Forgotten King has fallen! The royal vault is open.");

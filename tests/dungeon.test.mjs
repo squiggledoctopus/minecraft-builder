@@ -20,9 +20,9 @@ function fixture() {
         id:"minecraft:overworld", heightRange:{min:-64,max:320},
         getPlayers: () => [player], playSound() {}, isChunkLoaded: () => true,
         getBlock({x,y,z}) {
-            const id = [x,y,z].join();
+            const id = [this.id,x,y,z].join();
             if (!blocks.has(id)) blocks.set(id,{
-                dimension, location:{x,y,z}, typeId:"minecraft:air",
+                dimension:this, location:{x,y,z}, typeId:"minecraft:air",
                 setType(t) { this.typeId=t; },
                 get isAir() { return this.typeId==="minecraft:air"; },
                 center() { return this.location; },
@@ -33,7 +33,7 @@ function fixture() {
         spawnEntity(typeId,location) {
             const id = String(++serial);
             const properties = new Map();
-            const mob = { id,location,typeId,dimension,isValid:true,
+            const mob = { id,location,typeId,dimension:this,isValid:true,
                 runCommand: () => ({successCount:1}), remove: () => mobs.delete(id),
                 getDynamicProperty: k => properties.get(k),
                 setDynamicProperty: (k,v) => properties.set(k,v)
@@ -44,8 +44,8 @@ function fixture() {
     };
     const reload = () => runInNewContext(code+"\n;({ dungeonLever,kingDied,dungeon })",
         { world, report: (stage,error) => { throw error; } });
-    function room(x,dx,dz) {
-        const at = (u,y,v) => dimension.getBlock({ x:x+dz*u+dx*v, y, z:dz*v-dx*u });
+    function room(x,dx,dz,site=dimension) {
+        const at = (u,y,v) => site.getBlock({ x:x+dz*u+dx*v, y, z:dz*v-dx*u });
         at(0,-1,1).setType("minecraft:chiseled_deepslate");
         for (let u=-7;u<=-5;u++) for (let y=-1;y<=1;y++) at(u,y,10).setType("minecraft:iron_bars");
         return { press: () => reload().dungeonLever(at(0,0,0),player,"minecraft:gilded_blackstone"),
@@ -118,4 +118,24 @@ test("King retry checks every chunk of the throne room at every chunk alignment"
             assert.ok(checked.has(chunk(u,v)));
         }
     }
+});
+
+test("matching coordinates keep separate vaults and legacy Overworld Kings", () => {
+    const { room, dimension, world, mobs, reload } = fixture();
+    const sites = [dimension, {...dimension,id:"minecraft:nether"}, {...dimension,id:"minecraft:the_end"}];
+    const rooms = sites.map(site => room(0,0,1,site));
+    for (const r of rooms) r.press();
+    assert.equal(mobs.size,3);
+    const [old,nether,end] = mobs.values();
+    assert.equal(world.getDynamicProperty("sq:king_0_0_0"), old.id);
+    old.setDynamicProperty("sq:throne", JSON.stringify({x:0,y:0,z:0,dx:0,dz:1}));
+    reload().kingDied({deadEntity:old});
+    assert.deepEqual(rooms.map(r=>r.locked()), [false,true,true]);
+    nether.dimension = sites[2];
+    reload().kingDied({deadEntity:nether});
+    assert.deepEqual(rooms.map(r=>r.locked()), [false,true,true]);
+    rooms[1].press();
+    assert.deepEqual(rooms.map(r=>r.locked()), [false,false,true]);
+    reload().kingDied({deadEntity:end});
+    assert.ok(!rooms[2].locked());
 });

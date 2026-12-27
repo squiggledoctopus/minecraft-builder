@@ -86,6 +86,7 @@ class BuilderTests(unittest.TestCase):
                 self.assertTrue(instructions.is_visible())
                 self.assertTrue(compatibility.is_visible())
                 self.assertTrue(card.get_by_text("No experiments needed.").is_visible())
+                self.assertTrue(card.get_by_text("Using a bed in the Nether or the End").is_visible())
                 self.assertTrue(card.get_by_text("Install on Android or Fire tablets").is_visible())
                 self.assertTrue(card.get_by_text("through a Minecraft Realm").is_visible())
                 self.assertTrue(self.page.evaluate(

@@ -27,6 +27,8 @@ Check that help shows the version you activated and all 13 builds. If you see an
 
 ### Placement
 
+You can run all 13 build commands in the Overworld, Nether or End. Stay there until construction finishes. **Beds explode when used in the Nether or the End.** For daylight gates and beacons, choose an open site in the Overworld. Check water landings and bubble lifts before using them.
+
 **Stand, face, build.** In player chat, run a function while facing the site.
 The nearest cardinal direction wins, even when looking up or down. Exact SE
 and SW ties go south, NE goes east and NW goes west. This applies only to
@@ -62,7 +64,7 @@ Your starting column is never targeted.
 | `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
 
 Most builds are centred. For parkour, reserve **10 blocks left and 36 right**.
-Arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading and require the Overworld. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
+Arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
 
 ### Grand Colosseum · `/function arena`
 
@@ -80,7 +82,7 @@ Bring your own competitors and equipment. Normal spawning rules apply.
 
 ### The Descent · Prison of the Forgotten King · `/function dungeon`
 
-Face a dry Overworld site and leave 24 blocks on each side, 3–100 ahead.
+Face a dry site and leave 24 blocks on each side, 3–100 ahead.
 Construction can overwrite this area. Normally the ruin replaces the ground
 layer and extends 40 more layers down. Allow ten blocks above ground. With
 fewer than 41 replaceable layers above the world bottom, the fortress rises
@@ -121,7 +123,7 @@ outpost replace terrain within the bounds above.
 
 ### The Living Labyrinth · `/function maze`
 
-Face a flat, dry Overworld site under open sky. Allow 40 blocks each side,
+Face a flat, dry site under open sky. Allow 40 blocks each side,
 3–83 ahead, 17 blocks above the ground and two ground layers that can be
 replaced. Keep players outside until the completion message. Leave space
 between adventures. If loading capacity is busy, try again later.
@@ -154,7 +156,7 @@ or the path difficult to reach.
 
 ### The Lost Pyramid · `/function pyramid`
 
-Choose a large, flat, dry site in the Overworld with open sky. Allow 30
+Choose a large, flat, dry site with open sky. Allow 30
 blocks on either side, 3–63 ahead and 38 clear above the surface. The build
 replaces one ground layer and clears the whole rectangle, including the
 forecourt. Stand outside the site while the pack loads it automatically.
@@ -162,7 +164,7 @@ Enter between the guardians. Leave room between separate builds.
 
 ### The Lost Canopy · `/function treehouse`
 
-Choose a flat, dry, frost-free Overworld site. Leave 28 blocks on each
+Choose a flat, dry, frost-free site. Leave 28 blocks on each
 side, 3–59 ahead, 49 blocks of clear height and two ground layers to spare.
 The pack loads the site automatically. Stay outside until construction ends.
 
