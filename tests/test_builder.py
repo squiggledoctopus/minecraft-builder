@@ -121,7 +121,6 @@ class BuilderTests(unittest.TestCase):
                 self.assertTrue(self.generate.is_visible())
                 self.page.get_by_role("link", name="Back to Squiggle Builds").click()
                 self.assertTrue(self.page.locator("#pack-title").evaluate("el => el.matches(':target')"))
-                self.page.get_by_text("Places to explore", exact=True).click()
                 entries = self.page.locator("#guide p")
                 self.assertEqual(entries.count(), self.page.locator(".catalogue li").count())
                 for entry in entries.all():
@@ -131,21 +130,37 @@ class BuilderTests(unittest.TestCase):
                 self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                 self.page.get_by_text("Places to explore", exact=True).click()
 
+                self.assertTrue(self.page.locator("#guide").is_hidden())
+                self.page.get_by_text("Places to explore", exact=True).click()
+
     def test_release_gallery(self):
-        images = self.page.locator(".pack img")
-        self.assertEqual(images.count(), 5)
-        for img in images.all():
-            self.assertTrue(img.get_attribute("alt").strip())
-            self.assertTrue(img.evaluate("el => el.complete && el.naturalWidth > 0"))
-        gallery = self.page.get_by_role("group", name="Gameplay screenshots")
-        links = gallery.get_by_role("link")
-        self.assertEqual(links.count(), 4)
-        for link in links.all():
-            self.assertEqual(link.get_attribute("href"), link.locator("img").get_attribute("src"))
-        for width, columns in [(320, 2), (390, 2), (740, 4), (1280, 4)]:
+        expected = {
+            "arena": ["arena-exterior"], "maze": ["maze-overview"],
+            "dungeon": ["dungeon-prison", "dungeon-guardian"],
+            "atlantis": ["atlantis-exterior", "atlantis-interior"],
+            "treehouse": ["treehouse-exterior", "treehouse-canopy"],
+            "pyramid": ["pyramid-exterior", "pyramid-interior"],
+            "bunker": ["bunker-entrance", "bunker-interior"],
+            "castle": ["castle"], "house": ["cottage"], "skyscraper": ["tower"],
+        }
+        for place in self.page.locator("#guide .place").all():
+            command = place.locator("code").inner_text().split()[-1]
+            links = place.locator(".gallery a").all()
+            self.assertCountEqual([link.get_attribute("href") for link in links],
+                                  [f"images/{name}.jpg" for name in expected.pop(command, [])])
+            for link in links:
+                image = link.locator("img")
+                self.assertEqual(link.get_attribute("href"), image.get_attribute("src"))
+                self.assertTrue(image.get_attribute("alt").strip())
+                self.assertEqual(image.evaluate("el => [el.naturalWidth, el.naturalHeight]"), [808, 360])
+        self.assertFalse(expected)
+        for width in (320, 390, 740, 1280):
             with self.subTest(width=width):
                 self.page.set_viewport_size({"width": width, "height": 800})
-                self.assertEqual(len({link.bounding_box()["x"] for link in links.all()}), columns)
+                self.assertTrue(self.page.locator(".gallery img").evaluate_all("""
+                    images => images.every(img => img.width > 0 &&
+                        Math.abs(img.height - img.width * 360 / 808) < 1)
+                """))
                 self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
     def test_copy_from_generator(self):

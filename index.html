@@ -41,11 +41,10 @@ nav a{padding:10px 0;text-underline-offset:4px;font-size:14px}
 .hero{background:#10433e;color:white;padding:clamp(18px,4vw,36px);display:grid;gap:18px;
  background-image:linear-gradient(90deg,#10433e 30%,transparent),linear-gradient(#ffffff08 2px,transparent 2px),linear-gradient(90deg,#ffffff08 2px,transparent 2px);
  background-size:auto,32px 32px,32px 32px}
-.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:24px}
-.gallery a{display:block;border-radius:10px;background:#102e36;color:white;text-decoration:none}
-.gallery img{width:100%;height:auto;aspect-ratio:16/10;display:block;object-fit:cover;border-radius:10px 10px 0 0}
-.gallery span{display:block;padding:7px 8px;font-size:clamp(12px,2.4vw,14px);font-weight:750;text-align:center}
-.gallery a:hover span{text-decoration:underline}
+.gallery{display:flex;gap:8px;align-items:center}
+.gallery a{flex:1;min-width:0}
+.gallery img{display:block;width:100%;height:auto;border-radius:8px}
+.gallery a:hover img{outline:2px solid var(--green)}
 .emblem{width:86px;height:auto;border-radius:16%;justify-self:center}
 .hero h2{font-size:clamp(27px,6.8vw,60px);letter-spacing:-.055em;font-weight:900;line-height:1.08;margin:6px 0}
 .tagline{font-size:clamp(18px,3vw,26px);font-weight:800;color:#ffda78;letter-spacing:-.03em}
@@ -72,8 +71,9 @@ details ol{margin:0 0 14px}
 details li{margin-top:5px}
 details p{margin-bottom:12px}
 #guide h3{margin:18px 0 8px;color:var(--green)}
+#guide .place{margin-bottom:12px}
 #guide code{margin:2px 0}
-#guide p+p{border-top:1px solid var(--line);padding-top:10px}
+#guide .place+.place{border-top:1px solid var(--line);padding-top:10px}
 #builder,#results{max-width:740px;margin:28px auto 0}
 #builder{scroll-margin:16px;border-top:8px solid #30669b}
 #builder .kicker{color:#295d8e}
@@ -81,7 +81,9 @@ details p{margin-bottom:12px}
 @media(min-width:740px){
  .hero{grid-template-columns:1.6fr 1fr;align-items:center}
  .hero .emblem{grid-area:1/2/4/3;width:100%;box-shadow:0 4px 0 #072b2c}
- .gallery{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .place{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+ .place p:only-child{grid-column:1/-1}
+ .place p{margin:0}
  .overview{grid-template-columns:1.2fr 1fr;gap:32px}
 }
 @media(min-width:920px){
@@ -127,12 +129,6 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 </div>
 </div>
 <div class="inside">
-<div class="gallery" role="group" aria-label="Gameplay screenshots">
-<a href="images/castle.webp"><img src="images/castle.webp" width="2424" height="1080" alt="Four turquoise towers around the courtyard of Crownwater Castle"><span>Crownwater Castle</span></a>
-<a href="images/cottage.webp"><img src="images/cottage.webp" width="2424" height="1080" alt="Timber cottage with a steep gable and flower boxes by the door"><span>Lantern Cottage</span></a>
-<a href="images/treehouse.webp"><img src="images/treehouse.webp" width="2424" height="1080" alt="Lantern-lit treehouse with stairs winding up the trunk"><span>Original treehouse</span></a>
-<a href="images/tower.webp"><img src="images/tower.webp" width="2424" height="1080" alt="Squiggle Tower with illuminated balconies at night"><span>Squiggle Tower</span></a>
-</div>
 <div class="overview">
 <div>
 <h3>13 instant builds</h3>
@@ -172,25 +168,86 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 <p>Install on Android or Fire tablets. On PS5, play through a Minecraft Realm with the pack enabled and operator permissions.</p>
 <p>Bedrock on iOS and Windows may also work. PS5, Xbox and Switch can’t install the pack directly.</p>
 </details>
-<details>
+<details open>
 <summary>Places to explore</summary>
 <div id="guide">
 <h3>Adventures and games</h3>
+<div class="place">
 <p><strong>Dungeon · The Descent</strong> <code>/function dungeon</code><br>Slip past the three-headed guardian and face the Lost King for a chance at his treasure.</p>
+<div class="gallery">
+<a href="images/dungeon-guardian.jpg"><img src="images/dungeon-guardian.jpg" width="808" height="360" alt="Three glowing faces guarding the dungeon bridge"></a>
+<a href="images/dungeon-prison.jpg"><img src="images/dungeon-prison.jpg" width="808" height="360" alt="Iron bars and lava in the dungeon prison"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>Maze · The Living Labyrinth</strong> <code>/function maze</code><br>Find four seals in a new maze each time. Build under open sky so shortcuts shift with the sun.</p>
+<div class="gallery">
+<a href="images/maze-overview.jpg"><img src="images/maze-overview.jpg" width="808" height="360" alt="The four coloured quarters of the Living Labyrinth"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>Arena · The Grand Colosseum</strong> <code>/function arena</code><br>Enter through the gladiator tunnels for a duel with friends or cheer from the royal box.</p>
+<div class="gallery">
+<a href="images/arena-exterior.jpg"><img src="images/arena-exterior.jpg" width="808" height="360" alt="Lanterns around the Grand Colosseum at sunset"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>The Lost Pyramid</strong> <code>/function pyramid</code><br>Solve the tomb’s puzzles to light the summit beacon.</p>
+<div class="gallery">
+<a href="images/pyramid-exterior.jpg"><img src="images/pyramid-exterior.jpg" width="808" height="360" alt="The Lost Pyramid at sunset"></a>
+<a href="images/pyramid-interior.jpg"><img src="images/pyramid-interior.jpg" width="808" height="360" alt="A torchlit passage inside the pyramid"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>Parkour · Sky Circuit</strong> <code>/function parkour</code><br>Leap from emerald to gold in 29 jumps. Check the pool before you jump.</p>
+</div>
 <h3>Homes and hideouts</h3>
+<div class="place">
 <p><strong>Atlantis · The Forgotten City</strong> <code>/function atlantis</code><br>Swim at the surface of deep, open water to build a city beneath the waves. Look for the hidden swim exit.</p>
+<div class="gallery">
+<a href="images/atlantis-exterior.jpg"><img src="images/atlantis-exterior.jpg" width="808" height="360" alt="Atlantis beneath the waves beside its surface dock"></a>
+<a href="images/atlantis-interior.jpg"><img src="images/atlantis-interior.jpg" width="808" height="360" alt="Glass walls and bookshelves inside Atlantis"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>Treehouse · The Lost Canopy</strong> <code>/function treehouse</code><br>Ride the bubble lift to three treetop homes and a waterfall lookout.</p>
+<div class="gallery">
+<a href="images/treehouse-canopy.jpg"><img src="images/treehouse-canopy.jpg" width="808" height="360" alt="Looking down on the treehouse deck among the leaves"></a>
+<a href="images/treehouse-exterior.jpg"><img src="images/treehouse-exterior.jpg" width="808" height="360" alt="The Lost Canopy rising above the forest"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>The Last Bunker</strong> <code>/function bunker</code><br>Power up your secret headquarters and tend an underground farm. Choose dry land to avoid flooding.</p>
+<div class="gallery">
+<a href="images/bunker-entrance.jpg"><img src="images/bunker-entrance.jpg" width="808" height="360" alt="Bunker entrance set into a grassy hillside"></a>
+<a href="images/bunker-interior.jpg"><img src="images/bunker-interior.jpg" width="808" height="360" alt="Colour-coded corridors around the bunker hub"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>House · Lantern Cottage</strong> <code>/function house</code><br>Follow the flowers to a cosy cottage with a reading loft.</p>
+<div class="gallery">
+<a href="images/cottage.jpg"><img src="images/cottage.jpg" width="808" height="360" alt="Timber cottage with a steep gable and flower boxes"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>Village</strong> <code>/function village</code><br>Wander between four cottages, wheat fields and the village well.</p>
+</div>
 <h3>Landmarks</h3>
+<div class="place">
 <p><strong>Crownwater Castle</strong> <code>/function castle</code><br>Patrol the four towers or follow the red carpet to the throne.</p>
+<div class="gallery">
+<a href="images/castle.jpg"><img src="images/castle.jpg" width="808" height="360" alt="Four turquoise towers around the courtyard of Crownwater Castle"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>Skyscraper · Squiggle Tower</strong> <code>/function skyscraper</code><br>Ride the bubble lift to the rooftop pool and take the stairs down.</p>
+<div class="gallery">
+<a href="images/tower.jpg"><img src="images/tower.jpg" width="808" height="360" alt="Squiggle Tower with illuminated balconies at night"></a>
+</div>
+</div>
+<div class="place">
 <p><strong>Bridge</strong> <code>/function bridge</code><br>Stand on the bank and face across the water to build a lantern-lit crossing.</p>
+</div>
 </div>
 </details>
 </div>
