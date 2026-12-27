@@ -67,7 +67,7 @@ Tagline: **Big builds. Tiny commands.**
 - Use stable Bedrock APIs without experiments. Verify the minimum engine version against Mojang's release metadata and assess compatibility across the whole pack.
 - Capture the invoking player's position, dimension and heading before waiting. Load only intersecting chunks, verify readiness before writing, and release promptly. Avoid background loops and permanent ticking areas.
 - Serialize requests, bound the wait, isolate request IDs and clean up on errors, disconnects and late resolution. A timed-out request must never build or release another request's area.
-- Quiet success means no unnecessary technical logging. Every structure gives one friendly player message after successful construction, following `Squiggle Builds: <name> complete!` with an optional gameplay hint.
+- Quiet success means no unnecessary technical logging. Every structure gives one friendly player message after successful construction, following `Squiggle Builds: <name> complete!` with at most one short, spoiler-free invitation. Leave walkthroughs and construction details out of completion messages.
 - For asynchronous builds, wait for the placement acknowledgement. Never announce completion on dispatch, failure, cancellation, timeout or late resolution. Give concise, actionable player errors.
 - Direct diagnostics to Minecraft’s native Content Log. Keep debug details opt-in. Never log player data, add telemetry or change global game settings to suppress Minecraft’s own command feedback.
 - Exercise loading, rotation, failure and cleanup paths. Confirm real engine behaviour separately from simulated API tests.
@@ -121,6 +121,7 @@ When the owner reports a successful or failed playtest, reconcile the product co
 
 ## User experience
 
+- Keep `/function help` readable on mobile. Show each public build command once with a short, inviting description on the same line. Include one overwrite and backup warning and only essential placement tips. Leave out measurements, counts, puzzle solutions and walkthroughs.
 - Keep the website playful, compact and easy to understand.
 - Lead with flagship experiences. Give each build its command and a short description of what players can do. Include site guidance only when it materially affects play or safety.
 - Keep dimensions, offsets and technical placement details in the README. Keep engineering and verification notes in DEVELOPMENT.md. Avoid repeating either on the public site.

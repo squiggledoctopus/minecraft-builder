@@ -14,7 +14,7 @@ const code = source("construction").replaceAll("export function", "function") +
     source("bunker").replace(/^import .*$/gm, "").replace("export const", "const") +
     source("main").replace(/^import .*$/gm, "");
 
-const completion = "Squiggle Builds: pyramid complete! Walk between the guardians to enter the Lost Pyramid.";
+const completion = "Squiggle Builds: pyramid complete! The Lost Pyramid awaits!";
 
 function fixture() {
     const areas = new Set(), requests = [], logs = [], probes = [], timers = new Map();

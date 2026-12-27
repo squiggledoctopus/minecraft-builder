@@ -45,13 +45,13 @@ const atlantis = {
         loot.setItem(11, new ItemStack("minecraft:nautilus_shell", 8));
         loot.setItem(15, new ItemStack("minecraft:prismarine_crystals", 16));
     },
-    hint: "Climb to the dock. Drop on blue, ride bubbles on green or use the centre ladder."
+    hint: "Dive into Atlantis!"
 };
 
 const arena = {
     name: "arena", side: [-42,42], forward: [3,71], height: [-1,26],
     plan: () => ({ floor: 0, phases: ["raise"] }),
-    hint: "Take the side stairs for the stands or follow the red path to the cells. Fighter gates are at either end."
+    hint: "Let the games begin!"
 };
 
 const treehouse = {
@@ -63,7 +63,7 @@ const treehouse = {
             throw Error("Missing waterfall source");
         }
     },
-    hint: "Follow the lanterns into the roots. Check for bubbles before riding up. Take the stairs down."
+    hint: "Explore the canopy!"
 };
 
 const pyramid = {
@@ -80,7 +80,7 @@ const pyramid = {
         inventory.setItem(11, new ItemStack("minecraft:emerald", 8));
         inventory.setItem(15, new ItemStack("minecraft:diamond", 3));
     },
-    hint: "Walk between the guardians to enter the Lost Pyramid."
+    hint: "The Lost Pyramid awaits!"
 };
 
 const builds = new Map(

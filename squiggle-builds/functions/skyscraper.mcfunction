@@ -384,4 +384,4 @@ setblock ~9 ~47 ~15 minecraft:emerald_block
 fill ~9 ~-2 ~15 ~9 ~-1 ~15 minecraft:wall_sign ["facing_direction"=5]
 fill ~9 ~-2 ~16 ~9 ~47 ~16 minecraft:water
 setblock ~9 ~-3 ~16 minecraft:soul_sand
-say Squiggle Builds: skyscraper complete! Gold stairs reach every floor and the roof pool. Emerald steps lead to the express lift. Check for bubbles first. Descend by stairs.
+say Squiggle Builds: skyscraper complete! Enjoy the view!
