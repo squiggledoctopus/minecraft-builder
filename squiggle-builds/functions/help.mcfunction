@@ -1,4 +1,4 @@
-say {pack_name}: Face the build site (nearest cardinal). Bridge and bunker path start 1 block ahead, others 3. Check above and below. Use a clear area in a test world. Builds can overwrite blocks!
+say {pack_name}: Face the build site (nearest cardinal). Bridge and bunker path start 1 block ahead, others 3. Check above and below. Use a clear area in a test world. Builds can overwrite blocks! Using beds in the Nether or End causes explosions!
 say /function castle
 say /function maze
 say /function pyramid
@@ -17,7 +17,7 @@ say The Descent: 49 wide x 98 deep. Replaces 41 layers below or rises on shallow
 say Atlantis: swim at the surface of deep, open water for the best views. Allow 57 wide x 58 deep. Climb to the dock, drop on blue and ride bubbles on green.
 say Living Labyrinth: flat, dry 81 x 81 under open sky. Allow 17 high and 2 below. Light four seals. Each maze is new!
 say Last Bunker: allow 37 wide x 40 ahead. Follow the lanterns to the iron door. Overwrites terrain and can flood.
-say Lost Pyramid: allow 61 wide x 61 deep, clear 38 high on level ground. Replaces one layer below. Use flat Overworld land with open sky.
+say Lost Pyramid: allow 61 wide x 61 deep, clear 38 high on level ground. Replaces one layer below. Use open sky for the beacon.
 say Lost Canopy: flat dry land, 57 x 57, clear 49 high and 2 below. Avoid frost. Follow lanterns into the roots.
 say Squiggle Tower: flat 21 x 21, clear 56 high and 3 below. Gold marks stairs to the pool. Check bubbles before using the emerald lift.
 say Crownwater Castle: 39 x 39, clear 24 high on level ground. Replaces one ground layer. Side stairs lead to the towers.

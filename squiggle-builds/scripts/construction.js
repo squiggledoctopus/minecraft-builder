@@ -94,8 +94,8 @@ export function construction(system, world) {
             if (plan.seed !== undefined) debug("Maze seed " + plan.seed);
             from.y += plan.floor;
             to.y += plan.floor;
-            if (dimension.id !== "minecraft:overworld" || from.y < min || to.y >= max || from.y > to.y) {
-                return player.sendMessage("Choose a flat Overworld site with room above and below.");
+            if (from.y < min || to.y >= max || from.y > to.y) {
+                return player.sendMessage("This build needs more vertical space. Try a different height.");
             }
             manager = world.tickingAreaManager;
             if (!manager.hasCapacity(site.bounds)) {
@@ -128,7 +128,7 @@ export function construction(system, world) {
 
             if (!player.isValid) return;
             if (player.dimension.id !== dimension.id) {
-                return player.sendMessage("Build cancelled. Return to the Overworld and try again.");
+                return player.sendMessage("Build cancelled because you changed dimensions. Try again.");
             }
             // The bunker path starts in the next block. Allow standing on
             // the edge of the original block while the path is placed.

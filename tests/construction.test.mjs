@@ -856,3 +856,23 @@ test("Colosseum captures its rectangular footprint and heading on shallow chunk 
         }
     }
 });
+
+test("bunkers use the local dimension and its height limits", async () => {
+    for (const [id,max] of [["minecraft:nether",128],["minecraft:the_end",256]]) {
+        const f = bunkerSite(max-1);
+        Object.assign(f.dimension, { id, heightRange: { min:0, max } });
+        f.bunker();
+        const { bounds, ready } = f.requests[0];
+        assert.equal(bounds.dimension, f.dimension);
+        assert.equal(bounds.to.y, max-1);
+        ready();
+        await setImmediate();
+        assert.match(f.player.messages[0], /bunker complete!/);
+        f.clean();
+
+        f.start(f.player,"squiggle:arena");
+        assert.equal(f.requests.length,1);
+        assert.match(f.player.messages.at(-1), /vertical space/);
+        f.clean();
+    }
+});
