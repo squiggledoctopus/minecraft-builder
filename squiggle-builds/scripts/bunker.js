@@ -22,5 +22,5 @@ function verifyFarm(at, { floor }) {
 export const bunker = {
     verify: verifyFarm,
     name: "bunker", side: [-18, 18], forward: [1, 40], height: [0, 10], plan,
-    hint: "Pull the lever on the gold doorframe. The lamp lights when the door opens."
+    hint: "Head inside!"
 };

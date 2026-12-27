@@ -42,24 +42,31 @@ class PackTests(unittest.TestCase):
         with ZipFile(DOWNLOAD) as archive:
             lines = archive.read("functions/help.mcfunction").decode().splitlines()
             name = json.loads(archive.read("manifest.json"))["header"]["name"]
-        self.assertTrue(lines[0].startswith(f"say {name}:"))
-        for warning in ("clear area", "test world", "overwrite"):
-            self.assertIn(warning, lines[0])
-        self.assertCountEqual([line for line in lines if line.startswith("say /function ")],
-                              [f"say /function {build}" for build in BUILDS])
-        for title, size in (("Grand Colosseum", "85 wide x 69 deep"), ("The Descent", "49 wide x 98 deep"),
-                            ("Atlantis", "57 wide x 58 deep"), ("Living Labyrinth", "81 x 81"),
-                            ("Last Bunker", "37 wide x 40 ahead"), ("Lost Pyramid", "61 wide x 61 deep"),
-                            ("Lost Canopy", "57 x 57"), ("Squiggle Tower", "21 x 21"),
-                            ("Crownwater Castle", "39 x 39"), ("house", "15 wide x 17 deep"),
-                            ("village", "41 x 38"), ("Parkour", "33 ahead x 47 across")):
-            with self.subTest(title=title):
-                self.assertTrue(any(title in line and size in line for line in lines))
+        messages = []
+        for line in lines:
+            self.assertTrue(line.startswith("tellraw @s "))
+            message = json.loads(line.removeprefix("tellraw @s "))["rawtext"][0]["text"]
+            self.assertNotIn("\n", message)
+            self.assertLessEqual(len(message), 68)
+            messages.append(message)
+        self.assertEqual(messages[0], name)
+        self.assertIn("overwrite", messages[1])
+        self.assertIn("Back up", messages[1])
+        commands = []
+        for entry in messages[2:]:
+            command, _, description = entry.partition(" - ")
+            self.assertTrue(description.strip())
+            self.assertNotRegex(description, r"\d")
+            commands.append(command)
+        self.assertCountEqual(commands, [f"/function {build}" for build in BUILDS])
+        descriptions = dict(zip(commands, messages[2:]))
+        self.assertIn("surface of deep, open water", descriptions["/function atlantis"])
+        self.assertIn("bank and face across", descriptions["/function bridge"])
 
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:
             course = archive.read("functions/parkour.mcfunction")
-            self.assertIn(b"Emerald to gold, 29 jumps", course)
+            self.assertIn(b"Race from emerald to gold!", course)
             self.assertNotIn(b"minecraft:lava", course)
 
     def test_pyramid_entry_and_tagged_return(self):
@@ -99,4 +106,4 @@ class PackTests(unittest.TestCase):
             self.assertEqual(json.loads(archive.read("manifest.json")), expected)
             template = (SOURCE / "functions/help.mcfunction").read_text()
             self.assertEqual(archive.read("functions/help.mcfunction").decode(),
-                             template.format(pack_name=expected["header"]["name"]))
+                             template.replace("{pack_name}", expected["header"]["name"]))

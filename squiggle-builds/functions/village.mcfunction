@@ -22,4 +22,4 @@ fill ~20 ~-1 ~28 ~22 ~-1 ~34 minecraft:farmland
 fill ~24 ~-1 ~28 ~26 ~-1 ~34 minecraft:farmland
 fill ~20 ~ ~28 ~22 ~ ~34 minecraft:wheat
 fill ~24 ~ ~28 ~26 ~ ~34 minecraft:wheat
-say Squiggle Builds: village complete! Explore four two-storey cottages, the well and the farm.
+say Squiggle Builds: village complete! Make yourself at home!

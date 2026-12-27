@@ -40,7 +40,7 @@ export const dungeon = {
             }
         }
     },
-    hint: "Descend the spiral. Follow the violet stones to the altar. The golden lever challenges the King."
+    hint: "Dare to descend?"
 };
 
 // Coordinates relative to the lever, oriented by its neighbouring carved stone.

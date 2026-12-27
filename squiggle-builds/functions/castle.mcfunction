@@ -414,4 +414,4 @@ fill ~21 ~1 ~31 ~21 ~3 ~31 minecraft:gold_block
 setblock ~21 ~1 ~30 minecraft:gold_block
 fill ~23 ~1 ~31 ~23 ~3 ~31 minecraft:gold_block
 setblock ~23 ~1 ~30 minecraft:gold_block
-say Squiggle Builds: castle complete! Cross the courtyard to the throne or climb the side stairs to the towers.
+say Squiggle Builds: castle complete! Your throne awaits!

@@ -93,4 +93,4 @@ fill ~8 ~-1 ~-4 ~8 ~ ~-3 minecraft:stone_bricks
 fill ~9 ~-1 ~-4 ~9 ~1 ~-3 minecraft:stone_bricks
 fill ~10 ~-1 ~-4 ~10 ~2 ~-3 minecraft:stone_bricks
 fill ~11 ~-1 ~-4 ~11 ~3 ~-3 minecraft:stone_bricks
-say Squiggle Builds: parkour complete! Emerald to gold, 29 jumps. White stairs restart. Walk off the lit gold edge into water.
+say Squiggle Builds: parkour complete! Race from emerald to gold!

@@ -147,7 +147,7 @@ export function activateSeal(system, player, block) {
 export const maze = {
     name: "maze", side: [-40,40], forward: [3,83], height: [-2,16],
     plan: mazePlan, checkGround, verify: verifyMaze, furnish: supplyMaze,
-    hint: "Light all four seals! Look for gold shortcuts by day and amethyst by night."
+    hint: "Can you find your way out?"
 };
 
 // A short, finite sequence of rising trails and expanding bursts. Vanilla
