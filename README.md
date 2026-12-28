@@ -1,6 +1,6 @@
 # Minecraft Builder
 
-[Open Minecraft Builder](https://squiggledoctopus.github.io/minecraft-builder/) · [Download Squiggle Builds](https://squiggledoctopus.github.io/minecraft-builder/downloads/SquiggleBuilds.mcpack) · [Build and test](DEVELOPMENT.md)
+[Open Minecraft Builder](https://squiggledoctopus.github.io/minecraft-builder/) · [Download Squiggle Builds](https://squiggledoctopus.github.io/minecraft-builder/downloads/SquiggleBuilds.mcpack) · [Architecture](ARCHITECTURE.md) · [Build and test](DEVELOPMENT.md)
 
 Choose **Squiggle Builds** for 13 ready-made structures in Minecraft Bedrock, or use the [Command Generator](#command-generator) in your browser for custom fills. The generator works without installing the pack. Both tools are unofficial SquiggleDoctopus projects, unaffiliated with Mojang or Microsoft.
 
