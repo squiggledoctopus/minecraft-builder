@@ -4,14 +4,16 @@
 
 Choose **Squiggle Builds** for 13 ready-made structures in Minecraft Bedrock, or use the [Command Generator](#command-generator) in your browser for custom fills. The generator works without installing the pack. Both tools are unofficial SquiggleDoctopus projects, unaffiliated with Mojang or Microsoft.
 
-## Squiggle Builds 1.0.3
+## Squiggle Builds 1.1.0
 
 Requires Minecraft Bedrock 26.10 or later for the whole pack. Leave experiments off.
 You can install on Android and Fire tablets. On PS5, join a Realm with the pack enabled and operator permissions. Consoles cannot import the pack directly. Windows and iOS are unverified.
 
 ### Before installing
 
-Back up your worlds. If you have an older development pack, avoid duplicate
+Back up your worlds. **Updating from Squiggle Builds 1.0?** Try the import on a copy of your world first. Import the new file without removing the old pack. Existing worlds may keep using 1.0.3. In each world you want to update, open **Behaviour Packs → My Packs**, activate **Squiggle Builds 1.1.0** and check `/function help` in chat. Both versions may appear in the list. Existing structures keep their original designs. Try the new commands away from anything you want to keep.
+
+If you have an older development pack, avoid duplicate
 commands by deactivating Instant Builds or PaulCraft in each world’s
 **Behaviour Packs**, then remove those packs under **Settings → Storage → Behaviour Packs**.
 Removing a pack leaves existing structures in place.
@@ -19,11 +21,13 @@ Removing a pack leaves existing structures in place.
 ### Install
 
 1. Open the downloaded `.mcpack` with Minecraft Bedrock and wait for the import result.
-2. Create a disposable Creative world. In its settings, open **Behaviour Packs → My Packs**, select **Squiggle Builds 1.0.3** and activate it. Check the active packs before entering the world.
+2. Create a disposable Creative world. In its settings, open **Behaviour Packs → My Packs**, select **Squiggle Builds 1.1.0** and activate it. Check the active packs before entering the world.
 3. Enable cheats in your Creative world and make sure you have command permissions. Cheats may disable achievements.
-4. Type `/function help` in player chat, then try one command from the table in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
+4. Type `/function help` in player chat, then try `/function castle` in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
 
 Check that help shows the version you activated and all 13 builds. If you see an older version, check which packs are active in that world.
+
+For Atlantis, swim at the surface of deep, open water. For a bridge, stand on the bank and face across.
 
 ### Placement
 
@@ -65,6 +69,9 @@ Your starting column is never targeted.
 
 Most builds are centred. For parkour, reserve **10 blocks left and 36 right**.
 Arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
+
+<details>
+<summary>Build guides and puzzle hints (spoilers)</summary>
 
 ### Grand Colosseum · `/function arena`
 
@@ -245,6 +252,8 @@ lit checkpoints after jumps 10 and 18. They are open practice entrances.
 Friends can take the stone steps on the left to the glass-fronted stand.
 At the finish, walk off the two lanterns on the edge into the glowing pool target.
 Use a normal walk and avoid sprinting past the water.
+
+</details>
 
 ## Command Generator
 
