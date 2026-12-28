@@ -239,6 +239,10 @@ verify Bedrock parsing, jump timing, fluid updates or device performance.
 
 ## Reported playtests
 
+**1.1.0 PS5 multiplayer.** The owner joined a world with the pack enabled
+and successfully ran build functions on PS5. The host type, Bedrock version
+and individual commands were unspecified. A Realm upgrade remains unverified.
+
 **1.0.3 to 1.1.0 upgrade.** The owner reported that an existing world kept
 1.0.3 active after import. Manually activating 1.1.0 switched that world
 to the candidate and testing went well. A new world listed both versions
