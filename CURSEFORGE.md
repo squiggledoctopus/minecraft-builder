@@ -43,7 +43,7 @@ Squiggle Builds is a free behaviour pack for Minecraft Bedrock with 13 ready-mad
 ## Getting started
 
 1. Download and open the `.mcpack` file.
-2. Activate Squiggle Builds under Behaviour Packs in your world settings.
+2. In each world’s settings, open Behaviour Packs and activate Squiggle Builds 1.1.0. If both versions appear, choose 1.1.0.
 3. Enable cheats and make sure you have command permissions.
 4. Open the in-game chat.
 5. Type `/function help` to see all available builds.
@@ -75,5 +75,5 @@ Happy building!
 - Improved construction messages and simpler in-game help.
 - All existing public build commands retained; 13 builds in total.
 
-Requires Minecraft Bedrock 26.10 or later. No experiments needed. Previously placed structures are not automatically redesigned when you update.
+Requires Minecraft Bedrock 26.10 or later. No experiments needed. Existing worlds may keep using 1.0.3 until you activate 1.1.0 in Behaviour Packs. Previously placed structures are not automatically redesigned when you update.
 ```

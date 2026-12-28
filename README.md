@@ -11,7 +11,7 @@ You can install on Android and Fire tablets. On PS5, join a Realm with the pack 
 
 ### Before installing
 
-Back up your worlds. **Updating from Squiggle Builds 1.0?** Try the import on a copy of your world first. Leave the original pack active, open the new file and check the active version with `/function help`. Existing structures keep their original designs. Try the new commands away from anything you want to keep.
+Back up your worlds. **Updating from Squiggle Builds 1.0?** Try the import on a copy of your world first. Import the new file without removing the old pack. Existing worlds may keep using 1.0.3. In each world you want to update, open **Behaviour Packs → My Packs**, activate **Squiggle Builds 1.1.0** and check `/function help` in chat. Both versions may appear in the list. Existing structures keep their original designs. Try the new commands away from anything you want to keep.
 
 If you have an older development pack, avoid duplicate
 commands by deactivating Instant Builds or PaulCraft in each world’s

@@ -239,6 +239,13 @@ verify Bedrock parsing, jump timing, fluid updates or device performance.
 
 ## Reported playtests
 
+**1.0.3 to 1.1.0 upgrade.** The owner reported that an existing world kept
+1.0.3 active after import. Manually activating 1.1.0 switched that world
+to the candidate and testing went well. A new world listed both versions
+and allowed either to be selected. Device, Bedrock version and individual
+gameplay checks were not specified. This was not a clean-profile or Realm
+verification.
+
 The owner has played on Android and Fire tablets and on PS5 through a
 Realm with the pack enabled and operator permissions. This does not establish
 direct console installation, iOS or Windows testing, or coverage of every
