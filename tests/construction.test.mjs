@@ -877,3 +877,46 @@ test("bunkers use the local dimension and its height limits", async () => {
         f.clean();
     }
 });
+
+test("volcano pulses stay local, ignore overlapping pulls and replay after reload", async () => {
+    const dark = "minecraft:red_glazed_terracotta", light = "minecraft:shroomlight";
+    function chamber(id) {
+        const cells = new Map();
+        const dimension = {
+            id, playSound() {}, spawnParticle() {},
+            getBlock({x,y,z}) { return cells.get([x,y,z].join()); }
+        };
+        function put(x, y, z, typeId) {
+            const b = { typeId, setType(value) { this.typeId = value; } };
+            cells.set([x,y,z].join(), b);
+            return b;
+        }
+        const base = put(0,-1,0,"minecraft:ancient_debris");
+        const block = { dimension, location:{x:0,y:0,z:0}, below:()=>base };
+        put(0,-2,0,"minecraft:lodestone");
+        put(1,-2,0,"minecraft:gilded_blackstone");
+        put(8,-1,0,"minecraft:crying_obsidian");
+        const core = put(8,0,0,dark);
+        const floor = put(0,-2,2,dark);
+        const replaced = put(8,4,0,"minecraft:diamond_block");
+        return { block, core, floor, replaced };
+    }
+    const a = chamber("overworld"), b = chamber("nether");
+    const waits = [];
+    const load = () => runInNewContext(source("volcano").replace(/^import .*$/gm,"")
+        .replace("export ", "") + "\nawaken", {
+        system:{ async waitTicks(t) { waits.push(t); } }
+    });
+    const pull = load();
+    await Promise.all([pull(a.block), pull(a.block), pull(b.block)]);
+    assert.equal(waits.filter(t => t===6).length,20);
+    for (const site of [a,b]) {
+        assert.equal(site.core.typeId,light);
+        assert.equal(site.floor.typeId,light);
+        assert.equal(site.replaced.typeId,"minecraft:diamond_block");
+    }
+    await load()(a.block);
+    assert.equal(a.core.typeId,dark);
+    assert.equal(a.floor.typeId,dark);
+    assert.equal(b.core.typeId,light);
+});

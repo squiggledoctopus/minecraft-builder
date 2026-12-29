@@ -103,8 +103,9 @@ def camp(p):
         for j in range(5):
             p.box(x-5+j,4+j,4,x+5-j,4+j,13,"dark_oak_planks")
         p.put(x,3,6,'lantern ["hanging"=true]')
-        p.put(x,0,11,"barrel")
-        p.put(x,1,11,"lantern")
+        stand = x if x < 0 else x+2
+        p.put(stand,0,11,"barrel")
+        p.put(stand,1,11,"lantern")
     for x in (-12,-8):
         p.lines.append(f"structure load squiggle:beds_north {p.point(x,0,9)}")
     for i,block in enumerate(["furnace","crafting_table","smithing_table","stonecutter_block"]):

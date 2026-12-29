@@ -25,7 +25,8 @@ class SleepingGiant(unittest.TestCase):
                     if "lantern" in line:
                         x,y,z = (int(t[1:]) for t in line.split()[1:4])
                         self.assertIn("lantern", w[x,y,z], line)
-                        self.assertNotEqual(w[x,y+(1 if "hanging" in line else -1),z], "air")
+                        support = w[x,y+(1 if "hanging" in line else -1),z]
+                        self.assertNotIn(support, ("air","stonecutter_block"), line)
 
     def walk(self, w):
         # Footpath centre, including the blind turn, both descents and east exit.

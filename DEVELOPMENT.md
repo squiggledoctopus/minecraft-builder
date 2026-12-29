@@ -311,3 +311,25 @@ can mine through blocks in Survival.
   and defeat one King. Only his vault should open. Loot it and reload again.
 - Check the second King, missing-mob retry, sealed lava channels, walkable
   shortcut without a kill and a single victory message.
+
+## The Sleeping Giant prototype
+
+`volcano.py` builds above the starting ground to leave room for the cavern in
+shallow worlds. The highest cleared block is 49 above the player. The footprint
+matches the maze's chunk budget. The main and return stairs share the camp,
+so neither the lever nor a teleport is needed to leave.
+
+The pedestal, floor and core base identify the mechanism and its orientation.
+`volcano.js` responds to either lever edge. A short sequence visits only the
+matching floor and shaft insets. The core block records the current light
+state. A temporary lock per dimension and pedestal prevents overlapping
+pulses. No player tracking or idle timer is needed.
+
+For acceptance, build on separate clear sites at dusk and in daylight.
+Use Survival with flight and auto-jump off. Check the mine entrance from
+camp, the first clear view of the temple from the broken track and the
+view up the shaft. Walk both paths in reverse. Inspect the lake, vents
+and wooden supports after several minutes with fire spread enabled.
+Check the sound and lighting from the lever and balcony. Try both players
+at once, leave and reload, then trigger again. Confirm another volcano
+stays dormant. Record device, Bedrock version and any poor sightlines.
