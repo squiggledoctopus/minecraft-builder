@@ -83,6 +83,12 @@ class SleepingGiant(unittest.TestCase):
             self.assertEqual(w[x,y,z],kind)
             self.assertEqual(w[x,y-1,z],"redstone_block" if i<len(route)-7 and i%5==0 else volcano.DARK)
 
+        for x in range(-23,-17):
+            for z in (7,9,10):
+                self.assertNotEqual(w[x,-1,z],"air")
+                for y in range(3):
+                    self.assertEqual(w[x,y,z],"air")
+
     def check_lava(self, w):
         for y in range(4,41):
             self.assertEqual(w[0,y,46],"lava")

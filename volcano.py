@@ -212,8 +212,10 @@ def railway(p):
         if i<len(route)-7 and i%5==0:
             p.put(x,y-1,z,"redstone_block")
     p.put(6,3,42,DARK)
-    p.box(-25,0,7,-17,0,9,DARK)
-    p.box(-25,0,10,-18,0,10,STAIRS.format(3))
+    # Keep both sides of the raised brakes open. A dismount can place
+    # the rider at the base of the rail bed, one below its top.
+    p.air(-25,0,6,-17,3,7)
+    p.air(-25,0,9,-17,3,12)
     p.put(-17,1,8,DARK)
     p.put(-17,2,8,"lantern")
     # Ordinary curves between powered runs. The last six rails are brakes.
