@@ -12,6 +12,7 @@ const code = source("construction").replaceAll("export function", "function") +
     source("maze").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("dungeon").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("bunker").replace(/^import .*$/gm, "").replace("export const", "const") +
+    source("volcano").replace(/^import .*$/gm, "").replace("export ", "") +
     source("main").replace(/^import .*$/gm, "");
 
 const completion = "Squiggle Builds: pyramid complete! The Lost Pyramid awaits!";

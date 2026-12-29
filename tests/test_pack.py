@@ -10,7 +10,7 @@ from build_pack import build_pack
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "squiggle-builds"
 DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
-BUILDS = {"bridge", "atlantis", "maze", "bunker", "pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "arena", "village", "house"}
+BUILDS = {"bridge", "atlantis", "maze", "bunker", "pyramid", "skyscraper", "castle", "parkour", "dungeon", "treehouse", "volcano", "arena", "village", "house"}
 
 
 class PackTests(unittest.TestCase):
@@ -88,11 +88,11 @@ class PackTests(unittest.TestCase):
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
         files.extend(f"structures/squiggle/beds_{d}.mcstructure" for d in ("north", "east", "south", "west"))
         with ZipFile(DOWNLOAD) as archive:
-            files.extend(["scripts/main.js", "scripts/dungeon.js", "scripts/construction.js", "scripts/bunker.js", "scripts/maze.js", "scripts/labyrinth.js"])
+            files.extend(["scripts/main.js", "scripts/dungeon.js", "scripts/construction.js", "scripts/bunker.js", "scripts/maze.js", "scripts/labyrinth.js", "scripts/volcano.js"])
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for script in (SOURCE / "scripts").glob("*.js"):
                 self.assertEqual(archive.read("scripts/" + script.name), script.read_bytes())
-            for name in BUILDS - {"dungeon", "pyramid", "bunker", "atlantis", "maze", "treehouse", "arena"}:
+            for name in BUILDS - {"dungeon", "pyramid", "bunker", "atlantis", "maze", "treehouse", "volcano", "arena"}:
                 self.assertIn(f"say Squiggle Builds: {name} complete!".encode(),
                               archive.read(f"functions/{name}.mcfunction"))
             for path in archive.namelist():
