@@ -44,27 +44,30 @@ def mountain(p):
         p.put(x,46,z,"campfire")
 
 
-def vein(p, side, back=False):
+def vein(p, side, dx, dz):
     # A descending stair of sealed sources. Hollow out the downhill view
     # before casting the entire channel so bends share a continuous seam.
-    sign = 1 if back else -1
+    # Vary the offsets where the side vents meet the crater rim.
     cells = []
-    x,z = side*5,46+sign*7
+    x,z = (dx*9,49) if dx else (side*5,46+dz*7)
     for i in range(31):
         y = 41-i
         if i%5 in (1,2):
-            x += side
+            x += side*abs(dz)
+            z += abs(dx)
         elif i%9 == 0:
-            x -= side
+            x -= side*abs(dz)
+            z -= abs(dx)
         else:
-            z += sign
+            x += dx
+            z += dz
         cells.append((x,y,z))
-        a,b = sorted((z,z+sign*7))
-        p.air(x-1,y,a,x+1,49,b)
+        p.air(x-1+min(0,7*dx),y,z-1+min(0,7*dz),
+              x+1+max(0,7*dx),49,z+1+max(0,7*dz))
     for x,y,z in cells:
         p.box(x-1,0,z-1,x+1,y+1,z+1,"blackstone")
     for x,y,z in cells:
-        p.box(x,y,z+sign,x,y+1,z+sign,"orange_stained_glass")
+        p.box(x+dx,y,z+dz,x+dx,y+1,z+dz,"orange_stained_glass")
         p.put(x,y+2,z,"orange_stained_glass")
     for x,y,z in cells:
         p.box(x,y,z,x,y+1,z,"lava")
@@ -194,11 +197,20 @@ def railway(p):
             p.air(x,y,z-1,x,y+4,z+1)
         elif i%3==0:
             p.air(x-1,y-1 if y else 0,z-1,x+1,49,z+1)
+    # Powered rails relay power along each straight. Group level spans to
+    # keep the four rotations inside the public function command budget.
+    start = 0
+    for i,(x,y,z) in enumerate(route):
+        a,b,c = route[start]
+        if i+1==len(route) or route[i+1][1]!=y or (route[i+1][0]!=a and route[i+1][2]!=c):
+            p.box(min(a,x),b-1,min(c,z),max(a,x),y-1,max(c,z),DARK)
+            start = i+1
     for i,(x,y,z) in enumerate(route):
         if i%7==0 and y>2:
             p.box(x,0,z,x,y-2,z,"polished_basalt")
             p.put(x,y-2,z,FIRE)
-        p.put(x,y-1,z,"redstone_block" if i<len(route)-7 else DARK)
+        if i<len(route)-7 and i%5==0:
+            p.put(x,y-1,z,"redstone_block")
     p.put(6,3,42,DARK)
     p.put(-17,0,8,DARK)
     p.put(-17,1,8,"lantern")
@@ -228,8 +240,9 @@ def plans():
     p = Plan()
     mountain(p)
     for side in (-1,1):
-        vein(p,side)
-        vein(p,side,True)
+        vein(p,side,0,-1)
+        vein(p,side,0,1)
+        vein(p,side,side,0)
     camp(p)
     mine(p)
     heart(p)

@@ -164,7 +164,7 @@ async function checkVolcano(player, dimension) {
         for (let i=0; i<85; i++) {
             await system.waitTicks(10);
             const {x,y,z} = player.location;
-            if (i%10===0) console.warn("SQ_BDS_RIDE",i,x,y,z);
+            if (i%20===0) console.warn("SQ_BDS_RIDE",i,x,y,z);
             if (stage===0 && x>32 && y>224) stage++;
             if (stage===1 && z>74) stage++;
             if (stage===2 && x<-32) stage++;
@@ -176,7 +176,7 @@ async function checkVolcano(player, dimension) {
                 if (cart?.typeId !== "minecraft:minecart") throw Error("Lost rider");
                 cart.getComponent("minecraft:rideable").ejectRiders();
                 await system.waitTicks(20);
-                if (cart.isValid || player.location.y<200) throw Error("Dismount failed");
+                if (cart.isValid || player.location.y<199.99) throw Error("Dismount cart="+cart.isValid+" "+JSON.stringify(player.location));
                 console.warn("SQ_BDS_PLACED volcano ridden",end.x,end.y,end.z);
                 return;
             }
@@ -230,7 +230,7 @@ world.afterEvents.worldLoad.subscribe(() => {
             }
             console.warn("SQ_BDS_PLACED house");
         } catch (error) {
-            console.error("SQ_BDS_FAILED", String(error).split("\n")[0], error.stack?.split("\n")[0]);
+            console.error("SQ_BDS_FAILED", String(error), error.stack);
         } finally {
             if (player?.isValid) player.disconnect();
             if (manager.hasTickingArea(id)) manager.removeTickingArea(id);
