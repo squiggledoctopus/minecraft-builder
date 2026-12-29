@@ -138,7 +138,7 @@ async function checkVolcano(player, dimension) {
         player.setGameMode(GameMode.Survival);
         const walk = async (x,z) => {
             const target = {x:x+.5,y:player.location.y,z:z+.5};
-            player.moveToLocation(target,1);
+            player.moveToLocation(target);
             for (let i=0; i<40; i++) {
                 await system.waitTicks(2);
                 const pos = player.location;
@@ -230,7 +230,7 @@ world.afterEvents.worldLoad.subscribe(() => {
             }
             console.warn("SQ_BDS_PLACED house");
         } catch (error) {
-            console.error("SQ_BDS_FAILED", String(error), error.stack);
+            console.error("SQ_BDS_FAILED", String(error).split("\n")[0], error.stack?.split("\n")[0]);
         } finally {
             if (player?.isValid) player.disconnect();
             if (manager.hasTickingArea(id)) manager.removeTickingArea(id);
