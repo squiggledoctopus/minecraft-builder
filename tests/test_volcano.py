@@ -14,12 +14,13 @@ class SleepingGiant(unittest.TestCase):
             lines = pack.read("functions/volcano.mcfunction").decode().splitlines()
         for heading, (dx, dz) in zip(COMPASS, VECTORS):
             with self.subTest(heading=heading):
-                _, w = replay_phase(lines, "volcano", "wake", heading, dx, dz, plan)
+                selected, w = replay_phase(lines, "volcano", "wake", heading, dx, dz, plan)
                 for x,y,z,block in plan[1]:
                     self.assertEqual(w[x,y,z], block)
                 for axis, bounds in zip(zip(*w), [(-40,40),(-1,49),(3,83)]):
                     self.assertEqual((min(axis),max(axis)), bounds)
                 self.walk(w)
+                self.ride(w, selected, dx, dz)
                 self.check_lava(w)
                 for line in plan[0]:
                     if "lantern" in line:
@@ -29,22 +30,22 @@ class SleepingGiant(unittest.TestCase):
                         self.assertNotIn(support, ("air","stonecutter_block"), line)
 
     def walk(self, w):
-        # Footpath centre, including the blind turn, both descents and east exit.
-        path = [(0,min(11,max(-1,z-13)),z) for z in range(3,31)]
-        path += [(x,11,30) for x in range(-1,-11,-1)]
-        path += [(-10,max(7,min(11,43-z)),z) for z in range(31,41)]
-        path += [(-11,7,40),(-12,7,40)]
-        path += [(-12,max(2,min(7,49-z)),z) for z in range(41,49)]
-        path += [(x,2,48) for x in range(-11,1)]
-        path += [(0,2,z) for z in range(49,57)]
-        path += [(1,2,z) for z in range(56,62)]
-        path += [(x,2,61) for x in range(2,19)]
-        path += [(18,max(-1,min(12,z-13,max(2,44-z))),z) for z in range(60,7,-1)]
-        path += [(x,-1,8) for x in range(17,-1,-1)]
+        # The same path must work backwards without the lever or cart.
+        path = [(0,max(-1,z-9),z) for z in range(3,12)]
+        path += [(1,min(5,z-9),z) for z in range(11,22)]
+        path += [(x,5,21) for x in range(0,-7,-1)]
+        path += [(-6,5,z) for z in range(22,25)]
+        path += [(x,min(5,max(2,3-x)),24) for x in range(-5,4)]
+        path += [(3,2,z) for z in range(25,31)]
+        path += [(x,2,30) for x in (2,1,0)]
+        path += [(0,2,z) for z in range(31,38)]
+        path += [(1,2,z) for z in range(37,40)]
+        path += [(x,2,39) for x in range(2,7)]
         for x,y,z in path:
             self.assertNotIn(w[x,y,z], ("air","lava","magma"), (x,y,z))
             self.assertIn(w[x,y+1,z], ("air","rail"), (x,y,z))
-            self.assertEqual(w[x,y+2,z], "air", (x,y,z))
+            for h in (2,3):
+                self.assertEqual(w[x,y+h,z], "air", (x,y,z,h))
         for a,b in zip(path,path[1:]):
             self.assertEqual(abs(a[0]-b[0])+abs(a[2]-b[2]),1)
             if a[1] != b[1]:
@@ -52,9 +53,44 @@ class SleepingGiant(unittest.TestCase):
                 self.assertEqual(abs(a[1]-b[1]),1)
                 self.assertEqual(w[high],"stone_brick_stairs", high)
 
+    def ride(self, w, selected, dx, dz):
+        # Decode the shipped states in world coordinates independently of rotate_state.
+        rails = {}
+        for line in selected:
+            if 'rail_direction' in line:
+                pos = tuple(int(s[1:] or 0) for s in line.split()[1:4])
+                rails[pos] = int(line.split('=')[-1][0])
+        route = list(volcano.track())
+        self.assertEqual(len(route),len(rails))
+        self.assertEqual(route[0],(7,3,42))
+        self.assertEqual(route[-1],(-18,0,8))
+        east,west,south,north = (1,0),(-1,0),(0,1),(0,-1)
+        ends = [(north,south),(west,east),(west,east),(west,east),(north,south),
+                (north,south),(south,east),(south,west),(north,west),(north,east)]
+        for i,(x,y,z) in enumerate(route):
+            code = rails[x*dz+z*dx,y,z*dz-x*dx]
+            for a,b,c in route[max(0,i-1):i+2]:
+                if (a,b,c)==(x,y,z):
+                    continue
+                delta = ((a-x)*dz+(c-z)*dx,(c-z)*dz-(a-x)*dx)
+                self.assertIn(delta,ends[code],(i,code))
+                if b>y:
+                    self.assertEqual(b,y+1)
+                    self.assertEqual(code,2+[east,west,north,south].index(delta))
+            for h in range(1,4):
+                self.assertEqual(w[x,y+h,z],"air")
+            kind = "rail" if code>=6 or i==len(route)-7 else "golden_rail"
+            self.assertEqual(w[x,y,z],kind)
+            self.assertEqual(w[x,y-1,z],"redstone_block" if i<len(route)-7 else volcano.DARK)
+
     def check_lava(self, w):
-        self.assertEqual(w[0,0,40], "lava")
+        for y in range(4,41):
+            self.assertEqual(w[0,y,46],"lava")
+        for y in range(41,50):
+            self.assertEqual(w[0,y,46],"air")
         for (x,y,z), block in w.items():
             if block == "lava":
                 for i,j,k in [(0,-1,0),(1,0,0),(-1,0,0),(0,0,1),(0,0,-1)]:
-                    self.assertNotIn(w.get((x+i,y+j,z+k)), (None,"air"), (x,y,z))
+                    self.assertIn(w.get((x+i,y+j,z+k)), ("blackstone","glass","lava",
+                        "orange_stained_glass","crying_obsidian","deepslate",
+                        "shroomlight","red_glazed_terracotta"), (x,y,z))

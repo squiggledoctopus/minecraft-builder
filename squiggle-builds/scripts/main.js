@@ -140,7 +140,7 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
         return;
     }
     if (base === "minecraft:ancient_debris") {
-        awaken(block).catch(error => report("volcano", error));
+        awaken(block, player).catch(error => report("volcano", error));
         return;
     }
     if (base === "minecraft:lodestone") {

@@ -25,12 +25,14 @@ def mountain(p):
             radius = hypot(x,(z-46)*.95)
             rib = 3*sin(7*angle) + 2*cos(11*angle)
             h = min(43,round(52-1.36*radius+rib)+rng.randint(-3,3))
+            if z<32:
+                h = min(h,round((z-12)*1.25)+rng.randint(-3,2))
             if h < 0:
                 continue
             rock = rng.choice(["basalt","smooth_basalt","blackstone"] if h>24 else
                               ["deepslate","andesite","tuff","basalt"])
             p.box(x-1,0,z-1,x+1,h,z+1,rock)
-            if rng.random()<.54:
+            if rng.random()<.54 and z>=15:
                 p.box(x,0,z-1,x+1,h+rng.randint(1,4),z,"basalt")
     for i in range(30):
         x,z = round(8*cos(i*.21)),46+round(8*sin(i*.21))
@@ -159,13 +161,13 @@ def heart(p):
     p.put(0,3,38,"ancient_debris")
     p.put(0,4,38,LEVER)
     # A window into the live column, with the pulse on its near face.
+    p.air(-3,12,43,3,38,50)
     p.box(-2,0,45,2,39,49,"glass")
     p.box(-2,0,45,2,3,49,"crying_obsidian")
-    p.box(-1,4,46,1,39,48,"lava")
     p.box(0,4,45,0,36,45,"red_glazed_terracotta")
     p.box(-6,39,40,6,40,52,"blackstone")
     p.air(-5,41,41,5,49,51)
-    p.box(-1,39,46,1,40,48,"lava")
+    p.box(-1,4,46,1,40,48,"lava")
     for w,d in [(5,3),(3,5)]:
         p.box(-w,40,46-d,w,40,46+d,"lava")
 
@@ -210,7 +212,7 @@ def railway(p):
         if i == len(route)-7:
             p.put(x,y,z,'rail ["rail_direction"=1]')
             continue
-        direction = int(z in (8,42))
+        direction = int(z in (8,76) or (z==42 and x>0))
         for a,b,c in route[max(0,i-1):i+2]:
             if b>y:
                 direction = {(1,0):2,(-1,0):3,(0,-1):4,(0,1):5}[a-x,c-z]

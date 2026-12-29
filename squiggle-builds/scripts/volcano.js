@@ -2,7 +2,7 @@ import { system } from "@minecraft/server";
 
 // The pedestal points at the throat. Only change the matching insets.
 const pulsing = new Set();
-export async function awaken(block) {
+export async function awaken(block, player) {
     const {dimension, location: {x,y,z}} = block;
     const key = [dimension.id,x,y,z].join(":");
     if (pulsing.has(key) || block.below()?.typeId !== "minecraft:ancient_debris") return;
@@ -37,7 +37,8 @@ export async function awaken(block) {
             if (h%6 === 0) dimension.playSound("beacon.activate",block.location,{pitch:0.5+h/24});
             await system.waitTicks(2);
         }
-        if (lighting) await erupt(dimension, x+8*dx+.5, y, z+8*dz+.5);
+        if (player?.isValid) player.onScreenDisplay.setActionBar("Gold lever: ride to camp");
+        await erupt(dimension, x+8*dx+.5, y, z+8*dz+.5);
     } finally {
         pulsing.delete(key);
     }
@@ -87,7 +88,8 @@ async function erupt(dimension, x, y, z) {
             const plume = {x:x+radius*Math.cos(angle),y:h,z:z+radius*Math.sin(angle)};
             dimension.spawnParticle("minecraft:lava_particle",plume);
             dimension.spawnParticle("minecraft:basic_flame_particle",plume);
-            if (jet%2===0) dimension.spawnParticle("minecraft:basic_smoke_particle",plume);
+            if (jet%2===0) dimension.spawnParticle("minecraft:campfire_tall_smoke_particle",plume);
+            if (tick%12===0 && jet===7) dimension.spawnParticle("minecraft:huge_explosion_emitter",plume);
         }
         await system.waitTicks(4);
     }

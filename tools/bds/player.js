@@ -132,15 +132,34 @@ async function checkVolcano(player, dimension) {
         check(0,40,46,"lava");
         check(0,4,38,"lever");
         check(7,3,42,"golden_rail");
-        const pull = async (x,z) => {
-            player.teleport({x:x+.5,y:203,z:z-1.5});
-            await system.waitTicks(10);
-            if (!player.interactWithBlock({x,y:204,z})) throw Error("Lever "+z);
+        // Bridge only the gap in the elevated test fixture. Walk from the
+        // invocation point with normal collision and no pathfinding or flight.
+        for (const z of [1,2]) dimension.getBlock({x:0,y:199,z}).setType("minecraft:stone");
+        player.setGameMode(GameMode.Survival);
+        const walk = async (x,z) => {
+            const target = {x:x+.5,y:player.location.y,z:z+.5};
+            player.moveToLocation(target,1);
+            for (let i=0; i<40; i++) {
+                await system.waitTicks(2);
+                const pos = player.location;
+                if (Math.hypot(pos.x-target.x,pos.z-target.z)<.35) {
+                    player.stopMoving();
+                    return;
+                }
+            }
+            throw Error("Blocked walking to "+x+","+z+" at "+JSON.stringify(player.location));
         };
-        await pull(0,38);
+        for (const [x,z] of [[0,10],[1,11],[1,21],[-6,21],[-6,24],[3,24],[3,30],[0,30],[0,36]]) {
+            await walk(x,z);
+        }
+        console.warn("SQ_BDS_WALK reached heart",player.location.y);
+        if (!player.interactWithBlock({x:0,y:204,z:38})) throw Error("Heart lever");
         await system.waitTicks(140);
         check(0,36,45,"shroomlight");
-        await pull(7,40);
+        await walk(1,36);
+        await walk(1,39);
+        await walk(6,39);
+        if (!player.interactWithBlock({x:7,y:204,z:40})) throw Error("Dispatch lever");
         let stage = 0;
         for (let i=0; i<85; i++) {
             await system.waitTicks(10);
@@ -149,10 +168,15 @@ async function checkVolcano(player, dimension) {
             if (stage===0 && x>32 && y>224) stage++;
             if (stage===1 && z>74) stage++;
             if (stage===2 && x<-32) stage++;
-            if (stage===3 && z<10 && x>-25 && x<-17 && y>=200) {
+            if (stage===3 && z<10 && x>-23 && x<-17 && Math.abs(y-200)<.5) {
                 await system.waitTicks(40);
                 const end = player.location;
-                if (Math.abs(end.x-x) > 2 || end.y<200) throw Error("Unstable stop");
+                if (Math.abs(end.x-x) > 2 || Math.abs(end.y-200)>.5) throw Error("Unstable stop");
+                const cart = player.getComponent("minecraft:riding")?.entityRidingOn;
+                if (cart?.typeId !== "minecraft:minecart") throw Error("Lost rider");
+                cart.getComponent("minecraft:rideable").ejectRiders();
+                await system.waitTicks(20);
+                if (cart.isValid || player.location.y<200) throw Error("Dismount failed");
                 console.warn("SQ_BDS_PLACED volcano ridden",end.x,end.y,end.z);
                 return;
             }
