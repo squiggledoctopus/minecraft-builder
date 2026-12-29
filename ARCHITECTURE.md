@@ -72,6 +72,7 @@ Bedrock handles ordinary block behaviour such as water flow and redstone. Script
 
 - **Living Labyrinth.** [maze.py](maze.py) supplies fixed architecture. [labyrinth.js](squiggle-builds/scripts/labyrinth.js) generates and validates a seeded layout. [maze.js](squiggle-builds/scripts/maze.js) cuts the chosen openings between construction phases. Local indicators record seal progress and a summit marker prevents repeat celebrations. Each maze has its own state.
 - **The Descent.** [dungeon.js](squiggle-builds/scripts/dungeon.js) links the King to his throne and stores encounter progress using persistent world properties. The dimension and throne location distinguish separate dungeons, even at matching coordinates.
+- **The Sleeping Giant.** [volcano.js](squiggle-builds/scripts/volcano.js) identifies the vent and launch station from local blocks. Bedrock handles motion along the generated railway.
 - **Lost Pyramid.** A lever event can run the shrine section of the pyramid function without rebuilding the pyramid.
 
 ## How we check a change
@@ -94,5 +95,6 @@ The [Bedrock Dedicated Server workflow](.github/workflows/bds.yml) is manually d
 - **Player** uses [player.js](tools/bds/player.js) and a simulated player to invoke the public house function. The simulated-player modes use a separate test companion and Beta APIs in the disposable world only.
 - **Diagnostics** runs one chosen build, samples changed blocks and watches for dropped items. A green run means the observation completed. Read the counts and error lines. Zero changed blocks is inconclusive, and a dry test site cannot establish underwater behaviour.
 - **Ladders** checks Atlantis ladder placement. **Dungeon** exercises two sites, the encounter, vault and shortcut. The test defeats the King through the API, so combat still needs a player.
+- **Volcano** walks a simulated player into the mountain and rides a real cart to camp. Check the spectacle separately on a device.
 
 During development, target checks to the change. Before release, run the full suites, diagnostics for every public build and all other probe modes. Record the tested commit, pack checksum, server version, findings and manual checks separately. See [AGENTS.md](AGENTS.md#testing) for the release checklist and [the BDS guide](tools/bds/README.md) for interpreting individual results.

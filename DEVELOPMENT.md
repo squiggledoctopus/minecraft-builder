@@ -314,22 +314,29 @@ can mine through blocks in Survival.
 
 ## The Sleeping Giant prototype
 
-`volcano.py` builds above the starting ground to leave room for the cavern in
-shallow worlds. The highest cleared block is 49 above the player. The footprint
-matches the maze's chunk budget. The main and return stairs share the camp,
-so neither the lever nor a teleport is needed to leave.
+The low point is the ground underfoot, including the station. The rock rises
+around the mine so the player can descend even in a shallow flat world.
+The vent and flank channels are lined before placing lava. The fixed route
+in `volcano.py` starts with a powered climb and ends with an ordinary
+isolation rail and six unpowered brakes. The mine is walkable both ways.
 
-The pedestal, floor and core base identify the mechanism and its orientation.
-`volcano.js` responds to either lever edge. A short sequence visits only the
-matching floor and shaft insets. The core block records the current light
-state. A temporary lock per dimension and pedestal prevents overlapping
-pulses. No player tracking or idle timer is needed.
+The ancient debris lever identifies the vent by its base and floor markers.
+Each pull after the previous show toggles the insets and starts another
+40-second fountain of particles. The gold lever dispatches a ridden cart
+independently. The ride uses normal rail physics. Neither event requires a
+persistent timer. Both are local to the build.
 
-For acceptance, build on separate clear sites at dusk and in daylight.
-Use Survival with flight and auto-jump off. Check the mine entrance from
-camp, the first clear view of the temple from the broken track and the
-view up the shaft. Walk both paths in reverse. Inspect the lake, vents
-and wooden supports after several minutes with fire spread enabled.
-Check the sound and lighting from the lever and balcony. Try both players
-at once, leave and reload, then trigger again. Confirm another volcano
-stays dormant. Record device, Bedrock version and any poor sightlines.
+Run the [volcano probe](tools/bds/README.md#volcano) and diagnostics.
+For manual acceptance use a fresh site in each heading, including one
+shallow world. Record device, version and whether the reveal feels worth
+the descent.
+
+- At ground level without flight, check the first view and find the nook.
+  Turn off auto-jump, follow the broken rails and look for the side cut.
+  Walk back out once without touching either control.
+- Check the conduit through glass. Pull the ancient lever and follow the
+  cue to gold. Ride in Survival. Look back at the summit on the bends.
+  Check clearance, view distance, sound, timing, braking and dismount.
+- Repeat after the show, try two sites with two players and save and reopen.
+  Check the pool from above and the six flank channels at night, with
+  fire spread enabled. Inspect the shelter and both stations for damage.

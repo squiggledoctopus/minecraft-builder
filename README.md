@@ -76,9 +76,8 @@ Arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chun
 
 ### The Sleeping Giant · `/function volcano`
 
-Choose an open site with room for a mountain. Follow the lanterns past the
-miners’ shelters. The route is walkable in both directions. Stay on the
-guarded paths above the lava. The temple lever is optional.
+Leave room for a mountain. Follow the lanterns into an abandoned mine
+and discover what stirs beneath the crater.
 
 ### Grand Colosseum · `/function arena`
 

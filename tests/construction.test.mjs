@@ -883,8 +883,13 @@ test("volcano pulses stay local, ignore overlapping pulls and replay after reloa
     function chamber(id) {
         const cells = new Map();
         const dimension = {
-            id, playSound() {}, spawnParticle() {},
-            getBlock({x,y,z}) { return cells.get([x,y,z].join()); }
+            id, heightRange: {max: id==="nether" ? 51 : 120}, playSound() {},
+            peak:0,
+            spawnParticle(name, pos) {
+                assert.ok(pos.y<this.heightRange.max);
+                this.peak = Math.max(this.peak,pos.y);
+            },
+            getBlock({x,y,z}) { return cells.get([Math.floor(x),y,Math.floor(z)].join()); }
         };
         function put(x, y, z, typeId) {
             const b = { typeId, setType(value) { this.typeId = value; } };
@@ -896,6 +901,7 @@ test("volcano pulses stay local, ignore overlapping pulls and replay after reloa
         put(0,-2,0,"minecraft:lodestone");
         put(1,-2,0,"minecraft:gilded_blackstone");
         put(8,-1,0,"minecraft:crying_obsidian");
+        put(8,36,0,"minecraft:lava");
         const core = put(7,0,0,dark);
         const floor = put(0,-2,2,dark);
         const replaced = put(7,4,0,"minecraft:diamond_block");
@@ -915,7 +921,12 @@ test("volcano pulses stay local, ignore overlapping pulls and replay after reloa
         assert.equal(site.floor.typeId,light);
         assert.equal(site.replaced.typeId,"minecraft:diamond_block");
     }
+    assert.ok(a.block.dimension.peak>60);
+    assert.ok(b.block.dimension.peak>45);
+    assert.ok(waits.filter(t => t===4).length*4 >= 2*600); // cover both rides
+    a.block.dimension.peak = 0;
     await load()(a.block);
+    assert.ok(a.block.dimension.peak>60);
     assert.equal(a.core.typeId,dark);
     assert.equal(a.floor.typeId,dark);
     assert.equal(b.core.typeId,light);

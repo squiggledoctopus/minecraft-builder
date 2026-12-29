@@ -168,15 +168,26 @@ async function checkVolcano(player, dimension) {
             if (stage===0 && x>32 && y>224) stage++;
             if (stage===1 && z>74) stage++;
             if (stage===2 && x<-32) stage++;
-            if (stage===3 && z<10 && x>-23 && x<-17 && Math.abs(y-200)<.5) {
+            if (stage===3 && z<10 && x>-23 && x<-17 && Math.abs(y-201)<.5) {
                 await system.waitTicks(40);
                 const end = player.location;
-                if (Math.abs(end.x-x) > 2 || Math.abs(end.y-200)>.5) throw Error("Unstable stop");
+                if (Math.abs(end.x-x) > 2 || Math.abs(end.y-201)>.5) throw Error("Unstable stop");
+                for (const side of [-1,1]) {
+                    check(side*12,17,26,"lava");
+                    check(side*12,17,66,"lava");
+                    check(side*22,17,56,"lava");
+                }
+                check(0,12,46,"lava");
+                check(1,12,45,"glass");
                 const cart = player.getComponent("minecraft:riding")?.entityRidingOn;
                 if (cart?.typeId !== "minecraft:minecart") throw Error("Lost rider");
                 cart.getComponent("minecraft:rideable").ejectRiders();
                 await system.waitTicks(20);
                 if (cart.isValid || player.location.y<199.99) throw Error("Dismount cart="+cart.isValid+" "+JSON.stringify(player.location));
+                console.warn("SQ_BDS_LANDING",JSON.stringify(player.location));
+                await walk(-22,12);
+                await walk(-18,12);
+                if (player.getComponent("minecraft:health").currentValue<20) throw Error("Rider hurt");
                 console.warn("SQ_BDS_PLACED volcano ridden",end.x,end.y,end.z);
                 return;
             }

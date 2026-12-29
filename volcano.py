@@ -184,9 +184,9 @@ def track():
     for x in range(33,-35,-1):
         yield x,18-min(8,max(0,12-x)),76
     for z in range(75,7,-1):
-        yield -34,10-min(10,max(0,32-z)),z
+        yield -34,10-min(9,max(0,32-z)),z
     for x in range(-33,-17):
-        yield x,0,8
+        yield x,1,8
 
 
 def railway(p):
@@ -212,8 +212,10 @@ def railway(p):
         if i<len(route)-7 and i%5==0:
             p.put(x,y-1,z,"redstone_block")
     p.put(6,3,42,DARK)
-    p.put(-17,0,8,DARK)
-    p.put(-17,1,8,"lantern")
+    p.box(-25,0,7,-17,0,9,DARK)
+    p.box(-25,0,10,-18,0,10,STAIRS.format(3))
+    p.put(-17,1,8,DARK)
+    p.put(-17,2,8,"lantern")
     # Ordinary curves between powered runs. The last six rails are brakes.
     curves = {(34,42):7,(34,76):8,(-34,76):9,(-34,8):6}
     for i,(x,y,z) in enumerate(route):
@@ -249,5 +251,5 @@ def plans():
     railway(p)
     checks = [(0,-1,3,"cobblestone"), (3,6,14,"lantern"), (0,4,38,"lever"),
               (0,36,45,"red_glazed_terracotta"), (0,40,46,"lava"),
-              (7,3,42,"golden_rail"), (-18,0,8,"golden_rail")]
+              (7,3,42,"golden_rail"), (-18,1,8,"golden_rail")]
     return {"wake": (p.lines, checks)}

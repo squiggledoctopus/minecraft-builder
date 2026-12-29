@@ -1,13 +1,13 @@
 # Headless Bedrock checks
 
-Choose **diagnostics** to check a single structure for drops and errors, **ladders** or **dungeon** for focused regressions, **player** for house placement or **replay** for the original playerless experiment. See [running instructions](#running-it).
+Choose **diagnostics** to check a single structure for drops and errors, **ladders**, **dungeon** or **volcano** for focused regressions, **player** for house placement or **replay** for the original playerless experiment. See [running instructions](#running-it).
 
 ## Original feasibility run
 **Confirmed on GitHub Actions Ubuntu 24.04 with official BDS 1.26.71.1.**
 The [first successful run](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784719893)
 and [repeat](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784790855)
 used manual dispatch on an isolated branch through the existing workflow.
-The standalone workflow now supports five modes.
+The standalone workflow now supports six modes.
 The development environment blocked discovery. On Actions the initial HTTP/2
 transfer failed. HTTP/1.1 with a named client and compression worked twice.
 
@@ -158,3 +158,12 @@ challenge levers, checks repeated activation, kills the local King through
 the API and checks the vault, replay protection and shortcut. The lower
 site tests the raised geometry in ordinary terrain. A shallow flat world,
 combat, walking routes and multiplayer are outside this probe. See the [owner playtest notes](../../DEVELOPMENT.md#the-descent-playtest).
+
+## Volcano
+
+Choose **volcano** or set `BDS_MODE=volcano`. The simulated player invokes
+the public function, switches to Survival and walks to both levers. The
+test samples the pool and rising lights, rides the minecart through the
+climb and bends and checks the stop and dismount. A temporary ticking area
+keeps the fixture loaded. This checks one heading. It cannot judge camera
+angles, particles, suspense or mobile controls.

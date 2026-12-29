@@ -63,7 +63,7 @@ class SleepingGiant(unittest.TestCase):
         route = list(volcano.track())
         self.assertEqual(len(route),len(rails))
         self.assertEqual(route[0],(7,3,42))
-        self.assertEqual(route[-1],(-18,0,8))
+        self.assertEqual(route[-1],(-18,1,8))
         east,west,south,north = (1,0),(-1,0),(0,1),(0,-1)
         ends = [(north,south),(west,east),(west,east),(west,east),(north,south),
                 (north,south),(south,east),(south,west),(north,west),(north,east)]

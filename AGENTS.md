@@ -91,7 +91,7 @@ During development, target checks to the change and any shared systems it affect
 Before every Squiggle Builds release, run the full regression suite on the candidate:
 
 1. Rebuild the pack, verify byte-for-byte regeneration, run the full Node and Python suites (including browser tests) and check CI.
-2. Use the [Bedrock Dedicated Server workflow](tools/bds/README.md) to run `diagnostics` once for **every public build command** in the candidate, including unchanged builds. Also run every other probe mode (currently `dungeon`, `ladders`, `player` and `replay`).
+2. Use the [Bedrock Dedicated Server workflow](tools/bds/README.md) to run `diagnostics` once for **every public build command** in the candidate, including unchanged builds. Also run every other probe mode (currently `volcano`, `dungeon`, `ladders`, `player` and `replay`).
 3. Review the logs even on green runs. Investigate errors, dropped items and inconclusive placement samples. Record the candidate commit, pack SHA-256, server version, run links, findings and any missing checks in the release PR. Keep manual acceptance results separate.
 
 Build the behaviour pack:
