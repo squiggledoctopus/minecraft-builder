@@ -2,7 +2,7 @@ import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
 import { maze, activateSeal, reachSummit } from "./maze.js";
-import { awaken } from "./volcano.js";
+import { awaken, depart } from "./volcano.js";
 import { bunker } from "./bunker.js";
 import { dungeon, dungeonLever, kingDied } from "./dungeon.js";
 
@@ -88,8 +88,8 @@ const volcano = {
     name: "volcano", side: [-40,40], forward: [3,83], height: [-1,49],
     plan: () => ({ floor: 0, phases: ["wake"] }),
     furnish(at) {
-        const supplies = at(12,0,9)?.getComponent("minecraft:inventory")?.container;
-        const find = at(-9,3,61)?.getComponent("minecraft:inventory")?.container;
+        const supplies = at(-11,0,13)?.getComponent("minecraft:inventory")?.container;
+        const find = at(-5,3,41)?.getComponent("minecraft:inventory")?.container;
         if (![supplies, find].every(c => c && c.emptySlotsCount === c.size)) {
             throw Error("Missing or occupied expedition chest");
         }
@@ -134,6 +134,10 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
         report("lever", error);
         if (!base) return;
         player.sendMessage("Check the dungeon gate and try again.");
+    }
+    if (base === "minecraft:gold_block") {
+        depart(block, player).catch(error => report("volcano ride", error));
+        return;
     }
     if (base === "minecraft:ancient_debris") {
         awaken(block).catch(error => report("volcano", error));

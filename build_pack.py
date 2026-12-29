@@ -80,6 +80,11 @@ VECTORS = ((0, 1), (-1, 0), (0, -1), (1, 0))
 
 def rotate_state(state, direction, block=None):
     turns = VECTORS.index(direction)
+    if block in ("minecraft:rail", "minecraft:golden_rail"):
+        code = int(re.fullmatch(r'\["rail_direction"=([0-9])\]', state)[1])
+        for _ in range(turns):
+            code = (1,0,5,4,2,3,7,8,9,6)[code]
+        return f'["rail_direction"={code}]'
     if block == "minecraft:sticky_piston":
         # Horizontal piston codes differ from wall signs. 0 and 1 are vertical.
         code = int(re.fullmatch(r'\["facing_direction"=([0-5])\]', state)[1])

@@ -12,7 +12,7 @@ const code = source("construction").replaceAll("export function", "function") +
     source("maze").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("dungeon").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("bunker").replace(/^import .*$/gm, "").replace("export const", "const") +
-    source("volcano").replace(/^import .*$/gm, "").replace("export ", "") +
+    source("volcano").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("main").replace(/^import .*$/gm, "");
 
 const completion = "Squiggle Builds: pyramid complete! The Lost Pyramid awaits!";
@@ -896,15 +896,15 @@ test("volcano pulses stay local, ignore overlapping pulls and replay after reloa
         put(0,-2,0,"minecraft:lodestone");
         put(1,-2,0,"minecraft:gilded_blackstone");
         put(8,-1,0,"minecraft:crying_obsidian");
-        const core = put(8,0,0,dark);
+        const core = put(7,0,0,dark);
         const floor = put(0,-2,2,dark);
-        const replaced = put(8,4,0,"minecraft:diamond_block");
+        const replaced = put(7,4,0,"minecraft:diamond_block");
         return { block, core, floor, replaced };
     }
     const a = chamber("overworld"), b = chamber("nether");
     const waits = [];
     const load = () => runInNewContext(source("volcano").replace(/^import .*$/gm,"")
-        .replace("export ", "") + "\nawaken", {
+        .replaceAll("export ", "") + "\nawaken", {
         system:{ async waitTicks(t) { waits.push(t); } }
     });
     const pull = load();

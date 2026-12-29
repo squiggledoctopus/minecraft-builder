@@ -116,6 +116,53 @@ async function checkLadders(player, dimension) {
 }
 
 console.warn("SQ_BDS_PLAYER_MODULE");
+async function checkVolcano(player, dimension) {
+    player.runCommand("function volcano");
+    await system.waitTicks(180);
+    const manager = world.tickingAreaManager;
+    await manager.createTickingArea("sq_ride", {
+        dimension, from:{x:-36,y:199,z:3}, to:{x:36,y:249,z:78}
+    });
+    try {
+        await system.waitTicks(10);
+        const check = (x,y,z,expected) => {
+            const b=dimension.getBlock({x,y:y+200,z}).typeId;
+            if (b!=="minecraft:"+expected) throw Error([x,y,z,b,expected].join(" "));
+        };
+        check(0,40,46,"lava");
+        check(0,4,38,"lever");
+        check(7,3,42,"golden_rail");
+        const pull = async (x,z) => {
+            player.teleport({x:x+.5,y:203,z:z-1.5});
+            await system.waitTicks(10);
+            if (!player.interactWithBlock({x,y:204,z})) throw Error("Lever "+z);
+        };
+        await pull(0,38);
+        await system.waitTicks(140);
+        check(0,36,45,"shroomlight");
+        await pull(7,40);
+        let stage = 0;
+        for (let i=0; i<85; i++) {
+            await system.waitTicks(10);
+            const {x,y,z} = player.location;
+            if (i%10===0) console.warn("SQ_BDS_RIDE",i,x,y,z);
+            if (stage===0 && x>32 && y>224) stage++;
+            if (stage===1 && z>74) stage++;
+            if (stage===2 && x<-32) stage++;
+            if (stage===3 && z<10 && x>-25 && x<-17 && y>=200) {
+                await system.waitTicks(40);
+                const end = player.location;
+                if (Math.abs(end.x-x) > 2 || end.y<200) throw Error("Unstable stop");
+                console.warn("SQ_BDS_PLACED volcano ridden",end.x,end.y,end.z);
+                return;
+            }
+        }
+        throw Error("Ride stalled at stage "+stage+" "+JSON.stringify(player.location));
+    } finally {
+        manager.removeTickingArea("sq_ride");
+    }
+}
+
 world.afterEvents.worldLoad.subscribe(() => {
     system.run(async () => {
         const dimension = world.getDimension("overworld");
@@ -141,6 +188,7 @@ world.afterEvents.worldLoad.subscribe(() => {
                 await diagnose(player, dimension);
                 return;
             }
+            if (mode === "volcano") return await checkVolcano(player, dimension);
             if (mode === "dungeon") {
                 await checkDungeon(player, dimension);
                 return;
