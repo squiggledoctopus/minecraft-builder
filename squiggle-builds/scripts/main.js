@@ -87,6 +87,19 @@ const pyramid = {
 const volcano = {
     name: "volcano", side: [-40,40], forward: [3,83], height: [-1,49],
     plan: () => ({ floor: 0, phases: ["wake"] }),
+    furnish(at) {
+        const supplies = at(12,0,9)?.getComponent("minecraft:inventory")?.container;
+        const find = at(-9,3,61)?.getComponent("minecraft:inventory")?.container;
+        if (![supplies, find].every(c => c && c.emptySlotsCount === c.size)) {
+            throw Error("Missing or occupied expedition chest");
+        }
+        supplies.setItem(10, new ItemStack("minecraft:torch", 12));
+        supplies.setItem(16, new ItemStack("minecraft:bread", 4));
+        find.setItem(9, new ItemStack("minecraft:iron_pickaxe"));
+        const relic = new ItemStack("minecraft:echo_shard");
+        relic.nameTag = "Ember of the Giant";
+        find.setItem(15, relic);
+    },
     hint: "The mine awaits!"
 };
 
