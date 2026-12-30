@@ -312,7 +312,7 @@ can mine through blocks in Survival.
 - Check the second King, missing-mob retry, sealed lava channels, walkable
   shortcut without a kill and a single victory message.
 
-## The Sleeping Giant prototype
+## The Sleeping Giant playtest
 
 The low point is the ground underfoot, including the station. The rock rises
 around the mine so the player can descend even in a shallow flat world.
@@ -321,10 +321,15 @@ Y +46, within 12–17 blocks horizontally of the vent on the four sides.
 The descent ends with an isolation rail and six unpowered brakes. Leave
 both sides of the raised track clear for riders dismounting at ground level.
 
-The owner confirmed that the rim ride brought the eruption into view
-and that the growl and spectacle worked well from the cart. That playtest
-used the earlier glass-sided channels. The open slopes need a fresh site
-and a separate visual check.
+The owner confirmed the eruption was visible and the growl audible from
+the rim ride. On the [redesigned build](https://github.com/squiggledoctopus/minecraft-builder/commit/a5db450688cc8902f5744303e464bc576b280e2f),
+the owner approved the look and feel. Screenshots show the cone, the
+erupting crater and both open lava rivers framing the entrance.
+
+The [Bedrock 1.26.71.1 probe](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/52759705412)
+completed two south-facing Survival trips, including delayed boarding.
+Both cycles measured 420 lava blocks at rest, 1,354 on the ride and 420
+after reset. Multiplayer and reopening mid-eruption remain manual checks.
 
 The crater pool, conduit and mine window stay filled. The three flank cuts
 start dry. The ancient lever starts a rising pulse, then a 50-second show.
