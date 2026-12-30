@@ -102,6 +102,7 @@ def camp(p):
     p.air(-23,0,3,-7,15,14)
     p.box(-26,-1,4,-7,-1,14,"coarse_dirt")
     p.box(-14,-1,8,2,-1,10,"andesite")
+    p.box(-8,-1,5,-3,-1,7,"coarse_dirt")
     p.box(-16,-1,10,-10,-1,14,"spruce_planks")
     p.box(-16,0,14,-10,2,14,"spruce_planks")
     for x in (-16,-10):

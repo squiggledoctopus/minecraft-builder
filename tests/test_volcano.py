@@ -103,6 +103,12 @@ class SleepingGiant(unittest.TestCase):
             self.assertEqual(w[x,y,z],kind)
             self.assertEqual(w[x,y-1,z],"redstone_block" if i<len(route)-7 and i%5==0 else volcano.DARK)
 
+        # Walk from the shelter to the approach even over a void.
+        for x in range(-13,1):
+            self.assertNotIn(w.get((x,-1,6)),(None,"air"))
+            for y in (0,1):
+                self.assertEqual(w[x,y,6],"air")
+
         for x in range(-23,-17):
             for z in (7,9,10):
                 self.assertNotEqual(w[x,-1,z],"air")
