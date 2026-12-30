@@ -1,4 +1,5 @@
 """Replay the shipped phases and check the full walking loop in local coordinates."""
+import json
 import unittest
 from zipfile import ZipFile
 
@@ -12,6 +13,8 @@ class SleepingGiant(unittest.TestCase):
         plan = volcano.plans()["wake"]
         with ZipFile(DOWNLOAD) as pack:
             lines = pack.read("functions/volcano.mcfunction").decode().splitlines()
+            script = pack.read("scripts/volcanoPaths.js").decode()
+            paths = json.loads(script.removeprefix("export const channels = ").strip().removesuffix(";"))
         for heading, (dx, dz) in zip(COMPASS, VECTORS):
             with self.subTest(heading=heading):
                 selected, w = replay_phase(lines, "volcano", "wake", heading, dx, dz, plan)
@@ -21,7 +24,7 @@ class SleepingGiant(unittest.TestCase):
                     self.assertEqual((min(axis),max(axis)), bounds)
                 self.walk(w)
                 self.ride(w, selected, dx, dz)
-                self.check_lava(w)
+                self.check_lava(w, paths)
                 for line in plan[0]:
                     if "lantern" in line:
                         x,y,z = (int(t[1:]) for t in line.split()[1:4])
@@ -64,6 +67,11 @@ class SleepingGiant(unittest.TestCase):
         self.assertEqual(len(route),len(rails))
         self.assertEqual(route[0],(7,3,42))
         self.assertEqual(route[-1],(-18,1,8))
+        # The cart passes the vent on every side before the descent.
+        ring = [(x,z) for x,y,z in route if y==46]
+        self.assertTrue(all(x*x+(z-46)**2 <= 18**2 for x,z in ring if z<=58))
+        self.assertEqual([point for point in ring if point in [(12,46),(0,34),(-12,46),(0,58)]],
+                         [(12,46),(0,34),(-12,46),(0,58)])
         east,west,south,north = (1,0),(-1,0),(0,1),(0,-1)
         ends = [(north,south),(west,east),(west,east),(west,east),(north,south),
                 (north,south),(south,east),(south,west),(north,west),(north,east)]
@@ -89,7 +97,19 @@ class SleepingGiant(unittest.TestCase):
                 for y in range(3):
                     self.assertEqual(w[x,y,z],"air")
 
-    def check_lava(self, w):
+    def check_lava(self, w, paths):
+        # Replay the runtime data as well as the dry layout. No cell may
+        # empty into a track cutting, the cave or an adjacent air pocket.
+        self.assertEqual(len(paths),6)
+        for path in paths:
+            self.assertEqual(len(path),31)
+            for a,b in zip(path,path[1:]):
+                self.assertEqual(a[1]-b[1],1)
+                self.assertEqual(abs(a[0]-b[0])+abs(a[2]-b[2]),1)
+            for x,y,z in path:
+                for h in (y,y+1):
+                    self.assertEqual(w[x,h,z],"air",(x,h,z))
+                    w[x,h,z] = "lava"
         for y in range(4,41):
             self.assertEqual(w[0,y,46],"lava")
         for y in range(41,50):
@@ -98,5 +118,5 @@ class SleepingGiant(unittest.TestCase):
             if block == "lava":
                 for i,j,k in [(0,-1,0),(1,0,0),(-1,0,0),(0,0,1),(0,0,-1)]:
                     self.assertIn(w.get((x+i,y+j,z+k)), ("blackstone","glass","lava",
-                        "orange_stained_glass","crying_obsidian","deepslate",
+                        "basalt","smooth_basalt","polished_basalt","crying_obsidian","deepslate",
                         "shroomlight","red_glazed_terracotta"), (x,y,z))

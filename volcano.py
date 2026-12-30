@@ -41,9 +41,10 @@ def mountain(p):
             h = min(h,43)
         p.box(x-1,33,z-1,x+1,h,z+1,"basalt")
         p.put(x,h+1,z,"magma" if i%3 else FIRE)
-    for x,z in [(-8,46),(7,50),(-3,54)]:
-        p.box(x,38,z,x,45,z,"basalt")
-        p.put(x,46,z,"campfire")
+    for x,z in [(-8,46),(7,46),(-1,54)]:
+        p.box(x,38,z,x,43,z,"basalt")
+        p.put(x,44,z,"campfire")
+        p.air(x,45,z,x,49,z)
 
 
 def channels():

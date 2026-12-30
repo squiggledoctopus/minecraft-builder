@@ -27,12 +27,13 @@ export async function awaken(block, player) {
 // Every lava cell must be enclosed below and on all four sides. Reject a
 // modified channel before placing any sources, including in the other arms.
 function sealed(steps) {
-    const slots = new Set(steps.flat().map(b => JSON.stringify(b.location)));
+    const position = ({x,y,z}) => x+","+y+","+z;
+    const slots = new Set(steps.flat().map(b => position(b.location)));
     return steps.every(row => row.every(b => {
         if (!b.isAir) return false;
         for (const [x,y,z] of [[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]) {
             const n = b.offset({x,y,z});
-            if (!lining.has(n.typeId) && !slots.has(JSON.stringify(n.location))) return false;
+            if (!lining.has(n.typeId) && !slots.has(position(n.location))) return false;
         }
         return true;
     }));
@@ -48,14 +49,10 @@ async function cycle(site, dimension, player, recover=false) {
     const cx=x+8*dx, cz=z+8*dz;
     const manager = world.tickingAreaManager;
     const area = key.replace(":","_");
-    let steps;
-    const lights = [];
+    let reset;
     const dark = "minecraft:red_glazed_terracotta", bright = "minecraft:shroomlight";
     const light = b => {
-        if (b.typeId === dark) {
-            lights.push(b);
-            b.setType(bright);
-        }
+        if (b.typeId === dark) b.setType(bright);
     };
     try {
         // Keep the far slope available for cleanup even after the rider leaves.
@@ -65,23 +62,30 @@ async function cycle(site, dimension, player, recover=false) {
             const [s,h,f] = path[i];
             return [cell(s,h-4,f-38),cell(s,h-3,f-38)];
         }));
-        if (world.getDynamicProperty(key)) {
+        const floor = Array.from({length:10}, (_,i) => [-2,2].map(s => cell(s,-2,i)));
+        const shaft = Array.from({length:33}, (_,h) => cell(0,h,7));
+        const drain = () => {
             for (const b of rows.flat()) if (molten(b)) b.setType("minecraft:air");
+            for (const b of [...floor.flat(), ...shaft]) if (b.typeId===bright) b.setType(dark);
             world.setDynamicProperty(key,undefined);
-        }
+        };
+        if (world.getDynamicProperty(key)) drain();
         if (recover) return;
         if (!sealed(rows)) {
             if (player?.isValid) player.sendMessage("Check the lava channels before waking the giant.");
             return;
         }
+        // Record ownership before the first light, including interrupted saves.
+        world.setDynamicProperty(key,JSON.stringify(site));
+        reset = drain;
         for (let i=0; i<10; i++) {
             if (cell(0,-1,0)?.typeId !== "minecraft:ancient_debris") return;
-            for (const side of [-2,2]) light(cell(side,-2,i));
+            floor[i].forEach(light);
             if (i%3 === 0) dimension.playSound("mob.enderdragon.flap", {x,y,z}, {pitch:0.55+i/20});
             await system.waitTicks(6);
         }
         for (let h=0; h<=32; h++) {
-            light(cell(0,h,7));
+            light(shaft[h]);
             dimension.spawnParticle("minecraft:basic_flame_particle",
                 {x:x+6*dx+.5,y:y+h+.5,z:z+6*dz+.5});
             if (h%6 === 0) dimension.playSound("beacon.activate",{x,y,z},{pitch:0.5+h/24});
@@ -89,16 +93,10 @@ async function cycle(site, dimension, player, recover=false) {
         }
         if (!sealed(rows)) return;
         if (player?.isValid) player.onScreenDisplay.setActionBar("Gold lever: ride to the crater");
-        world.setDynamicProperty(key,JSON.stringify(site));
-        steps = rows;
-        await erupt(dimension, cx+.5, y, cz+.5, show, steps);
+        await erupt(dimension, cx+.5, y, cz+.5, show, rows);
     } finally {
         try {
-            for (const b of lights) if (b.typeId===bright) b.setType(dark);
-            if (steps) {
-                for (const b of steps.flat()) if (molten(b)) b.setType("minecraft:air");
-                world.setDynamicProperty(key,undefined);
-            }
+            reset?.();
         } finally {
             shows.delete(key);
             if (manager.hasTickingArea(area)) manager.removeTickingArea(area);
@@ -151,7 +149,7 @@ export async function depart(block, player) {
     }
 }
 
-// Advance one band every eight ticks. Native gravity fills between bands.
+// Advance one band of real sources every eight ticks, independent of fluid tick speed.
 async function erupt(dimension, x, y, z, show, steps) {
     for (let tick=0; show.remaining>0; tick+=4, show.remaining-=4) {
         if (dimension.getBlock({x,y:y+36,z})?.typeId !== "minecraft:lava") return;

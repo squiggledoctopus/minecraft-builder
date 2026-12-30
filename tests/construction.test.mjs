@@ -951,8 +951,10 @@ test("volcano cycles hold the slopes, reject damaged outlets and reset after rel
     assert.equal(a.flow[0].history.length,4);
     saved.set("sq:eruption_overworld_0_0_0",JSON.stringify({id:"overworld",x:0,y:0,z:0,dx:1,dz:0}));
     a.flow[0].setType(lava);
+    a.core.setType(light);
     a.flow[1].setType("minecraft:stone");
     await load().restoreVolcanoes();
+    assert.equal(a.core.typeId,dark);
     assert.equal(a.flow[0].typeId,air);
     assert.equal(a.flow[1].typeId,"minecraft:stone");
     assert.equal(areas.size+saved.size,0);
