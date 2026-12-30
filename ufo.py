@@ -175,6 +175,15 @@ def flagship(p):
         for side in (-1,1):
             p.put(r*side,50,z,"sea_lantern")
             p.put(r*side,top,z,"sea_lantern")
+    # Sweep the shoulders back around the garden without touching its walls.
+    for side in (-1,1):
+        for i in range(9):
+            x = side*(18+i)
+            top = 72-2*i
+            p.box(x,51,4+i,x,top,26+i,"light_gray_concrete")
+            p.box(x,top,4+i,x,top,26+i,"smooth_quartz")
+            p.box(x,top-1,4+i,x,top-1,26+i,"cyan_concrete")
+            p.put(x,top-1,4+i,"sea_lantern")
     # Faceted keel and twin recessed thrusters on the underside.
     for y,span in [(48,18),(47,15),(46,11),(45,6)]:
         p.box(-span,y,10,span,y,34,"light_gray_concrete" if y%2 else "smooth_quartz")
@@ -218,16 +227,13 @@ def flagship(p):
             p.put(s*x,53,49,"light_blue_stained_glass")
         p.box(s*3,52,42,s*3,56,45,"cyan_stained_glass")
         p.box(s*3,55,44,s*3,56,44,"sea_lantern")
-
-
-        p.box(s*2,52,30,s*2,52,32,"purpur_block")
+        p.box(s*2,52,31,s*2,52,32,"purpur_block")
         p.put(s,52,30,"pearlescent_froglight")
         p.put(s,53,30,"magenta_stained_glass")
     p.box(-3,57,42,3,57,45,"white_concrete")
     p.box(-2,57,43,2,57,44,"sea_lantern")
     for x in (-2,2):
-        p.put(x,52,30,"amethyst_block")
-        p.put(x,51,30,"sea_lantern")
+        p.put(x,52,30,"pearlescent_froglight")
     # Nested rings with eight illuminated keystones. The iris sits behind the lip.
     for h in range(10):
         for x in range(-6,7):

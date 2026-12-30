@@ -1,4 +1,4 @@
-import { ItemStack, system } from "@minecraft/server";
+import { ItemStack, MolangVariableMap, system } from "@minecraft/server";
 
 const pulseKey = "squiggle:star_pulse";
 export const ufo = {
@@ -65,8 +65,11 @@ export function firePulse({source, itemStack}) {
     });
     dim.playSound("mob.warden.sonic_boom", origin, {pitch:1.9, volume:0.55});
     dim.playSound("item.trident.throw", origin, {pitch:1.5});
-    for (let d=0.45; d<end; d+=0.18) {
-        dim.spawnParticle("minecraft:blue_flame_particle",point(d));
+    const flame = new MolangVariableMap();
+    flame.setVector3("variable.direction",aim);
+    flame.setFloat("variable.particle_initial_speed",0);
+    for (let d=0.45; d<end; d+=0.14) {
+        dim.spawnParticle("minecraft:small_soul_fire_flame",point(d),flame);
     }
     if (end < 24 && end > 0) {
         const impact = point(Math.max(0,end-0.15));
