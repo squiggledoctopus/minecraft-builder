@@ -37,6 +37,8 @@ def mountain(p):
     for i in range(30):
         x,z = round(8*cos(i*.21)),46+round(8*sin(i*.21))
         h = rng.randint(42,48)
+        if abs(x)<=4 or abs(z-46)<=3:
+            h = min(h,43)
         p.box(x-1,33,z-1,x+1,h,z+1,"basalt")
         p.put(x,h+1,z,"magma" if i%3 else FIRE)
     for x,z in [(-8,46),(7,50),(-3,54)]:
@@ -44,33 +46,43 @@ def mountain(p):
         p.put(x,46,z,"campfire")
 
 
-def vein(p, side, dx, dz):
-    # A descending stair of sealed sources. Hollow out the downhill view
-    # before casting the entire channel so bends share a continuous seam.
-    # Vary the offsets where the side vents meet the crater rim.
-    cells = []
-    x,z = (dx*9,49) if dx else (side*5,46+dz*7)
-    for i in range(31):
-        y = 41-i
-        if i%5 in (1,2):
-            x += side*abs(dz)
-            z += abs(dx)
-        elif i%9 == 0:
-            x -= side*abs(dz)
-            z -= abs(dx)
-        else:
-            x += dx
-            z += dz
-        cells.append((x,y,z))
-        p.air(x-1+min(0,7*dx),y,z-1+min(0,7*dz),
-              x+1+max(0,7*dx),49,z+1+max(0,7*dz))
-    for x,y,z in cells:
-        p.box(x-1,0,z-1,x+1,y+1,z+1,"blackstone")
-    for x,y,z in cells:
-        p.box(x+dx,y,z+dz,x+dx,y+1,z+dz,"orange_stained_glass")
-        p.put(x,y+2,z,"orange_stained_glass")
-    for x,y,z in cells:
-        p.box(x,y,z,x,y+1,z,"lava")
+def channels():
+    """Each step descends one block. The same paths drive the timed release."""
+    for side in (-1,1):
+        for dx,dz in [(0,-1),(0,1),(side,0)]:
+            x,z = (dx*9,49) if dx else (side*4,46+dz*7)
+            path = []
+            for i in range(31):
+                if i in (1,2,6,7,10,11,15,16,19,21,24,25,28):
+                    x += side*abs(dz)
+                    z += abs(dx)
+                elif i in (9,18,27):
+                    x -= side*abs(dz)
+                    z -= abs(dx)
+                elif i:
+                    x += dx
+                    z += dz
+                path.append((x,41-i,z))
+            yield dx,dz,path
+
+
+def ravines(p):
+    # Recess the cut into rough banks. Clear lips on the drops keep each
+    # descending step connected to the next without an open spill edge.
+    for dx,dz,path in channels():
+        for x,y,z in path:
+            p.air(x-1+min(0,7*dx),y,z-1+min(0,7*dz),
+                  x+1+max(0,7*dx),49,z+1+max(0,7*dz))
+        for x,y,z in path:
+            rock = ("blackstone","basalt","smooth_basalt","deepslate")[y%4]
+            p.box(x-1,0,z-1,x+1,y+1,z+1,rock)
+        for i,(x,y,z) in enumerate(path):
+            p.box(x+dx,y,z+dz,x+dx,y+1,z+dz,"glass")
+            # A straight step already has the previous step's lip.
+            if i and path[i-1] != (x-dx,y+1,z-dz):
+                p.put(x,y+2,z,"glass")
+        for x,y,z in path:
+            p.air(x,y,z,x,y+1,z)
 
 
 def camp(p):
@@ -176,27 +188,40 @@ def heart(p):
 
 
 def track():
-    # Coordinates are rail level. Allow a level block before every curve.
-    for x in range(7,35):
-        yield x,min(25,max(3,x-7)),42
-    for z in range(43,77):
-        yield 34,25-min(7,max(0,z-56)),z
-    for x in range(33,-35,-1):
-        yield x,18-min(8,max(0,12-x)),76
+    # Climb out of the mine, turn uphill twice, then take a level lap at
+    # eye height above the rim. Leave the spiral inside the approach bend.
+    for x in range(7,34):
+        yield x,min(24,max(3,x-7)),42
+    for z in range(43,65):
+        yield 33,24+min(18,max(0,z-44)),z
+    for x in range(32,11,-1):
+        yield x,42+min(4,max(0,23-x)),64
+    for z in range(63,33,-1):
+        yield 12,46,z
+    for x in range(11,-13,-1):
+        yield x,46,34
+    for z in range(35,59):
+        yield -12,46,z
+    for x in range(-11,9):
+        yield x,46,58
+    for z in range(59,77):
+        yield 8,46-min(12,max(0,z-61)),z
+    for x in range(7,-35,-1):
+        yield x,34-min(21,max(0,4-x)),76
     for z in range(75,7,-1):
-        yield -34,10-min(9,max(0,32-z)),z
+        yield -34,13-min(12,max(0,35-z)),z
     for x in range(-33,-17):
         yield x,1,8
 
 
 def railway(p):
     route = list(track())
-    # Cut the loading gauge first. Keep a solid bed under every incline.
+    # Cut the loading gauge first. The rim lap is above the rock.
     for i,(x,y,z) in enumerate(route):
-        if z==42 and x<26:
+        if z==42 and 0<x<26 and y<24:
             p.air(x,y,z-1,x,y+4,z+1)
-        elif i%3==0:
-            p.air(x-1,y-1 if y else 0,z-1,x+1,49,z+1)
+        elif i%3==0 and y<46:
+            p.air(x-1,y-1,z-1,x+1,49,z+1)
     # Powered rails relay power along each straight. Group level spans to
     # keep the four rotations inside the public function command budget.
     start = 0
@@ -206,7 +231,8 @@ def railway(p):
             p.box(min(a,x),b-1,min(c,z),max(a,x),y-1,max(c,z),DARK)
             start = i+1
     for i,(x,y,z) in enumerate(route):
-        if i%7==0 and y>2:
+        # Span the ravines and the lower track at the crossover.
+        if i%7==0 and y>2 and (x,z) not in {(12,63),(12,42),(-12,51)}:
             p.box(x,0,z,x,y-2,z,"polished_basalt")
             p.put(x,y-2,z,FIRE)
         if i<len(route)-7 and i%5==0:
@@ -219,20 +245,19 @@ def railway(p):
     p.put(-17,1,8,DARK)
     p.put(-17,2,8,"lantern")
     # Ordinary curves between powered runs. The last six rails are brakes.
-    curves = {(34,42):7,(34,76):8,(-34,76):9,(-34,8):6}
+    east,west,south,north = (1,0),(-1,0),(0,1),(0,-1)
+    bends = [set(pair) for pair in [(south,east),(south,west),(north,west),(north,east)]]
     for i,(x,y,z) in enumerate(route):
-        direction = curves.get((x,z))
-        if direction is not None:
-            p.put(x,y,z,f'rail ["rail_direction"={direction}]')
-            continue
-        if i == len(route)-7:
-            p.put(x,y,z,'rail ["rail_direction"=1]')
-            continue
-        direction = int(z in (8,76) or (z==42 and x>0))
-        for a,b,c in route[max(0,i-1):i+2]:
+        neighbours = route[max(0,i-1):i+2]
+        ends = {(a-x,c-z) for a,b,c in neighbours if (a,c)!=(x,z)}
+        direction = int(east in ends or west in ends)
+        if ends in bends:
+            direction = 6+bends.index(ends)
+        for a,b,c in neighbours:
             if b>y:
-                direction = {(1,0):2,(-1,0):3,(0,-1):4,(0,1):5}[a-x,c-z]
-        p.put(x,y,z,f'golden_rail ["rail_direction"={direction}]')
+                direction = 2+[east,west,north,south].index((a-x,c-z))
+        rail = "rail" if direction>=6 or i==len(route)-7 else "golden_rail"
+        p.put(x,y,z,f'{rail} ["rail_direction"={direction}]')
     p.put(7,2,40,"lodestone")
     p.put(7,3,40,"gold_block")
     p.put(7,4,40,LEVER)
@@ -243,10 +268,7 @@ def railway(p):
 def plans():
     p = Plan()
     mountain(p)
-    for side in (-1,1):
-        vein(p,side,0,-1)
-        vein(p,side,0,1)
-        vein(p,side,side,0)
+    ravines(p)
     camp(p)
     mine(p)
     heart(p)

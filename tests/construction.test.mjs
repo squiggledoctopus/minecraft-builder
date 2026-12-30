@@ -25,7 +25,7 @@ function fixture() {
     const items = new Map(), chests = [];
     const inventory = { size: 27, emptySlotsCount: 27, setItem: (i, item) => items.set(i, item) };
     const events = {};
-    const afterEvents = Object.fromEntries(["leverAction", "pressurePlatePush", "entityDie", "playerSpawn"].map(key =>
+    const afterEvents = Object.fromEntries(["worldLoad", "leverAction", "pressurePlatePush", "entityDie", "playerSpawn"].map(key =>
         [key, { subscribe(fn) { events[key] = fn; } }]));
     class BlockVolume {
         constructor(a, b) { this.a = a; this.b = b; }
@@ -878,8 +878,10 @@ test("bunkers use the local dimension and its height limits", async () => {
     }
 });
 
-test("volcano pulses stay local, ignore overlapping pulls and replay after reload", async () => {
+test("volcano cycles hold the slopes, reject damaged outlets and reset after reload", async () => {
     const dark = "minecraft:red_glazed_terracotta", light = "minecraft:shroomlight";
+    const air = "minecraft:air", lava = "minecraft:lava";
+    const saved = new Map(), areas = new Set(), waits = [];
     function chamber(id) {
         const cells = new Map();
         const dimension = {
@@ -889,10 +891,14 @@ test("volcano pulses stay local, ignore overlapping pulls and replay after reloa
                 assert.ok(pos.y<this.heightRange.max);
                 this.peak = Math.max(this.peak,pos.y);
             },
-            getBlock({x,y,z}) { return cells.get([Math.floor(x),y,Math.floor(z)].join()); }
+            getBlock({x,y,z}) {
+                return cells.get([Math.floor(x),y,Math.floor(z)].join()) ?? {typeId:"minecraft:basalt"};
+            }
         };
         function put(x, y, z, typeId) {
-            const b = { typeId, setType(value) { this.typeId = value; } };
+            const b = { typeId, location:{x,y,z}, get isAir() { return this.typeId===air; },
+                offset(d) { return dimension.getBlock({x:x+d.x,y:y+d.y,z:z+d.z}); },
+                history:[], setType(value) { this.history.push(value); this.typeId = value; } };
             cells.set([x,y,z].join(), b);
             return b;
         }
@@ -901,33 +907,53 @@ test("volcano pulses stay local, ignore overlapping pulls and replay after reloa
         put(0,-2,0,"minecraft:lodestone");
         put(1,-2,0,"minecraft:gilded_blackstone");
         put(8,-1,0,"minecraft:crying_obsidian");
-        put(8,36,0,"minecraft:lava");
+        put(8,36,0,lava);
         const core = put(7,0,0,dark);
         const floor = put(0,-2,2,dark);
         const replaced = put(7,4,0,"minecraft:diamond_block");
-        return { block, core, floor, replaced };
+        const flow = [put(1,37,-4,air),put(1,38,-4,air)];
+        return {block,core,floor,replaced,flow,put};
     }
     const a = chamber("overworld"), b = chamber("nether");
-    const waits = [];
+    const world = {
+        getDimension: id => id==="nether" ? b.block.dimension : a.block.dimension,
+        getDynamicProperty: key => saved.get(key),
+        setDynamicProperty: (key,v) => v===undefined ? saved.delete(key) : saved.set(key,v),
+        getDynamicPropertyIds: () => [...saved.keys()],
+        tickingAreaManager: {
+            async createTickingArea(id) { assert.ok(!areas.has(id)); areas.add(id); },
+            hasTickingArea: id => areas.has(id),
+            removeTickingArea: id => areas.delete(id)
+        }
+    };
     const load = () => runInNewContext(source("volcano").replace(/^import .*$/gm,"")
-        .replaceAll("export ", "") + "\nawaken", {
+        .replaceAll("export ", "") + "\n({awaken,restoreVolcanoes})", {
+        world, channels:[[[4,41,39]]],
         system:{ async waitTicks(t) { waits.push(t); } }
     });
-    const pull = load();
-    await Promise.all([pull(a.block), pull(a.block), pull(b.block)]);
+    const {awaken} = load();
+    await Promise.all([awaken(a.block), awaken(a.block), awaken(b.block)]);
     assert.equal(waits.filter(t => t===6).length,20);
     for (const site of [a,b]) {
-        assert.equal(site.core.typeId,light);
-        assert.equal(site.floor.typeId,light);
+        assert.deepEqual(site.core.history,[light,dark]);
+        assert.deepEqual(site.floor.history,[light,dark]);
+        for (const cell of site.flow) assert.deepEqual(cell.history,[lava,air]);
         assert.equal(site.replaced.typeId,"minecraft:diamond_block");
     }
-    assert.ok(a.block.dimension.peak>60);
+    assert.ok(a.block.dimension.peak>52);
     assert.ok(b.block.dimension.peak>45);
-    assert.ok(waits.filter(t => t===4).length*4 >= 2*600); // cover both rides
-    a.block.dimension.peak = 0;
-    await load()(a.block);
-    assert.ok(a.block.dimension.peak>60);
-    assert.equal(a.core.typeId,dark);
-    assert.equal(a.floor.typeId,dark);
-    assert.equal(b.core.typeId,light);
+    assert.ok(waits.filter(t => t===4).length*4 >= 2*800);
+    await awaken(a.block);
+    assert.deepEqual(a.flow[0].history,[lava,air,lava,air]);
+    assert.deepEqual(b.flow[0].history,[lava,air]);
+    a.put(1,36,-4,air);
+    await awaken(a.block);
+    assert.equal(a.flow[0].history.length,4);
+    saved.set("sq:eruption_overworld_0_0_0",JSON.stringify({id:"overworld",x:0,y:0,z:0,dx:1,dz:0}));
+    a.flow[0].setType(lava);
+    a.flow[1].setType("minecraft:stone");
+    await load().restoreVolcanoes();
+    assert.equal(a.flow[0].typeId,air);
+    assert.equal(a.flow[1].typeId,"minecraft:stone");
+    assert.equal(areas.size+saved.size,0);
 });

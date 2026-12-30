@@ -1,5 +1,5 @@
 // Separate test pack. Run the shipped function as a south-facing player.
-import { GameMode, system, world } from "@minecraft/server";
+import { BlockVolume, GameMode, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 import { mode, structure } from "./mode.js";
@@ -129,6 +129,22 @@ async function checkVolcano(player, dimension) {
             const b=dimension.getBlock({x,y:y+200,z}).typeId;
             if (b!=="minecraft:"+expected) throw Error([x,y,z,b,expected].join(" "));
         };
+        const lavaCount = () => dimension.getBlocks(
+            new BlockVolume({x:-30,y:200,z:15},{x:30,y:245,z:76}),
+            {includeTypes:["minecraft:lava","minecraft:flowing_lava"]}
+        ).getCapacity();
+        const dry = lavaCount();
+        const checkChannels = (wet) => {
+            const material = wet ? "lava" : "air";
+            for (const side of [-1,1]) {
+                check(side*13,17,28,material);
+                check(side*13,17,64,material);
+                check(side*20,17,58,material);
+            }
+            const n = lavaCount();
+            if (n!==dry+(wet ? 372 : 0)) throw Error("Unexpected lava count "+n+" baseline "+dry);
+        };
+        checkChannels(false);
         check(0,40,46,"lava");
         check(0,4,38,"lever");
         check(7,3,42,"golden_rail");
@@ -156,27 +172,37 @@ async function checkVolcano(player, dimension) {
         if (!player.interactWithBlock({x:0,y:204,z:38})) throw Error("Heart lever");
         await system.waitTicks(140);
         check(0,36,45,"shroomlight");
+        check(4,41,39,"lava");
+        check(14,11,25,"air");
         await walk(1,36);
         await walk(1,39);
         await walk(6,39);
         if (!player.interactWithBlock({x:7,y:204,z:40})) throw Error("Dispatch lever");
+        // A rider must reach all four sides at rim height, in order.
+        const gates = [
+            (x,y,z) => x>30 && y>220,
+            (x,y,z) => x>11 && x<14 && z<48 && y>245,
+            (x,y,z) => z<36 && x<2 && y>245,
+            (x,y,z) => x<-10 && z>45 && y>245,
+            (x,y,z) => z>56 && x>0 && y>245,
+            (x,y,z) => z>74 && x<-30,
+        ];
         let stage = 0;
-        for (let i=0; i<85; i++) {
+        for (let i=0; i<100; i++) {
             await system.waitTicks(10);
             const {x,y,z} = player.location;
-            if (i%20===0) console.warn("SQ_BDS_RIDE",i,x,y,z);
-            if (stage===0 && x>32 && y>224) stage++;
-            if (stage===1 && z>74) stage++;
-            if (stage===2 && x<-32) stage++;
-            if (stage===3 && z<10 && x>-23 && x<-17 && Math.abs(y-201)<.5) {
+            if (stage<gates.length && gates[stage](x,y,z)) {
+                if (stage===2) {
+                    checkChannels(true);
+                    console.warn("SQ_BDS_RIM",x,y,z,"wet",lavaCount());
+                }
+                stage++;
+            }
+            if (stage===gates.length && z<10 && x>-23 && x<-17 && Math.abs(y-201)<.5) {
                 await system.waitTicks(40);
                 const end = player.location;
                 if (Math.abs(end.x-x) > 2 || Math.abs(end.y-201)>.5) throw Error("Unstable stop");
-                for (const side of [-1,1]) {
-                    check(side*12,17,26,"lava");
-                    check(side*12,17,66,"lava");
-                    check(side*22,17,56,"lava");
-                }
+                checkChannels(true);
                 check(0,12,46,"lava");
                 check(1,12,45,"glass");
                 const cart = player.getComponent("minecraft:riding")?.entityRidingOn;
@@ -188,7 +214,10 @@ async function checkVolcano(player, dimension) {
                 await walk(-22,12);
                 await walk(-18,12);
                 if (player.getComponent("minecraft:health").currentValue<20) throw Error("Rider hurt");
-                console.warn("SQ_BDS_PLACED volcano ridden",end.x,end.y,end.z);
+                await system.waitTicks(215);
+                checkChannels(false);
+                check(0,36,45,"red_glazed_terracotta");
+                console.warn("SQ_BDS_PLACED volcano ridden and reset",end.x,end.y,end.z,"dry",dry);
                 return;
             }
         }

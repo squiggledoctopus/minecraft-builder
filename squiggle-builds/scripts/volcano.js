@@ -1,11 +1,19 @@
-import { system } from "@minecraft/server";
+import { system, world } from "@minecraft/server";
+import { channels } from "./volcanoPaths.js";
+import { report } from "./construction.js";
+
+const shows = new Map();
+const eruptionPrefix = "sq:eruption_";
+const siteKey = (dimension,x,y,z) => eruptionPrefix+[dimension.id.replace(":","_"),x,y,z].join("_");
+const lining = new Set(["glass","basalt","smooth_basalt","blackstone","deepslate","polished_basalt"]
+    .map(name => "minecraft:"+name));
+const molten = b => b.typeId==="minecraft:lava" || b.typeId==="minecraft:flowing_lava";
 
 // The pedestal points at the throat. Only change the matching insets.
-const pulsing = new Set();
 export async function awaken(block, player) {
     const {dimension, location: {x,y,z}} = block;
-    const key = [dimension.id,x,y,z].join(":");
-    if (pulsing.has(key) || block.below()?.typeId !== "minecraft:ancient_debris") return;
+    const key = siteKey(dimension,x,y,z);
+    if (shows.has(key) || block.below()?.typeId !== "minecraft:ancient_debris") return;
     const at = (u,v,w) => dimension.getBlock({x:x+u,y:y+v,z:z+w});
     if (at(0,-2,0)?.typeId !== "minecraft:lodestone") return;
     const axis = [[1,0],[-1,0],[0,1],[0,-1]].find(([i,j]) =>
@@ -13,34 +21,100 @@ export async function awaken(block, player) {
         at(i*8,-1,j*8)?.typeId === "minecraft:crying_obsidian");
     if (!axis) return;
     const [dx,dz] = axis;
-    const cell = (s,h,f) => at(dx*f+dz*s,h,dz*f-dx*s);
+    await cycle({id:dimension.id,x,y,z,dx,dz},dimension,player);
+}
+
+// Every lava cell must be enclosed below and on all four sides. Reject a
+// modified channel before placing any sources, including in the other arms.
+function sealed(steps) {
+    const slots = new Set(steps.flat().map(b => JSON.stringify(b.location)));
+    return steps.every(row => row.every(b => {
+        if (!b.isAir) return false;
+        for (const [x,y,z] of [[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]) {
+            const n = b.offset({x,y,z});
+            if (!lining.has(n.typeId) && !slots.has(JSON.stringify(n.location))) return false;
+        }
+        return true;
+    }));
+}
+
+async function cycle(site, dimension, player, recover=false) {
+    const {x,y,z,dx,dz} = site;
+    const key = siteKey(dimension,x,y,z);
+    if (shows.has(key)) return;
+    const show = {remaining:1000};
+    shows.set(key, show);
+    const cell = (s,h,f) => dimension.getBlock({x:x+dx*f+dz*s,y:y+h,z:z+dz*f-dx*s});
+    const cx=x+8*dx, cz=z+8*dz;
+    const manager = world.tickingAreaManager;
+    const area = key.replace(":","_");
+    let steps;
+    const lights = [];
     const dark = "minecraft:red_glazed_terracotta", bright = "minecraft:shroomlight";
-    const lighting = cell(0,0,7)?.typeId !== bright;
-    const change = b => {
-        if (b?.typeId === (lighting ? dark : bright)) b.setType(lighting ? bright : dark);
+    const light = b => {
+        if (b.typeId === dark) {
+            lights.push(b);
+            b.setType(bright);
+        }
     };
-    pulsing.add(key);
     try {
+        // Keep the far slope available for cleanup even after the rider leaves.
+        await manager.createTickingArea(area, {dimension,
+            from:{x:cx-24,y:y-2,z:cz-24}, to:{x:cx+24,y:y+39,z:cz+24}});
+        const rows = channels[0].map((_,i) => channels.flatMap(path => {
+            const [s,h,f] = path[i];
+            return [cell(s,h-4,f-38),cell(s,h-3,f-38)];
+        }));
+        if (world.getDynamicProperty(key)) {
+            for (const b of rows.flat()) if (molten(b)) b.setType("minecraft:air");
+            world.setDynamicProperty(key,undefined);
+        }
+        if (recover) return;
+        if (!sealed(rows)) {
+            if (player?.isValid) player.sendMessage("Check the lava channels before waking the giant.");
+            return;
+        }
         for (let i=0; i<10; i++) {
-            if (at(0,-1,0)?.typeId !== "minecraft:ancient_debris") return;
-            for (const side of [-2,2]) change(cell(side,-2,i));
-            if (i%3 === 0) dimension.playSound("mob.enderdragon.flap", block.location, {pitch:0.55+i/20});
+            if (cell(0,-1,0)?.typeId !== "minecraft:ancient_debris") return;
+            for (const side of [-2,2]) light(cell(side,-2,i));
+            if (i%3 === 0) dimension.playSound("mob.enderdragon.flap", {x,y,z}, {pitch:0.55+i/20});
             await system.waitTicks(6);
         }
         for (let h=0; h<=32; h++) {
-            const b = cell(0,h,7);
-            change(b);
-            if (lighting && b?.typeId === bright) {
-                dimension.spawnParticle("minecraft:basic_flame_particle",
-                    {x:x+7*dx+0.5-dx,y:y+h+0.5,z:z+7*dz+0.5-dz});
-            }
-            if (h%6 === 0) dimension.playSound("beacon.activate",block.location,{pitch:0.5+h/24});
+            light(cell(0,h,7));
+            dimension.spawnParticle("minecraft:basic_flame_particle",
+                {x:x+6*dx+.5,y:y+h+.5,z:z+6*dz+.5});
+            if (h%6 === 0) dimension.playSound("beacon.activate",{x,y,z},{pitch:0.5+h/24});
             await system.waitTicks(2);
         }
-        if (player?.isValid) player.onScreenDisplay.setActionBar("Gold lever: ride to camp");
-        await erupt(dimension, x+8*dx+.5, y, z+8*dz+.5);
+        if (!sealed(rows)) return;
+        if (player?.isValid) player.onScreenDisplay.setActionBar("Gold lever: ride to the crater");
+        world.setDynamicProperty(key,JSON.stringify(site));
+        steps = rows;
+        await erupt(dimension, cx+.5, y, cz+.5, show, steps);
     } finally {
-        pulsing.delete(key);
+        try {
+            for (const b of lights) if (b.typeId===bright) b.setType(dark);
+            if (steps) {
+                for (const b of steps.flat()) if (molten(b)) b.setType("minecraft:air");
+                world.setDynamicProperty(key,undefined);
+            }
+        } finally {
+            shows.delete(key);
+            if (manager.hasTickingArea(area)) manager.removeTickingArea(area);
+        }
+    }
+}
+
+// A world save can interrupt the timer. Drain only the recorded sites.
+export async function restoreVolcanoes() {
+    for (const key of world.getDynamicPropertyIds().filter(k => k.startsWith(eruptionPrefix))) {
+        try {
+            const site = JSON.parse(world.getDynamicProperty(key));
+            await cycle(site,world.getDimension(site.id),undefined,true);
+        } catch (error) {
+            report("volcano reset", error);
+        }
     }
 }
 
@@ -64,6 +138,9 @@ export async function depart(block, player) {
         return;
     }
     cart.applyImpulse({x:.25*dz,y:0,z:-.25*dx});
+    // The station is seven blocks across and two ahead of the heart.
+    const show = shows.get(siteKey(dimension,x-7*dz-2*dx,y,z+7*dx-2*dz));
+    if (show) show.remaining = Math.max(900,show.remaining);
     // Only retire our own empty cart, including an early dismount.
     for (let i=0; i<120 && cart.isValid; i++) {
         await system.waitTicks(10);
@@ -74,16 +151,22 @@ export async function depart(block, player) {
     }
 }
 
-// Staggered fountains above the pool. Leave all terrain and fluids untouched.
-async function erupt(dimension, x, y, z) {
-    for (let tick=0; tick<800; tick+=4) {
+// Advance one band every eight ticks. Native gravity fills between bands.
+async function erupt(dimension, x, y, z, show, steps) {
+    for (let tick=0; show.remaining>0; tick+=4, show.remaining-=4) {
         if (dimension.getBlock({x,y:y+36,z})?.typeId !== "minecraft:lava") return;
+        if (tick%8===0 && tick/8<steps.length) {
+            for (const b of steps[tick/8]) {
+                if (!b.isAir && !molten(b)) return;
+                b.setType("minecraft:lava");
+            }
+        }
         if (tick%80===0) dimension.playSound("mob.enderdragon.growl", {x,y:y+44,z}, {volume:4,pitch:.6});
         for (let jet=0; jet<8; jet++) {
             const t = ((tick+jet*9)%64)/64;
             const angle = jet*2.4 + tick/90;
-            const radius = 1+13*t;
-            const h = y+38+(18+jet%4*3)*4*t*(1-t);
+            const radius = 1+10*t;
+            const h = y+39+(8+jet%4*2)*4*t*(1-t);
             if (h>=dimension.heightRange.max) continue;
             const plume = {x:x+radius*Math.cos(angle),y:h,z:z+radius*Math.sin(angle)};
             dimension.spawnParticle("minecraft:lava_particle",plume);

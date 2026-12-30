@@ -2,7 +2,7 @@ import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
 import { maze, activateSeal, reachSummit } from "./maze.js";
-import { awaken, depart } from "./volcano.js";
+import { awaken, depart, restoreVolcanoes } from "./volcano.js";
 import { bunker } from "./bunker.js";
 import { dungeon, dungeonLever, kingDied } from "./dungeon.js";
 
@@ -122,6 +122,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     }
 });
 
+world.afterEvents.worldLoad.subscribe(restoreVolcanoes);
 world.afterEvents.entityDie.subscribe(kingDied);
 
 world.afterEvents.leverAction.subscribe(({ block, player }) => {

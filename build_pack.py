@@ -270,6 +270,10 @@ def build_pack():
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, pack_content(path, manifest))
+        # Runtime release follows exactly the six channels carved by the plan.
+        paths = [path for _,_,path in volcano.channels()]
+        archive.writestr(ZipInfo("scripts/volcanoPaths.js"),
+                         "export const channels = " + json.dumps(paths) + ";\n")
         for direction, facing in enumerate(COMPASS):
             entry = ZipInfo(f"structures/squiggle/beds_{facing}.mcstructure")
             entry.create_system = 3

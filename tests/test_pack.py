@@ -88,7 +88,7 @@ class PackTests(unittest.TestCase):
         files = [f"functions/{name}.mcfunction" for name in BUILDS | {"help"}]
         files.extend(f"structures/squiggle/beds_{d}.mcstructure" for d in ("north", "east", "south", "west"))
         with ZipFile(DOWNLOAD) as archive:
-            files.extend(["scripts/main.js", "scripts/dungeon.js", "scripts/construction.js", "scripts/bunker.js", "scripts/maze.js", "scripts/labyrinth.js", "scripts/volcano.js"])
+            files.extend(["scripts/main.js", "scripts/dungeon.js", "scripts/construction.js", "scripts/bunker.js", "scripts/maze.js", "scripts/labyrinth.js", "scripts/volcano.js", "scripts/volcanoPaths.js"])
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for script in (SOURCE / "scripts").glob("*.js"):
                 self.assertEqual(archive.read("scripts/" + script.name), script.read_bytes())
