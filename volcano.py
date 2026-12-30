@@ -30,6 +30,9 @@ def mountain(p):
             if r>40:
                 continue
             h = round(42*min(1,(40-r)/32)**1.17)
+            # Ease the near slope away from the sightline up both falls.
+            if z<38:
+                h = min(h, max(0,round(.049*(z-8)**2 + .9*fold)))
             if h>29:
                 rock = "blackstone" if fold<0 else "basalt"
             elif h>8:
@@ -59,7 +62,7 @@ def channels():
             t = min(1,i/18)
             bend = 1.6*sin(t*7+side) + sin(t*11+forward)
             centre = round(6+(9 if side==1 else 12)*t+bend)
-            width = (6 if side==1 else 5)+round(sin(i*.6+side))
+            width = (5 if side==-1 and forward==-1 else 6)+round(sin(i*.6+side))
             if i>=17:
                 width = (7,9,10,9,6)[i-17]
             y = max(3,41-2*i)

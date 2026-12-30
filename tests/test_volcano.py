@@ -122,6 +122,21 @@ class SleepingGiant(unittest.TestCase):
         rock = {"blackstone","smooth_basalt","basalt","obsidian","deepslate","polished_basalt"}
         beds = {(x,z):y for path in paths for row in path for x,y,z in row}
         self.assertEqual(len(beds),sum(len(row) for path in paths for row in path))
+        # Sample the dry cuts from the invocation point at eye level.
+        def visible(x,y,z):
+            for i in range(1,160):
+                t = i/160
+                point = floor(.5+x*t),floor(1.62+(y-1.12)*t),floor(.5+z*t)
+                if point==(x,y,z):
+                    return True
+                if w.get(point,"air")!="air":
+                    return False
+            return False
+
+        for path in paths[:2]:
+            visible_rows = sum(any(visible(x,y+h,z) for x,y,z in row for h in range(3))
+                               for row in path)
+            self.assertGreaterEqual(visible_rows,14)
         for path in paths:
             self.assertGreaterEqual(len(path[-1]),5)
             for row,following in zip(path,path[1:]):
