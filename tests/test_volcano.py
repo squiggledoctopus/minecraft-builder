@@ -126,7 +126,7 @@ class SleepingGiant(unittest.TestCase):
             self.assertGreaterEqual(len(path[-1]),5)
             for row,following in zip(path,path[1:]):
                 self.assertIn(row[0][1]-following[0][1],(0,1,2))
-                self.assertTrue(any(abs(x-a)+abs(z-c)==1 for x,_,z in row for a,_,c in following))
+                self.assertTrue(sum(abs(x-a)+abs(z-c)==1 for x,_,z in row for a,_,c in following)>=2)
         for (x,z),y in beds.items():
             self.assertIn(w[x,y-1,z],rock)
             for h in range(y,y+5):

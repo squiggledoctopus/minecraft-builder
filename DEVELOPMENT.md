@@ -326,7 +326,7 @@ and that the growl and spectacle worked well from the cart. That playtest
 used the earlier glass-sided channels. The open slopes need a fresh site
 and a separate visual check.
 
-The crater pool, conduit and mine window stay filled. The six flank cuts
+The crater pool, conduit and mine window stay filled. The three flank cuts
 start dry. The ancient lever starts a rising pulse, then a 50-second show.
 The script checks the sides and floor of every channel before sending
 real lava down one step every eight ticks. Boarding with the gold lever
@@ -334,8 +334,8 @@ during the show leaves at least 45 seconds for the ride. The cart also
 works without awakening. The lights and channels reset automatically.
 
 The script keeps the slopes loaded temporarily and records the active
-site for cleanup on world load. The exterior channels split around rock
-islands and end in catch basins. The drain includes falling lava above the
+site for cleanup on world load. The two front rivers and rear cascade run between rock
+banks and end in catch basins. The drain includes falling lava above the
 source blocks. Keep the banks intact. Mining through them during the show
 can release lava outside the reset area.
 
@@ -351,5 +351,5 @@ the descent.
   cue to gold. Ride in Survival. Look inward as you circle the crater.
   Check clearance, view distance, sound, timing, braking and dismount.
 - Repeat after the show, try two sites with two players and save and reopen.
-  Check the pool from above and the six flank channels at night, with
+  Check the pool from above and the three flank channels at night, with
   fire spread enabled. Inspect the shelter and both stations for damage.

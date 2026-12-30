@@ -143,6 +143,21 @@ async function checkVolcano(player, dimension) {
                     if (dimension.getBlock({x,y:200+y+h,z}).isLiquid) count++;
                 }
             }
+            // Check every drop for a connected curtain at least two blocks
+            // across. Sources alone can leave a series of isolated ledges.
+            if (wet) for (const path of channels) {
+                for (let i=1; i<path.length; i++) {
+                    const above = path[i-1];
+                    const width = path[i].filter(([x,y,z]) => {
+                        if (!above.some(([u]) => u===x)) return false;
+                        for (let h=y+1; h<=above[0][1]; h++) {
+                            if (!dimension.getBlock({x,y:200+h,z}).isLiquid) return false;
+                        }
+                        return true;
+                    }).length;
+                    if (width<2) throw Error("Broken lava curtain "+[...path[i][0],width]);
+                }
+            }
             // Every new fluid block must be inside an intended rock cut.
             const total = lava().getCapacity();
             if (total!==dry+count || (!wet && count)) {

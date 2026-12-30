@@ -167,6 +167,7 @@ test checks the rising lights and staggered lava release, follows the cart
 past all four sides of the rim, then checks the stop, dismount and walk
 to camp. At the rim and stop, the probe checks every source and compares
 the extra lava in the test volume with the fluid inside the open channels.
+Every drop must carry a continuous curtain at least two blocks wide.
 After each reset it checks the dry beds and original lava count. The
 player returns on foot and boards 12 seconds later on the second trip to
 exercise the timing extension. Allow about four minutes. A temporary
