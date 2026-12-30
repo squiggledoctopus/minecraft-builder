@@ -116,6 +116,63 @@ async function checkLadders(player, dimension) {
 }
 
 console.warn("SQ_BDS_PLAYER_MODULE");
+async function checkUfo(player, dimension) {
+    player.runCommand("function ufo");
+    await system.waitTicks(160);
+    const pos = (x,y,z) => ({x:x+.5,y:y+200,z:z+.5});
+    const at = (x,y,z) => dimension.getBlock(pos(x,y,z));
+    const stand = async (x,y,z) => {
+        player.teleport(pos(x,y,z));
+        await system.waitTicks(8);
+    };
+    const lever = async (x,y,z) => {
+        if (!player.interactWithBlock(at(x,y+1,z).location)) throw Error("Lever "+z);
+        await system.waitTicks(36);
+    };
+    const arrived = (y,z) => {
+        console.warn("SQ_BDS_STAR",JSON.stringify(player.location));
+        if (Math.abs(player.location.y-y-200)>.2 || Math.abs(player.location.z-z-.5)>.6) throw Error("Missed "+z);
+    };
+    player.setGameMode(GameMode.Survival);
+    await stand(0,0,28);
+    await lever(0,0,30);
+    if (!at(0,0,36).isAir || at(0,0,44).typeId !== "minecraft:diamond_block") throw Error("No power");
+    await stand(0,0,40);
+    const lens = at(-4,0,40).getComponent("minecraft:inventory").container.getItem(13);
+    const bag = player.getComponent("minecraft:inventory").container;
+    player.selectedSlotIndex = 0;
+    bag.setItem(0,lens);
+    const mob = dimension.spawnEntity("minecraft:husk",pos(7,0,40));
+    mob.addEffect("slowness",200,{amplifier:10});
+    player.lookAtLocation(pos(7,1.3,40));
+    await system.waitTicks(12);
+    const health = () => mob.getComponent("minecraft:health").currentValue;
+    const before = health();
+    console.warn("SQ_BDS_AIM",player.getEntitiesFromViewDirection()[0]?.entity.typeId,player.useItemInSlot(0));
+    await system.waitTicks(10);
+    player.stopUsingItem();
+    console.warn("SQ_BDS_HIT",before,health());
+    if (health() >= before) throw Error("No pulse");
+    mob.remove();
+    await stand(0,0,42);
+    await lever(0,0,44);
+    arrived(52,42);
+    await stand(4,52,34);
+    await lever(4,52,32);
+    for (const [start,plate,end] of [[32,30,21],[22,24,34]]) {
+        await stand(0,52,start);
+        player.moveToLocation(pos(0,52,plate));
+        await system.waitTicks(12);
+        player.stopMoving();
+        await system.waitTicks(24);
+        arrived(52,end);
+    }
+    await stand(0,52,42);
+    await lever(0,52,44);
+    arrived(0,42);
+    console.warn("SQ_BDS_PLACED ufo");
+}
+
 async function checkVolcano(player, dimension) {
     player.runCommand("function volcano");
     await system.waitTicks(180);
@@ -283,6 +340,7 @@ world.afterEvents.worldLoad.subscribe(() => {
                 await diagnose(player, dimension);
                 return;
             }
+            if (mode === "ufo") return await checkUfo(player, dimension);
             if (mode === "volcano") return await checkVolcano(player, dimension);
             if (mode === "dungeon") {
                 await checkDungeon(player, dimension);
