@@ -62,7 +62,7 @@ Tagline: **Big builds. Tiny commands.**
 ### Construction architecture
 
 - Minecraft functions define the structures. Python generates and rotates placements, then packages the functions and scripts deterministically. Keep block geometry and puzzle logic out of JavaScript.
-- Use JavaScript for shared construction loading and focused event-driven interactions such as the dungeon encounter. The pyramid, maze, Atlantis, dungeon, arena, treehouse and bunker share the loader. Use world height limits for bunker placement without terrain screening. Keep smaller builds on their existing command path.
+- Use JavaScript for shared construction loading and focused event-driven interactions such as the dungeon encounter. The pyramid, maze, Atlantis, dungeon, arena, treehouse, volcano and bunker share the loader. Use world height limits for bunker placement without terrain screening. Keep smaller builds on their existing command path.
 - The Living Labyrinth is a focused exception. JavaScript generates and validates seeded connectivity before placement and cuts only the corresponding corridor openings. Python generates all fixed architecture and mechanisms. Use local blocks for seal state and event-driven interactions, with no background polling.
 - Use stable Bedrock APIs without experiments. Verify the minimum engine version against Mojang's release metadata and assess compatibility across the whole pack.
 - Capture the invoking player's position, dimension and heading before waiting. Load only intersecting chunks, verify readiness before writing, and release promptly. Avoid background loops and permanent ticking areas.
@@ -91,7 +91,7 @@ During development, target checks to the change and any shared systems it affect
 Before every Squiggle Builds release, run the full regression suite on the candidate:
 
 1. Rebuild the pack, verify byte-for-byte regeneration, run the full Node and Python suites (including browser tests) and check CI.
-2. Use the [Bedrock Dedicated Server workflow](tools/bds/README.md) to run `diagnostics` once for **every public build command** in the candidate, including unchanged builds. Also run every other probe mode (currently `dungeon`, `ladders`, `player` and `replay`).
+2. Use the [Bedrock Dedicated Server workflow](tools/bds/README.md) to run `diagnostics` once for **every public build command** in the candidate, including unchanged builds. Also run every other probe mode (currently `volcano`, `dungeon`, `ladders`, `player` and `replay`).
 3. Review the logs even on green runs. Investigate errors, dropped items and inconclusive placement samples. Record the candidate commit, pack SHA-256, server version, run links, findings and any missing checks in the release PR. Keep manual acceptance results separate.
 
 Build the behaviour pack:

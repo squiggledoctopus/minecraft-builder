@@ -2,6 +2,7 @@ import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
 import { maze, activateSeal, reachSummit } from "./maze.js";
+import { awaken, depart, restoreVolcanoes } from "./volcano.js";
 import { bunker } from "./bunker.js";
 import { dungeon, dungeonLever, kingDied } from "./dungeon.js";
 
@@ -83,8 +84,27 @@ const pyramid = {
     hint: "The Lost Pyramid awaits!"
 };
 
+const volcano = {
+    name: "volcano", side: [-40,40], forward: [3,83], height: [-1,49],
+    plan: () => ({ floor: 0, phases: ["wake"] }),
+    furnish(at) {
+        const supplies = at(-11,0,13)?.getComponent("minecraft:inventory")?.container;
+        const find = at(-5,3,41)?.getComponent("minecraft:inventory")?.container;
+        if (![supplies, find].every(c => c && c.emptySlotsCount === c.size)) {
+            throw Error("Missing or occupied expedition chest");
+        }
+        supplies.setItem(10, new ItemStack("minecraft:torch", 12));
+        supplies.setItem(16, new ItemStack("minecraft:bread", 4));
+        find.setItem(9, new ItemStack("minecraft:iron_pickaxe"));
+        const relic = new ItemStack("minecraft:echo_shard");
+        relic.nameTag = "Ember of the Giant";
+        find.setItem(15, relic);
+    },
+    hint: "The mine awaits!"
+};
+
 const builds = new Map(
-    [atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
+    [volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
 );
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
@@ -94,7 +114,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 
 // A disconnect can leave a player tag behind before placement is acknowledged.
 // Clear only our dispatch tags on join, never during an in-session respawn.
-const placementTag = /^sq_(?:pyramid|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
+const placementTag = /^sq_(?:pyramid|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     if (!initialSpawn) return;
     for (const tag of player.getTags()) {
@@ -102,6 +122,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     }
 });
 
+world.afterEvents.worldLoad.subscribe(restoreVolcanoes);
 world.afterEvents.entityDie.subscribe(kingDied);
 
 world.afterEvents.leverAction.subscribe(({ block, player }) => {
@@ -114,6 +135,14 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
         report("lever", error);
         if (!base) return;
         player.sendMessage("Check the dungeon gate and try again.");
+    }
+    if (base === "minecraft:gold_block") {
+        depart(block, player).catch(error => report("volcano ride", error));
+        return;
+    }
+    if (base === "minecraft:ancient_debris") {
+        awaken(block, player).catch(error => report("volcano", error));
+        return;
     }
     if (base === "minecraft:lodestone") {
         try {

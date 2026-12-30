@@ -31,11 +31,11 @@ Set platform length to 1. Widths 1 and 32768 should work. Blank, negative, zero,
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, arena, treehouse and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, arena, treehouse, volcano and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
-Fence gates rotate with their openings. The packager also rotates paired beds and horizontal logs. Only the 13 builds and help appear in autocomplete. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
+Fence gates rotate with their openings. The packager also rotates paired beds and horizontal logs. Only the 14 builds and help appear in autocomplete. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
 
 The manifest uses engine [1, 26, 10] and the stable
@@ -218,7 +218,7 @@ expected steady states, not redstone updates, note playback or beacon timing.
 
 ## Manual device checks
 
-Follow the [installation steps](README.md#install) for a fresh import and an update on Android and Fire. Record the device, Minecraft version, pack version and any import errors. Confirm the help warning and all 13 builds. If help shows an older version, check the active packs and try the current pack alone in a fresh test world.
+Follow the [installation steps](README.md#install) for a fresh import and an update on Android and Fire. Record the device, Minecraft version, pack version and any import errors. Confirm the help warning and all 14 builds. If help shows an older version, check the active packs and try the current pack alone in a fresh test world.
 
 Build each structure on a separate site. Compare placement with the [bounds table](README.md#placement), inspect messages and reopen the world to check activation. Use the detailed maze, bunker and pyramid checklists above and the Atlantis and dungeon checks below.
 
@@ -311,3 +311,50 @@ can mine through blocks in Survival.
   and defeat one King. Only his vault should open. Loot it and reload again.
 - Check the second King, missing-mob retry, sealed lava channels, walkable
   shortcut without a kill and a single victory message.
+
+## The Sleeping Giant playtest
+
+The low point is the ground underfoot, including the station. The rock rises
+around the mine so the player can descend even in a shallow flat world.
+The mine is walkable both ways. The powered climb reaches a level lap at
+Y +46, within 12–17 blocks horizontally of the vent on the four sides.
+The descent ends with an isolation rail and six unpowered brakes. Leave
+both sides of the raised track clear for riders dismounting at ground level.
+
+The owner confirmed the eruption was visible and the growl audible from
+the rim ride. On the [redesigned build](https://github.com/squiggledoctopus/minecraft-builder/commit/a5db450688cc8902f5744303e464bc576b280e2f),
+the owner approved the look and feel. Screenshots show the cone, the
+erupting crater and both open lava rivers framing the entrance.
+
+The [Bedrock 1.26.71.1 probe](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/52759705412)
+completed two south-facing Survival trips, including delayed boarding.
+Both cycles measured 420 lava blocks at rest, 1,354 on the ride and 420
+after reset. Multiplayer and reopening mid-eruption remain manual checks.
+
+The crater pool, conduit and mine window stay filled. The three flank cuts
+start dry. The ancient lever starts a rising pulse, then a 50-second show.
+The script checks the sides and floor of every channel before sending
+real lava down one step every eight ticks. Boarding with the gold lever
+during the show leaves at least 45 seconds for the ride. The cart also
+works without awakening. The lights and channels reset automatically.
+
+The script keeps the slopes loaded temporarily and records the active
+site for cleanup on world load. The two front rivers and rear cascade run between rock
+banks and end in catch basins. The drain includes falling lava above the
+source blocks. Keep the banks intact. Mining through them during the show
+can release lava outside the reset area.
+
+Run the [volcano probe](tools/bds/README.md#volcano) and diagnostics.
+For manual acceptance use a fresh site in each heading, including one
+shallow world. Record device, version and whether the reveal feels worth
+the descent.
+
+- At ground level without flight, check the first view and find the nook.
+  Turn off auto-jump, follow the broken rails and look for the side cut.
+  Walk back out once without touching either control.
+- Check the conduit through glass. Pull the ancient lever and follow the
+  cue to gold. Ride in Survival. Look inward as you circle the crater.
+  Check clearance, view distance, sound, timing, braking and dismount.
+- Repeat after the show, try two sites with two players and save and reopen.
+  Check the pool from above and the three flank channels at night, with
+  fire spread enabled. Inspect the shelter and both stations for damage.

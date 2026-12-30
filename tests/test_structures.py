@@ -28,6 +28,7 @@ BOUNDS = {
 
 
 REDSTONE_STATES = {
+    "golden_rail": r'\["rail_direction"=[0-5]\]',
     "sticky_piston": r'\["facing_direction"=[0-5]\]',
     "lever": r'\["lever_direction"="(up_north_south|up_east_west|north|south|east|west)","open_bit"=false\]',
     "unpowered_repeater": r'\["minecraft:cardinal_direction"="(north|south|east|west)","repeater_delay"=[0-3]\]',
@@ -69,6 +70,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
         args = parts[7:] if parts[0] == "fill" else parts[4:]
         block = args[0].removeprefix("minecraft:")
         mode = args[1:]
+        if block == "rail" and mode and re.fullmatch(r'\["rail_direction"=[0-9]\]', mode[0]):
+            mode = []
         if block in REDSTONE_STATES:
             if len(mode) != 1 or not re.fullmatch(REDSTONE_STATES[block], mode[0]):
                 raise ValueError(line)

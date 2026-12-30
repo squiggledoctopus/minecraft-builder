@@ -65,8 +65,9 @@ def companion(root, mode):
     builds = {f.stem for f in functions.glob("*.mcfunction")} - {"help"}
     if mode == "diagnostics" and structure not in builds:
         raise ValueError("Unknown structure")
+    paths = (functions.parent / "scripts/volcanoPaths.js").read_text() if mode == "volcano" else "export const channels = [];"
     (folder / "scripts/mode.js").write_text(
-        f"export const mode = {json.dumps(mode)}, structure = {json.dumps(structure)};\n")
+        f"export const mode = {json.dumps(mode)}, structure = {json.dumps(structure)};\n" + paths)
     uuid = "eac6fa17-953e-44e1-a6cf-d1850b869af1"
     version = [1, 0, 0]
     (folder / "manifest.json").write_text(json.dumps({
@@ -116,7 +117,7 @@ def boot(root, stage, marker):
                                   stdout=out, stderr=subprocess.STDOUT,
                                   env={"HOME": str(root), "LD_LIBRARY_PATH": str(root), "PATH": os.defpath})
         try:
-            deadline = time.monotonic() + 90
+            deadline = time.monotonic() + (240 if os.getenv("BDS_MODE") == "volcano" else 90)
             while marker not in console.read_text(errors="replace"):
                 if server.poll() is not None:
                     raise RuntimeError(f"BDS exited early ({server.returncode})")
@@ -154,7 +155,7 @@ def report_errors(console, content):
 
 def main():
     mode = os.getenv("BDS_MODE") or "replay"
-    if mode not in ("replay", "player", "ladders", "diagnostics", "dungeon"):
+    if mode not in ("replay", "player", "ladders", "diagnostics", "dungeon", "volcano"):
         raise ValueError("Unknown BDS probe mode")
     LOGS.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -174,7 +175,7 @@ def main():
             boot(root, "probe", "SQ_BDS_FINISHED")
             log = (LOGS / "probe.log").read_text(errors="replace")
             loaded = "SQ_BDS_PLAYER_MODULE" if mode != "replay" else "SQ_BDS_MODULE_LOADED"
-            result = {"dungeon": "SQ_BDS_PLACED dungeon", "ladders": "SQ_BDS_PLACED atlantis", "diagnostics": "SQ_BDS_OBSERVED"}.get(
+            result = {"volcano": "SQ_BDS_PLACED volcano", "dungeon": "SQ_BDS_PLACED dungeon", "ladders": "SQ_BDS_PLACED atlantis", "diagnostics": "SQ_BDS_OBSERVED"}.get(
                 mode, "SQ_BDS_PLACED")
             if loaded not in log or result not in log or "SQ_BDS_FAILED" in log:
                 raise RuntimeError("Incomplete BDS probe. Inspect the console and content logs.")

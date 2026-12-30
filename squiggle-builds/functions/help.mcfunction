@@ -1,5 +1,6 @@
 tellraw @s {"rawtext":[{"text":"{pack_name}"}]}
 tellraw @s {"rawtext":[{"text":"Builds overwrite blocks. Back up your world!"}]}
+tellraw @s {"rawtext":[{"text":"/function volcano - Venture inside the Sleeping Giant."}]}
 tellraw @s {"rawtext":[{"text":"/function maze - Escape a new maze every time."}]}
 tellraw @s {"rawtext":[{"text":"/function dungeon - Brave the depths of a lost kingdom."}]}
 tellraw @s {"rawtext":[{"text":"/function atlantis - Swim at the surface of deep, open water."}]}

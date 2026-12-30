@@ -1,8 +1,8 @@
 // Separate test pack. Run the shipped function as a south-facing player.
-import { GameMode, system, world } from "@minecraft/server";
+import { BlockVolume, GameMode, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
-import { mode, structure } from "./mode.js";
+import { mode, structure, channels } from "./mode.js";
 
 // Observe drops at spawn, before pickup, merging or falling off the elevated site.
 async function diagnose(player, dimension) {
@@ -116,6 +116,148 @@ async function checkLadders(player, dimension) {
 }
 
 console.warn("SQ_BDS_PLAYER_MODULE");
+async function checkVolcano(player, dimension) {
+    player.runCommand("function volcano");
+    await system.waitTicks(180);
+    const manager = world.tickingAreaManager;
+    await manager.createTickingArea("sq_ride", {
+        dimension, from:{x:-36,y:199,z:3}, to:{x:36,y:249,z:78}
+    });
+    try {
+        await system.waitTicks(10);
+        const check = (x,y,z,expected) => {
+            const b=dimension.getBlock({x,y:y+200,z}).typeId;
+            if (b!=="minecraft:"+expected) throw Error([x,y,z,b,expected].join(" "));
+        };
+        const lava = () => dimension.getBlocks(
+            new BlockVolume({x:-36,y:199,z:10},{x:36,y:249,z:78}),
+            {includeTypes:["minecraft:lava","minecraft:flowing_lava"]}
+        );
+        const beds = channels.flat(2);
+        const dry = lava().getCapacity();
+        const checkChannels = wet => {
+            let count = 0;
+            for (const [x,y,z] of beds) {
+                check(x,y,z,wet ? "lava" : "air");
+                for (let h=0; h<5; h++) {
+                    if (dimension.getBlock({x,y:200+y+h,z}).isLiquid) count++;
+                }
+            }
+            // Check every drop for a connected curtain at least two blocks
+            // across. Sources alone can leave a series of isolated ledges.
+            if (wet) for (const path of channels) {
+                for (let i=1; i<path.length; i++) {
+                    const above = path[i-1];
+                    const width = path[i].filter(([x,y,z]) => {
+                        if (!above.some(([u]) => u===x)) return false;
+                        for (let h=y+1; h<=above[0][1]; h++) {
+                            if (!dimension.getBlock({x,y:200+h,z}).isLiquid) return false;
+                        }
+                        return true;
+                    }).length;
+                    if (width<2) throw Error("Broken lava curtain "+[...path[i][0],width]);
+                }
+            }
+            // Every new fluid block must be inside an intended rock cut.
+            const total = lava().getCapacity();
+            if (total!==dry+count || (!wet && count)) {
+                throw Error("Lava outside channels or incomplete drain "+[total,dry,count]);
+            }
+        };
+        checkChannels(false);
+        check(0,40,46,"lava");
+        check(0,4,38,"lever");
+        check(7,3,42,"golden_rail");
+        // Bridge only the gap in the elevated test fixture. Walk from the
+        // invocation point with normal collision and no pathfinding or flight.
+        for (const z of [1,2]) dimension.getBlock({x:0,y:199,z}).setType("minecraft:stone");
+        player.setGameMode(GameMode.Survival);
+        const walk = async (x,z) => {
+            const target = {x:x+.5,y:player.location.y,z:z+.5};
+            player.moveToLocation(target);
+            for (let i=0; i<40; i++) {
+                await system.waitTicks(2);
+                const pos = player.location;
+                if (Math.hypot(pos.x-target.x,pos.z-target.z)<.35) {
+                    player.stopMoving();
+                    return;
+                }
+            }
+            throw Error("Blocked walking to "+x+","+z+" at "+JSON.stringify(player.location));
+        };
+        const trip = async delay => {
+            for (const [x,z] of [[0,10],[1,11],[1,21],[-6,21],[-6,24],[3,24],[3,30],[0,30],[0,36]]) {
+                await walk(x,z);
+            }
+            console.warn("SQ_BDS_WALK reached heart",player.location.y);
+            if (!player.interactWithBlock({x:0,y:204,z:38})) throw Error("Heart lever");
+            await system.waitTicks(140);
+            check(0,36,45,"shroomlight");
+            check(4,41,39,"lava");
+            check(15,3,18,"air");
+            await walk(1,36);
+            await walk(1,39);
+            await walk(6,39);
+            if (delay) await system.waitTicks(delay);
+            if (!player.interactWithBlock({x:7,y:204,z:40})) throw Error("Dispatch lever");
+            // A rider must reach all four sides at rim height, in order.
+            const gates = [
+                (x,y,z) => x>30 && y>220,
+                (x,y,z) => x>11 && x<14 && z<48 && y>245,
+                (x,y,z) => z<36 && x<2 && y>245,
+                (x,y,z) => x<-10 && z>45 && y>245,
+                (x,y,z) => z>56 && x>0 && y>245,
+                (x,y,z) => z>74 && x<-30,
+            ];
+            let stage = 0;
+            for (let i=0; i<100; i++) {
+                await system.waitTicks(10);
+                const {x,y,z} = player.location;
+                if (stage<gates.length && gates[stage](x,y,z)) {
+                    if (stage===2) {
+                        checkChannels(true);
+                        console.warn("SQ_BDS_RIM",x,y,z,"wet",lava().getCapacity());
+                    }
+                    stage++;
+                }
+                if (stage===gates.length && z<10 && x>-23 && x<-17 && Math.abs(y-201)<.5) {
+                    await system.waitTicks(40);
+                    const end = player.location;
+                    if (Math.abs(end.x-x) > 2 || Math.abs(end.y-201)>.5) throw Error("Unstable stop");
+                    checkChannels(true);
+                    check(0,12,46,"lava");
+                    check(1,12,45,"glass");
+                    const cart = player.getComponent("minecraft:riding")?.entityRidingOn;
+                    if (cart?.typeId !== "minecraft:minecart") throw Error("Lost rider");
+                    cart.getComponent("minecraft:rideable").ejectRiders();
+                    await system.waitTicks(20);
+                    if (cart.isValid || player.location.y<199.99) throw Error("Dismount cart="+cart.isValid+" "+JSON.stringify(player.location));
+                    await walk(-22,12);
+                    await walk(-18,12);
+                    if (player.getComponent("minecraft:health").currentValue<20) throw Error("Rider hurt");
+                    await system.waitTicks(215);
+                    checkChannels(false);
+                    check(0,36,45,"red_glazed_terracotta");
+                    console.warn("SQ_BDS_DRY",end.x,end.y,end.z,"dry",dry);
+                    return;
+                }
+            }
+            throw Error("Ride stalled at stage "+stage+" "+JSON.stringify(player.location));
+        };
+        await trip(0);
+        // Return around the end of the rail without teleporting. Board late
+        // enough that the unextended eruption would expire during the ride.
+        await walk(-18,9);
+        await walk(-13,9);
+        await walk(-13,6);
+        await walk(0,6);
+        await trip(240);
+        console.warn("SQ_BDS_PLACED volcano two Survival rides and resets");
+    } finally {
+        manager.removeTickingArea("sq_ride");
+    }
+}
+
 world.afterEvents.worldLoad.subscribe(() => {
     system.run(async () => {
         const dimension = world.getDimension("overworld");
@@ -141,6 +283,7 @@ world.afterEvents.worldLoad.subscribe(() => {
                 await diagnose(player, dimension);
                 return;
             }
+            if (mode === "volcano") return await checkVolcano(player, dimension);
             if (mode === "dungeon") {
                 await checkDungeon(player, dimension);
                 return;

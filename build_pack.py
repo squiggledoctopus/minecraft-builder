@@ -12,6 +12,7 @@ import dungeon
 import maze
 import arena
 import treehouse
+import volcano
 from bed_structure import bed_structure
 from pyramid import generate as pyramid_commands, shrine_commands
 
@@ -24,7 +25,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
     "castle": 22, "maze": 0, "pyramid": 34, "bunker": 0,
-    "skyscraper": 13, "dungeon": 0, "treehouse": 0, "atlantis": 0, "arena": 0,
+    "skyscraper": 13, "dungeon": 0, "treehouse": 0, "atlantis": 0, "arena": 0, "volcano": 0,
     "house": 10, "village": 23,
 }
 
@@ -79,6 +80,11 @@ VECTORS = ((0, 1), (-1, 0), (0, -1), (1, 0))
 
 def rotate_state(state, direction, block=None):
     turns = VECTORS.index(direction)
+    if block in ("minecraft:rail", "minecraft:golden_rail"):
+        code = int(re.fullmatch(r'\["rail_direction"=([0-9])\]', state)[1])
+        for _ in range(turns):
+            code = (1,0,5,4,2,3,7,8,9,6)[code]
+        return f'["rail_direction"={code}]'
     if block == "minecraft:sticky_piston":
         # Horizontal piston codes differ from wall signs. 0 and 1 are vertical.
         code = int(re.fullmatch(r'\["facing_direction"=([0-5])\]', state)[1])
@@ -223,7 +229,7 @@ def phased_function(path, plans):
     return ("\n".join(lines)+"\n").encode()
 
 
-PHASED = {module.__name__: module.plans for module in (atlantis, dungeon, arena, treehouse, maze)}
+PHASED = {module.__name__: module.plans for module in (atlantis, dungeon, arena, treehouse, maze, volcano)}
 
 
 def pack_content(path, manifest):
@@ -264,6 +270,10 @@ def build_pack():
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, pack_content(path, manifest))
+        # Runtime release follows exactly the six channels carved by the plan.
+        paths = list(volcano.channels())
+        archive.writestr(ZipInfo("scripts/volcanoPaths.js"),
+                         "export const channels = " + json.dumps(paths) + ";\n")
         for direction, facing in enumerate(COMPASS):
             entry = ZipInfo(f"structures/squiggle/beds_{facing}.mcstructure")
             entry.create_system = 3
