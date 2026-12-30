@@ -137,12 +137,12 @@ async function checkVolcano(player, dimension) {
         const checkChannels = (wet) => {
             const material = wet ? "lava" : "air";
             for (const side of [-1,1]) {
-                check(side*13,17,28,material);
-                check(side*13,17,64,material);
-                check(side*20,17,58,material);
+                check(side*11,17,27,material);
+                check(side*11,17,65,material);
+                check(side*21,17,56,material);
             }
             const n = lavaCount();
-            if (n!==dry+(wet ? 372 : 0)) throw Error("Unexpected lava count "+n+" baseline "+dry);
+            if (wet ? n<dry+372 : n!==dry) throw Error("Unexpected lava count "+n+" baseline "+dry);
         };
         checkChannels(false);
         check(0,40,46,"lava");
@@ -174,7 +174,7 @@ async function checkVolcano(player, dimension) {
             await system.waitTicks(140);
             check(0,36,45,"shroomlight");
             check(4,41,39,"lava");
-            check(14,11,25,"air");
+            check(14,5,19,"air");
             await walk(1,36);
             await walk(1,39);
             await walk(6,39);

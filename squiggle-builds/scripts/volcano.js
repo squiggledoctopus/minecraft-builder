@@ -5,7 +5,7 @@ import { report } from "./construction.js";
 const shows = new Map();
 const eruptionPrefix = "sq:eruption_";
 const siteKey = (dimension,x,y,z) => eruptionPrefix+[dimension.id.replace(":","_"),x,y,z].join("_");
-const lining = new Set(["glass","basalt","smooth_basalt","blackstone","deepslate","polished_basalt"]
+const lining = new Set(["obsidian","basalt","smooth_basalt","blackstone","deepslate","polished_basalt"]
     .map(name => "minecraft:"+name));
 const molten = b => b.typeId==="minecraft:lava" || b.typeId==="minecraft:flowing_lava";
 
@@ -26,17 +26,22 @@ export async function awaken(block, player) {
 
 // Every lava cell must be enclosed below and on all four sides. Reject a
 // modified channel before placing any sources, including in the other arms.
-function sealed(steps) {
-    const position = ({x,y,z}) => x+","+y+","+z;
-    const slots = new Set(steps.flat().map(b => position(b.location)));
-    return steps.every(row => row.every(b => {
-        if (!b.isAir) return false;
-        for (const [x,y,z] of [[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]) {
-            const n = b.offset({x,y,z});
-            if (!lining.has(n.typeId) && !slots.has(position(n.location))) return false;
+function sealed(cuts) {
+    const columns = new Map(cuts.flat().map(b => [b.location.x+","+b.location.z,b]));
+    for (const row of cuts) {
+        for (const b of row) {
+            if (!b.isAir) return false;
+            const {x,y,z} = b.location;
+            const top = columns.get(x+","+z).location.y;
+            if (y===top-4 && !lining.has(b.below().typeId)) return false;
+            if (y>top-2) continue;
+            for (const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                const n = b.offset({x:i,y:0,z:j});
+                if (!lining.has(n.typeId) && !columns.has((x+i)+","+(z+j))) return false;
+            }
         }
-        return true;
-    }));
+    }
+    return true;
 }
 
 async function cycle(site, dimension, player, recover=false) {
@@ -57,21 +62,20 @@ async function cycle(site, dimension, player, recover=false) {
     try {
         // Keep the far slope available for cleanup even after the rider leaves.
         await manager.createTickingArea(area, {dimension,
-            from:{x:cx-24,y:y-2,z:cz-24}, to:{x:cx+24,y:y+39,z:cz+24}});
-        const rows = channels[0].map((_,i) => channels.flatMap(path => {
-            const [s,h,f] = path[i];
-            return [cell(s,h-4,f-38),cell(s,h-3,f-38)];
-        }));
+            from:{x:cx-31,y:y-2,z:cz-31}, to:{x:cx+31,y:y+39,z:cz+31}});
+        const rows = channels[0].map((_,i) => channels.flatMap(path =>
+            path[i].map(([s,h,f]) => cell(s,h-4,f-38))));
+        const cuts = rows.map(row => row.flatMap(b => Array.from({length:5}, (_,y) => b.offset({x:0,y,z:0}))));
         const floor = Array.from({length:10}, (_,i) => [-2,2].map(s => cell(s,-2,i)));
         const shaft = Array.from({length:33}, (_,h) => cell(0,h,7));
         const drain = () => {
-            for (const b of rows.flat()) if (molten(b)) b.setType("minecraft:air");
+            for (const b of cuts.flat()) if (molten(b)) b.setType("minecraft:air");
             for (const b of [...floor.flat(), ...shaft]) if (b.typeId===bright) b.setType(dark);
             world.setDynamicProperty(key,undefined);
         };
         if (world.getDynamicProperty(key)) drain();
         if (recover) return;
-        if (!sealed(rows)) {
+        if (!sealed(cuts)) {
             if (player?.isValid) player.sendMessage("Check the lava channels before waking the giant.");
             return;
         }
@@ -91,7 +95,7 @@ async function cycle(site, dimension, player, recover=false) {
             if (h%6 === 0) dimension.playSound("beacon.activate",{x,y,z},{pitch:0.5+h/24});
             await system.waitTicks(2);
         }
-        if (!sealed(rows)) return;
+        if (!sealed(cuts)) return;
         if (player?.isValid) player.onScreenDisplay.setActionBar("Gold lever: ride to the crater");
         await erupt(dimension, cx+.5, y, cz+.5, show, rows);
     } finally {
