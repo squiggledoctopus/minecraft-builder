@@ -372,3 +372,8 @@ Ride up, look down through the glass, open the portal, cross and find the
 return arch. Walk back to the transmitter and return to ground. Repeat after
 reload at each stop. With two nearby builds and a second player, check that
 only the operator moves and each route returns to its own wreck.
+
+The owner reported a successful first playthrough of The Fallen Star.
+The revised approach, ring, effects and higher ship still need device review.
+The loader raises the sky phase another 52 blocks when the full volume fits.
+The shorter route remains available near the height limit and in older wrecks.

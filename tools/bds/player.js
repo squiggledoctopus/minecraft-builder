@@ -117,9 +117,20 @@ async function checkLadders(player, dimension) {
 
 console.warn("SQ_BDS_PLAYER_MODULE");
 async function checkUfo(player, dimension) {
+    for (const [floor,rise] of [[180,104],[200,52]]) {
+        dimension.getBlock({x:0,y:floor-1,z:0}).setType("minecraft:stone");
+        player.setGameMode(GameMode.Creative);
+        player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
+        await system.waitTicks(5);
+        await flyStar(player, dimension, floor, rise);
+    }
+    console.warn("SQ_BDS_PLACED ufo");
+}
+
+async function flyStar(player, dimension, floor, rise) {
     player.runCommand("function ufo");
     await system.waitTicks(160);
-    const pos = (x,y,z) => ({x:x+.5,y:y+200,z:z+.5});
+    const pos = (x,y,z) => ({x:x+.5,y:y+floor,z:z+20.5});
     const at = (x,y,z) => dimension.getBlock(pos(x,y,z));
     const stand = async (x,y,z) => {
         player.teleport(pos(x,y,z));
@@ -127,14 +138,16 @@ async function checkUfo(player, dimension) {
     };
     const lever = async (x,y,z) => {
         if (!player.interactWithBlock(at(x,y+1,z).location)) throw Error("Lever "+z);
-        await system.waitTicks(36);
+        await system.waitTicks(z===44 ? 82 : 50);
     };
     const arrived = (y,z) => {
         console.warn("SQ_BDS_STAR",JSON.stringify(player.location));
-        if (Math.abs(player.location.y-y-200)>.2 || Math.abs(player.location.z-z-.5)>.6) throw Error("Missed "+z);
+        if (Math.abs(player.location.y-y-floor)>.2 || Math.abs(player.location.z-z-20.5)>.6) throw Error("Missed "+z);
     };
     player.setGameMode(GameMode.Survival);
     await stand(0,0,28);
+    // Let the player load the far end of the lab before inspecting the deck.
+    await system.waitTicks(20);
     await lever(0,0,30);
     if (!at(0,0,36).isAir || at(0,0,44).typeId !== "minecraft:diamond_block") throw Error("No power");
     await stand(0,0,40);
@@ -169,26 +182,26 @@ async function checkUfo(player, dimension) {
     if (health() >= before) throw Error("No pulse");
     mob.remove();
     await stand(0,0,42);
-    at(0,52,42).setType("minecraft:stone");
+    at(0,rise,42).setType("minecraft:stone");
     await lever(0,0,44);
     arrived(0,42);
-    at(0,52,42).setType("minecraft:air");
+    at(0,rise,42).setType("minecraft:air");
     await lever(0,0,44);
-    arrived(52,42);
-    await stand(4,52,34);
-    await lever(4,52,32);
+    arrived(rise,42);
+    await stand(4,rise,34);
+    await lever(4,rise,32);
     for (const [start,plate,end] of [[32,30,21],[22,24,34]]) {
-        await stand(0,52,start);
-        player.moveToLocation(pos(0,52,plate));
+        await stand(0,rise,start);
+        player.moveToLocation(pos(0,rise,plate));
         await system.waitTicks(12);
         player.stopMoving();
         await system.waitTicks(24);
-        arrived(52,end);
+        arrived(rise,end);
     }
-    await stand(0,52,42);
-    await lever(0,52,44);
+    await stand(0,rise,42);
+    await lever(0,rise,44);
     arrived(0,42);
-    console.warn("SQ_BDS_PLACED ufo");
+
 }
 
 async function checkVolcano(player, dimension) {

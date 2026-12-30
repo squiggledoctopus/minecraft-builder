@@ -115,7 +115,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 
 // A disconnect can leave a player tag behind before placement is acknowledged.
 // Clear only our dispatch tags on join, never during an in-session respawn.
-const placementTag = /^sq_(?:pyramid|ufo_land|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
+const placementTag = /^sq_(?:pyramid|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     if (!initialSpawn) return;
     for (const tag of player.getTags()) {

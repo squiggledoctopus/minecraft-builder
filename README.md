@@ -63,7 +63,7 @@ Your starting column is never targeted.
 | `/function dungeon` | 49 × 51 × 98 | −24…24 | −41…9 or −1…49 raised | 3…100 |
 | `/function atlantis` | 57 × 24 × 58 | −28…28 | −17…6 from surface or −3…20 on land | 3…60 |
 | `/function treehouse` | 57 × 51 × 57 | −28…28 | −2…48 | 3…59 |
-| `/function ufo` | 65 × 75 × 63 | −32…32 | −2…72 | 3…65 |
+| `/function ufo` | 65 × 127 × 83 | −32…32 | −2…124 or −2…72 | 3…85 |
 | `/function volcano` | 81 × 51 × 81 | −40…40 | −1…49 | 3…83 |
 | `/function arena` | 85 × 28 × 69 | −42…42 | −1…26 | 3…71 |
 | `/function house` | 15 × 17 × 17 | −7…7 | −1…15 | 3…19 |

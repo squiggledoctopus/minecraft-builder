@@ -2,10 +2,18 @@ import { ItemStack, system } from "@minecraft/server";
 
 const pulseKey = "squiggle:star_pulse";
 export const ufo = {
-    name: "ufo", side: [-32,32], forward: [3,65], height: [-2,72],
-    plan: () => ({ floor: 0, phases: ["land"] }),
-    furnish(at) {
-        const locker = at(-4,0,40)?.getComponent("minecraft:inventory")?.container;
+    name: "ufo", side: [-32,32], forward: [3,85], height: [-2,72],
+    plan({bounds}) {
+        const high = bounds.to.y + 52 < bounds.dimension.heightRange.max;
+        if (high) bounds.to.y += 52;
+        return { floor:0, phases:high ? ["land","clear","sky"] : ["land","sky"],
+            phaseOffsets:{sky:high ? 52 : 0} };
+    },
+    furnish(at, plan) {
+        if (plan.phaseOffsets.sky) {
+            for (const y of [-1,103]) at(1,y,64).setType("minecraft:lapis_block");
+        }
+        const locker = at(-4,0,60)?.getComponent("minecraft:inventory")?.container;
         if (!locker || locker.emptySlotsCount !== locker.size) throw Error("Check the star locker");
         const lens = new ItemStack("minecraft:spyglass");
         lens.nameTag = "Starfire • Pulse Blaster";
@@ -16,9 +24,9 @@ export const ufo = {
         let flashes = 32;
         function flash() {
             try {
-                if (at(0,1,33)?.typeId !== "minecraft:black_concrete") return;
+                if (at(0,1,53)?.typeId !== "minecraft:black_concrete") return;
                 const lit = flashes % 2 === 0;
-                for (const z of [11,15,19]) {
+                for (const z of [31,35,39]) {
                     replaceStar(at(2,2,z), lit ? "shroomlight" : "red_stained_glass",
                         lit ? "red_stained_glass" : "shroomlight");
                 }
@@ -51,11 +59,20 @@ export function firePulse({source, itemStack}) {
     const hit = source.getEntitiesFromViewDirection({maxDistance:24})
         .sort((a,b) => a.distance-b.distance)[0];
     const end = Math.min(range, hit?.distance ?? 24);
-    source.dimension.playSound("mob.guardian.attack", origin, {pitch:1.9});
-    for (let d = 0.6; d < end; d += 0.45) {
-        source.dimension.spawnParticle("minecraft:endrod", {
-            x:origin.x+aim.x*d, y:origin.y+aim.y*d-0.18*(1-d/end), z:origin.z+aim.z*d
-        });
+    const dim = source.dimension;
+    const point = d => ({
+        x:origin.x+aim.x*d, y:origin.y+aim.y*d-0.18*(1-d/end), z:origin.z+aim.z*d
+    });
+    dim.playSound("mob.warden.sonic_boom", origin, {pitch:1.9, volume:0.55});
+    dim.playSound("item.trident.throw", origin, {pitch:1.5});
+    for (let d=0.45; d<end; d+=0.18) {
+        dim.spawnParticle("minecraft:blue_flame_particle",point(d));
+    }
+    if (end < 24 && end > 0) {
+        const impact = point(Math.max(0,end-0.15));
+        dim.spawnParticle("minecraft:sonic_explosion",impact);
+        for (let j=0; j<12; j++) dim.spawnParticle("minecraft:electric_spark_particle",impact);
+        dim.playSound("item.trident.hit",impact,{pitch:1.4});
     }
     if (end === range && wall?.block.typeId === "minecraft:target") {
         source.playSound("random.orb", {pitch:1.6});
@@ -81,17 +98,36 @@ function replaceStar(block, before, after) {
     if (block?.typeId === "minecraft:" + before) block.setType("minecraft:" + after);
 }
 
-async function beam(player, block, at, height, forward, facing) {
+const transporting = new Set();
+
+async function beam(player, ...args) {
+    const id = player.id;
+    if (transporting.has(id)) return;
+    transporting.add(id);
+    try {
+        await energise(player,...args);
+    } finally {
+        transporting.delete(id);
+    }
+}
+
+async function energise(player, block, at, height, forward, facing) {
     const dim = block.dimension;
     dim.playSound("beacon.activate", block.center(), {pitch:1.7});
-    for (let i=0; i<4; i++) {
+    const steps = height ? 14 : 4;
+    for (let i=0; i<steps; i++) {
         if (!player.isValid || player.dimension.id !== dim.id || !block.isValid) return;
         const p = player.location;
         if (Math.hypot(p.x-block.x-0.5,p.y-block.y,p.z-block.z-0.5)>6) return;
-        for (let j=0; j<12; j++) dim.spawnParticle("minecraft:endrod", {
-            x:p.x+0.65*Math.cos(j+i), y:p.y+i*0.5, z:p.z+0.65*Math.sin(j+i)
-        });
-        await system.waitTicks(3);
+        const fraction = i/(steps-1);
+        if (height && i%2===0) dim.playSound("beacon.power",p,{pitch:0.6+fraction*1.35});
+        const radius = 1.15-fraction*0.65;
+        for (let j=0; j<12+i; j++) {
+            dim.spawnParticle(j%3 ? "minecraft:electric_spark_particle" : "minecraft:endrod", {
+                x:p.x+radius*Math.cos(j+i), y:p.y+(i%5)*0.43, z:p.z+radius*Math.sin(j+i)
+            });
+        }
+        await system.waitTicks(height ? 5 : 3);
     }
     if (!player.isValid || player.dimension.id !== dim.id || !block.isValid) return;
     const p = player.location;
@@ -126,14 +162,28 @@ export async function starControl(block, player, base) {
         }
         replaceStar(at(0,0,14),"iron_block","diamond_block");
     } else if (base === "minecraft:amethyst_block") {
-        for (let x=-7; x<=-1; x++) {
-            for (let h=0; h<6; h++) replaceStar(at(x,h,-3),"black_concrete","air");
-            block.dimension.playSound("random.orb",block.center(),{pitch:1+x/11});
-            await system.waitTicks(3);
+        const dim = block.dimension;
+        dim.playSound("mob.warden.sonic_charge",block.center(),{pitch:1.6});
+        for (let i=0; i<16; i++) {
+            const angle = i*Math.PI/8;
+            const key = at(-4+Math.round(4*Math.sin(angle)),4+Math.round(4*Math.cos(angle)),-2);
+            dim.spawnParticle("minecraft:sonic_explosion",key.center());
+            if (i%2===0) dim.playSound("random.orb",key.center(),{pitch:0.65+i/13});
+            await system.waitTicks(2);
         }
+        for (let radius=0; radius<=4; radius++) {
+            for (let x=-3; x<=3; x++) for (let h=0; h<8; h++) {
+                if (Math.ceil(Math.hypot(x,h-4))===radius) {
+                    replaceStar(at(x-4,h,-3),"black_concrete","air");
+                }
+            }
+            await system.waitTicks(2);
+        }
+        dim.playSound("beacon.activate",block.center());
     } else {
         const up = base === "minecraft:diamond_block";
-        const dy = up ? 52 : -52;
+        const rise = at(1,-1,0)?.typeId === "minecraft:lapis_block" ? 104 : 52;
+        const dy = up ? rise : -rise;
         if (at(0,dy,0)?.typeId === (up ? "minecraft:emerald_block" : "minecraft:diamond_block")
             && at(0,dy+1,0)?.typeId === "minecraft:lever") {
             await beam(player,block,at,dy,-2,up ? -4 : -3);

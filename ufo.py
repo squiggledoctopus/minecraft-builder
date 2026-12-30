@@ -1,75 +1,103 @@
 """The Fallen Star. All three scenes share the same columns."""
-from math import sqrt
+from math import sqrt, hypot
+from random import Random
 from structure_plan import Plan
 
 LEVER = 'lever ["lever_direction"="up_north_south","open_bit"=false]'
 
 
-def controls(p):
+class Site(Plan):
+    """Keep the original cabin coordinates behind a longer approach."""
+    @staticmethod
+    def point(x, y, z):
+        return Plan.point(x, y, z+20)
+
+
+def controls(ground, ship):
     for x,y,z,base in [(0,0,30,"gold_block"), (0,0,44,"iron_block"),
                        (0,52,44,"emerald_block"), (4,52,32,"amethyst_block")]:
+        p = ship if y else ground
         p.put(x,y-1,z,"lodestone")
         p.put(x,y-1,z+1,"crying_obsidian")
         p.put(x,y,z,base)
         p.put(x,y+1,z,LEVER)
+    p = ship
     for z in (30,24):
         p.put(0,51,z,"lodestone")
         p.put(0,51,z+1,"crying_obsidian")
         p.put(1,51,z,"gold_block" if z == 30 else "emerald_block")
         p.put(0,52,z,"polished_blackstone_pressure_plate")
-    for y,z in [(51,21),(51,34),(51,42),(-1,42)]:
+    for y,z in [(51,21),(51,34),(51,42)]:
         p.put(0,y,z,"sea_lantern")
+    for h,w in enumerate((1,2,3,3,3,3,3,2)):
+        ship.box(-w,52+h,29,w,52+h,29,"black_concrete")
+    p = ground
+    p.put(0,-1,42,"sea_lantern")
     p.put(-4,0,40,"chest")
     p.put(0,0,33,"iron_block")
     p.box(0,1,33,0,5,33,"black_concrete")
     p.box(-2,0,36,2,3,36,"iron_block")
-    p.box(-3,52,29,3,57,29,"black_concrete")
+
 
 
 def wreck(p):
     # Tilt the concentric hull bands together. Clip the low wing into the scar.
-    p.box(-32,-2,3,32,-2,65,"stone")
-    p.box(-32,-1,3,32,-1,65,"grass_block")
-    for x in range(-28,29):
-        r = int(23*sqrt(1-(x/28.5)**2))
-        h = 3+x//4
+    p.box(-32,-2,-17,32,-2,65,"stone")
+    p.box(-32,-1,-17,32,-1,65,"grass_block")
+    for x in range(-30,31):
+        r = int(24*sqrt(1-(x/30.5)**2))
+        h = 5+round(x*0.46)
         p.box(x,-1,33-r,x,-1,33+r,"tuff")
         for lo,hi,trim,rock in [(-2,-1,1,"polished_deepslate"), (0,0,0,"iron_block"),
                                 (1,1,0,"black_concrete"), (2,2,1,"smooth_quartz"),
                                 (3,3,4,"light_gray_concrete"), (4,4,7,"iron_block")]:
             if h+hi >= 0 and r >= trim:
                 p.box(x,max(0,h+lo),33-r+trim,x,h+hi,33+r-trim,rock)
-        if h >= 0 and x%4 != 2:
+        if h >= 0:
             for z in (33-r,33+r):
-                p.put(x,h+1,z,"sea_lantern" if x%4==0 else "cyan_stained_glass")
+                p.put(x,h+1,z,"sea_lantern" if x%5==0 else "cyan_concrete")
+                p.put(x,h,z,"polished_deepslate")
+                if h >= 2:
+                    p.put(x,h-1,z,"iron_block")
         if abs(x) <= 19:
             inner = int(17*sqrt(1-(x/20)**2))
             p.box(x,0,33-inner,x,max(4,h+3),33+inner,"gray_concrete")
-        if abs(x) <= 14:
-            arc = int(12*sqrt(1-(x/15)**2))
-            p.box(x,h+4,33-arc,x,h+6,33+arc,"cyan_stained_glass")
-            p.box(x,h+7,34-arc,x,h+7,32+arc,"iron_block")
-            if arc >= 5:
-                p.box(x,h+8,37-arc,x,h+8,29+arc,"smooth_quartz")
-    for i in range(17):
-        z = 3+i
-        p.box(-6-i//3,-1,z,3+i//2,-1,z,"coarse_dirt")
-        p.box(-2-i//4,-1,z,1,-1,z,"gravel")
-        if i%3==0:
-            p.box(-8-i//2,-1,z,-6-i//2,i//8,z,"basalt")
-    for x,z in [(-14,7),(9,9),(16,14),(-21,22),(25,23)]:
+        # Elliptical sections contract toward the crown of the cockpit.
+        for level,radius in enumerate((16,16,15,15,14,13,12,10,8,5),4):
+            if abs(x) > radius:
+                continue
+            arc = round(0.85*sqrt(radius**2-x*x))
+            material = "cyan_stained_glass" if 5 <= level <= 11 else "iron_block"
+            if level in (5,10) and x%6==0:
+                material = "sea_lantern"
+            p.box(x,h+level,33-arc,x,h+level,33+arc,material)
+
+    # Torn soil, a shallow gouge and scattered fragments. Leave a flat crossing.
+    rng = Random(81)
+    for z in range(-16,18):
+        middle = (z-9)//3 + rng.randint(-1,1)
+        w = (z+17)//4+2
+        left,right = middle-w-rng.randrange(4),middle+w+rng.randrange(4)
+        p.box(left,-1,z,right,-1,z,rng.choice(["coarse_dirt","tuff","coarse_dirt"]))
+        p.box(middle-w+1,-1,z,middle+w-1,-1,z,rng.choice(["basalt","blackstone","gravel"]))
+        if left < -3:
+            p.box(left,-2,z,left+1,-2,z,"basalt")
+            p.air(left,-1,z,left+1,-1,z)
+        if z%3:
+            x = rng.choice([left-1,max(4,right+1)])
+            p.box(x,0,z,x+rng.randrange(2),rng.randrange(2),z,rng.choice(["tuff","basalt","blackstone"]))
+    for x,z in [(-14,7),(9,9),(16,14),(-21,22),(25,23),(-10,-6),(7,1)]:
         p.box(x-1,0,z,x+1,1,z+2,"blackstone")
         p.put(x,2,z,"campfire")
         p.put(x+1,1,z-1,"cut_copper")
         p.put(x-2,0,z+2,"iron_block")
-    p.air(-2,0,10,1,3,20)
+    p.air(-2,0,9,1,3,20)
     p.air(-3,2,10,-3,5,14)
     p.box(-4,1,11,-4,4,12,"blackstone")
     p.put(-4,5,11,"campfire")
     p.box(2,0,11,2,2,17,"polished_deepslate")
-    for z in (9,13,17):
-        p.put(0,-1,z,"ochre_froglight")
-        p.put(2,2,z+2,"shroomlight")
+    for z in (11,15,19):
+        p.put(2,2,z,"shroomlight")
 
 
 def cabins(p):
@@ -137,6 +165,36 @@ def flagship(p):
             if 12 <= z <= 42:
                 p.box(s*(r-1),51,z,s*(r-1),53+(z-12)//5,z,"smooth_quartz")
                 p.put(s*(r-1),52,z,"cyan_concrete")
+    # Shield the garden's flat outer wall behind a tapered bow.
+    for z in range(-10,4):
+        r = 4+z+10
+        top = 52+round((z+10)*1.5)
+        p.box(-r,49,z,r,top,z,"light_gray_concrete")
+        p.box(-r,top,z,r,top,z,"smooth_quartz")
+        p.box(-r,50,z,r,51,z,"cyan_concrete")
+        for side in (-1,1):
+            p.put(r*side,50,z,"sea_lantern")
+            p.put(r*side,top,z,"sea_lantern")
+    # Faceted keel and twin recessed thrusters on the underside.
+    for y,span in [(48,18),(47,15),(46,11),(45,6)]:
+        p.box(-span,y,10,span,y,34,"light_gray_concrete" if y%2 else "smooth_quartz")
+    for side in (-1,1):
+        for z in range(6,43):
+            x = side*(18+min(11,(z-6)//2))
+            depth = min(7,1+(z-6)//3,(45-z)//2)
+            p.box(x-2,49-depth,z,x+2,50,z,"polished_deepslate")
+            p.put(x,49-depth,z,"sea_lantern" if z%4 else "cyan_concrete")
+        for z in (17,31):
+            x = side*16
+            for i in range(-5,6):
+                r = round(sqrt(25-i*i))
+                p.box(x+i,44,z-r,x+i,48,z+r,"polished_deepslate")
+                if abs(i)<=4:
+                    r = round(sqrt(16-i*i))
+                    p.box(x+i,43,z-r,x+i,44,z+r,"sea_lantern")
+                if abs(i)<=2:
+                    p.box(x+i,42,z-2,x+i,43,z+2,"cyan_stained_glass")
+            p.put(x,42,z,"sea_lantern")
     for start,end,r,h in [(27,47,16,62),(48,55,12,60),(56,60,8,59)]:
         p.box(-r,51,start,r,h,end,"smooth_quartz")
         p.air(1-r,52,start,r-1,h-1,end)
@@ -160,17 +218,26 @@ def flagship(p):
             p.put(s*x,53,49,"light_blue_stained_glass")
         p.box(s*3,52,42,s*3,56,45,"cyan_stained_glass")
         p.box(s*3,55,44,s*3,56,44,"sea_lantern")
-        p.box(s*4,52,29,s*4,57,29,"amethyst_block")
-        p.box(s*5,53,29,s*5,56,29,"pearlescent_froglight")
+
+
         p.box(s*2,52,30,s*2,52,32,"purpur_block")
         p.put(s,52,30,"pearlescent_froglight")
         p.put(s,53,30,"magenta_stained_glass")
     p.box(-3,57,42,3,57,45,"white_concrete")
     p.box(-2,57,43,2,57,44,"sea_lantern")
-    p.box(-3,58,29,3,58,29,"pearlescent_froglight")
-    p.box(-2,59,29,2,59,29,"amethyst_block")
-    p.box(-15,52,27,15,61,28,"black_concrete")
-    p.box(-3,52,27,3,57,28,"magenta_stained_glass")
+    for x in (-2,2):
+        p.put(x,52,30,"amethyst_block")
+        p.put(x,51,30,"sea_lantern")
+    # Nested rings with eight illuminated keystones. The iris sits behind the lip.
+    for h in range(10):
+        for x in range(-6,7):
+            radius = hypot(x,h-4)
+            if h and 3.65 <= radius < 5.65:
+                p.put(x,52+h,29,"amethyst_block" if radius<4.7 else "polished_deepslate")
+                if radius<4.7:
+                    p.put(x,52+h,30,"crying_obsidian")
+    for x,h in [(0,8),(3,7),(-3,7),(4,4),(-4,4),(3,1),(-3,1)]:
+        p.put(x,52+h,30,"pearlescent_froglight")
     for z in (31,33,36,39):
         p.put(0,51,z,"pearlescent_froglight")
 
@@ -220,14 +287,21 @@ def garden(p):
 
 
 def plans():
-    p = Plan()
-    for y in range(0,73,7):
-        p.air(-32,y,3,32,min(y+6,72),65)
-    wreck(p)
-    cabins(p)
-    flagship(p)
-    garden(p)
-    controls(p)
-    checks = [(0,1,30,"lever"), (0,53,44,"lever"), (-4,0,40,"chest"),
-              (0,52,24,"polished_blackstone_pressure_plate"), (0,59,13,"ochre_froglight")]
-    return {"land": (p.lines, checks)}
+    ground, ship = Site(), Site()
+    for start,end,plan in [(0,39,ground),(40,72,ship)]:
+        for y in range(start,end+1,6):
+            plan.air(-32,y,-17,32,min(y+5,end),65)
+    wreck(ground)
+    cabins(ground)
+    flagship(ship)
+    garden(ship)
+    controls(ground,ship)
+    gap = Site()
+    for y in range(40,92,6):
+        gap.air(-32,y,-17,32,min(y+5,91),65)
+    return {
+        "clear": (gap.lines, [(0,91,64,"air")]),
+        "land": (ground.lines, [(0,1,50,"lever"), (-4,0,60,"chest")]),
+        "sky": (ship.lines, [(0,53,64,"lever"), (0,52,44,"polished_blackstone_pressure_plate"),
+                             (0,59,33,"ochre_froglight")])
+    }

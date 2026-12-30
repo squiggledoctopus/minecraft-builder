@@ -176,7 +176,7 @@ judge camera angles, particles, suspense or mobile controls.
 
 ## UFO
 
-Choose **ufo** to build south in Creative, switch to Survival, power the
+Choose **ufo** to check both the 104-block and 52-block rises. Build south in Creative, switch to Survival, power the
 wreck, fire the laboratory gadget, ride up, open the gate, walk across both
 plates and return to ground. The probe repositions between stations and
 reads the locker directly. Check navigation, visuals and input on devices.
