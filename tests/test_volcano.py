@@ -113,15 +113,22 @@ class SleepingGiant(unittest.TestCase):
         # Replay the runtime data as well as the dry layout. No cell may
         # empty into a track cutting, the cave or an adjacent air pocket.
         self.assertEqual(len(paths),6)
+        rock = {"blackstone","smooth_basalt","basalt","obsidian","deepslate","polished_basalt"}
+        beds = {(x,z):y for path in paths for row in path for x,y,z in row}
+        self.assertEqual(len(beds),sum(len(row) for path in paths for row in path))
         for path in paths:
-            self.assertEqual(len(path),31)
-            for a,b in zip(path,path[1:]):
-                self.assertEqual(a[1]-b[1],1)
-                self.assertEqual(abs(a[0]-b[0])+abs(a[2]-b[2]),1)
-            for x,y,z in path:
-                for h in (y,y+1):
-                    self.assertEqual(w[x,h,z],"air",(x,h,z))
-                    w[x,h,z] = "lava"
+            self.assertGreaterEqual(len(path[-1]),5)
+            for row,following in zip(path,path[1:]):
+                self.assertIn(row[0][1]-following[0][1],(0,2))
+                self.assertTrue(any(abs(x-a)+abs(z-c)==1 for x,_,z in row for a,_,c in following))
+        for (x,z),y in beds.items():
+            self.assertIn(w[x,y-1,z],rock)
+            for h in range(y,y+5):
+                self.assertEqual(w[x,h,z],"air",(x,h,z))
+            for a,c in ((x+1,z),(x-1,z),(x,z+1),(x,z-1)):
+                if (a,c) not in beds:
+                    for h in range(y,y+3):
+                        self.assertIn(w[a,h,c],rock,(a,h,c))
         for y in range(4,41):
             self.assertEqual(w[0,y,46],"lava")
         for y in range(41,50):

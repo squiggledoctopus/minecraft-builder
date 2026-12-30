@@ -24,20 +24,18 @@ export async function awaken(block, player) {
     await cycle({id:dimension.id,x,y,z,dx,dz},dimension,player);
 }
 
-// Every lava cell must be enclosed below and on all four sides. Reject a
-// modified channel before placing any sources, including in the other arms.
-function sealed(cuts) {
-    const columns = new Map(cuts.flat().map(b => [b.location.x+","+b.location.z,b]));
-    for (const row of cuts) {
-        for (const b of row) {
-            if (!b.isAir) return false;
-            const {x,y,z} = b.location;
-            const top = columns.get(x+","+z).location.y;
-            if (y===top-4 && !lining.has(b.below().typeId)) return false;
-            if (y>top-2) continue;
+// A drop is two blocks. Check the floor and both banks up through
+// the incoming stream. Only another channel bed may interrupt a bank.
+function sealed(rows) {
+    const beds = rows.flat();
+    const levels = new Map(beds.map(({location:{x,y,z}}) => [x+","+z,y]));
+    for (const bed of beds) {
+        if (!lining.has(bed.below().typeId)) return false;
+        const {x,y,z} = bed.location;
+        for (let h=0; h<=2; h++) {
             for (const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-                const n = b.offset({x:i,y:0,z:j});
-                if (!lining.has(n.typeId) && !columns.has((x+i)+","+(z+j))) return false;
+                if (levels.get((x+i)+","+(z+j)) <= y+h) continue;
+                if (!lining.has(bed.offset({x:i,y:h,z:j}).typeId)) return false;
             }
         }
     }
@@ -65,17 +63,20 @@ async function cycle(site, dimension, player, recover=false) {
             from:{x:cx-31,y:y-2,z:cz-31}, to:{x:cx+31,y:y+39,z:cz+31}});
         const rows = channels[0].map((_,i) => channels.flatMap(path =>
             path[i].map(([s,h,f]) => cell(s,h-4,f-38))));
-        const cuts = rows.map(row => row.flatMap(b => Array.from({length:5}, (_,y) => b.offset({x:0,y,z:0}))));
+        // Include the free-falling curtains above the sources in the drain.
+        const cuts = rows.flat().flatMap(b =>
+            Array.from({length:5}, (_,y) => b.offset({x:0,y,z:0})));
+        const ready = () => cuts.every(b => b.isAir) && sealed(rows);
         const floor = Array.from({length:10}, (_,i) => [-2,2].map(s => cell(s,-2,i)));
         const shaft = Array.from({length:33}, (_,h) => cell(0,h,7));
         const drain = () => {
-            for (const b of cuts.flat()) if (molten(b)) b.setType("minecraft:air");
+            for (const b of cuts) if (molten(b)) b.setType("minecraft:air");
             for (const b of [...floor.flat(), ...shaft]) if (b.typeId===bright) b.setType(dark);
             world.setDynamicProperty(key,undefined);
         };
         if (world.getDynamicProperty(key)) drain();
         if (recover) return;
-        if (!sealed(cuts)) {
+        if (!ready()) {
             if (player?.isValid) player.sendMessage("Check the lava channels before waking the giant.");
             return;
         }
@@ -95,7 +96,7 @@ async function cycle(site, dimension, player, recover=false) {
             if (h%6 === 0) dimension.playSound("beacon.activate",{x,y,z},{pitch:0.5+h/24});
             await system.waitTicks(2);
         }
-        if (!sealed(cuts)) return;
+        if (!ready()) return;
         if (player?.isValid) player.onScreenDisplay.setActionBar("Gold lever: ride to the crater");
         await erupt(dimension, cx+.5, y, cz+.5, show, rows);
     } finally {

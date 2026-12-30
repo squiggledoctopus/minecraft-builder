@@ -2,7 +2,7 @@
 import { BlockVolume, GameMode, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
-import { mode, structure } from "./mode.js";
+import { mode, structure, channels } from "./mode.js";
 
 // Observe drops at spawn, before pickup, merging or falling off the elevated site.
 async function diagnose(player, dimension) {
@@ -129,20 +129,25 @@ async function checkVolcano(player, dimension) {
             const b=dimension.getBlock({x,y:y+200,z}).typeId;
             if (b!=="minecraft:"+expected) throw Error([x,y,z,b,expected].join(" "));
         };
-        const lavaCount = () => dimension.getBlocks(
-            new BlockVolume({x:-30,y:200,z:15},{x:30,y:245,z:76}),
+        const lava = () => dimension.getBlocks(
+            new BlockVolume({x:-36,y:199,z:10},{x:36,y:249,z:78}),
             {includeTypes:["minecraft:lava","minecraft:flowing_lava"]}
-        ).getCapacity();
-        const dry = lavaCount();
-        const checkChannels = (wet) => {
-            const material = wet ? "lava" : "air";
-            for (const side of [-1,1]) {
-                check(side*11,17,27,material);
-                check(side*11,17,65,material);
-                check(side*21,17,56,material);
+        );
+        const beds = channels.flat(2);
+        const dry = lava().getCapacity();
+        const checkChannels = wet => {
+            let count = 0;
+            for (const [x,y,z] of beds) {
+                check(x,y,z,wet ? "lava" : "air");
+                for (let h=0; h<5; h++) {
+                    if (dimension.getBlock({x,y:200+y+h,z}).isLiquid) count++;
+                }
             }
-            const n = lavaCount();
-            if (wet ? n<dry+372 : n!==dry) throw Error("Unexpected lava count "+n+" baseline "+dry);
+            // Every new fluid block must be inside an intended rock cut.
+            const total = lava().getCapacity();
+            if (total!==dry+count || (!wet && count)) {
+                throw Error("Lava outside channels or incomplete drain "+[total,dry,count]);
+            }
         };
         checkChannels(false);
         check(0,40,46,"lava");
@@ -196,7 +201,7 @@ async function checkVolcano(player, dimension) {
                 if (stage<gates.length && gates[stage](x,y,z)) {
                     if (stage===2) {
                         checkChannels(true);
-                        console.warn("SQ_BDS_RIM",x,y,z,"wet",lavaCount());
+                        console.warn("SQ_BDS_RIM",x,y,z,"wet",lava().getCapacity());
                     }
                     stage++;
                 }

@@ -65,8 +65,9 @@ def companion(root, mode):
     builds = {f.stem for f in functions.glob("*.mcfunction")} - {"help"}
     if mode == "diagnostics" and structure not in builds:
         raise ValueError("Unknown structure")
+    paths = (functions.parent / "scripts/volcanoPaths.js").read_text() if mode == "volcano" else "export const channels = [];"
     (folder / "scripts/mode.js").write_text(
-        f"export const mode = {json.dumps(mode)}, structure = {json.dumps(structure)};\n")
+        f"export const mode = {json.dumps(mode)}, structure = {json.dumps(structure)};\n" + paths)
     uuid = "eac6fa17-953e-44e1-a6cf-d1850b869af1"
     version = [1, 0, 0]
     (folder / "manifest.json").write_text(json.dumps({

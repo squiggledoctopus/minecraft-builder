@@ -897,6 +897,7 @@ test("volcano cycles hold the slopes, reject damaged outlets and reset after rel
         };
         function put(x, y, z, typeId) {
             const b = { typeId, location:{x,y,z}, get isAir() { return this.typeId===air; },
+                below() { return this.offset({x:0,y:-1,z:0}); },
                 offset(d) { return dimension.getBlock({x:x+d.x,y:y+d.y,z:z+d.z}); },
                 history:[], setType(value) { this.history.push(value); this.typeId = value; } };
             cells.set([x,y,z].join(), b);
@@ -911,7 +912,7 @@ test("volcano cycles hold the slopes, reject damaged outlets and reset after rel
         const core = put(7,0,0,dark);
         const floor = put(0,-2,2,dark);
         const replaced = put(7,4,0,"minecraft:diamond_block");
-        const flow = [put(1,37,-4,air),put(1,38,-4,air)];
+        const flow = Array.from({length:5}, (_,i) => put(1,37+i,-4,air));
         return {block,core,floor,replaced,flow,put};
     }
     const a = chamber("overworld"), b = chamber("nether");
@@ -928,7 +929,7 @@ test("volcano cycles hold the slopes, reject damaged outlets and reset after rel
     };
     const load = () => runInNewContext(source("volcano").replace(/^import .*$/gm,"")
         .replaceAll("export ", "") + "\n({awaken,restoreVolcanoes})", {
-        world, channels:[[[4,41,39]]],
+        world, channels:[[[[4,41,39]]]],
         system:{ async waitTicks(t) { waits.push(t); } }
     });
     const {awaken} = load();
@@ -937,7 +938,7 @@ test("volcano cycles hold the slopes, reject damaged outlets and reset after rel
     for (const site of [a,b]) {
         assert.deepEqual(site.core.history,[light,dark]);
         assert.deepEqual(site.floor.history,[light,dark]);
-        for (const cell of site.flow) assert.deepEqual(cell.history,[lava,air]);
+        assert.deepEqual(site.flow[0].history,[lava,air]);
         assert.equal(site.replaced.typeId,"minecraft:diamond_block");
     }
     assert.ok(a.block.dimension.peak>52);

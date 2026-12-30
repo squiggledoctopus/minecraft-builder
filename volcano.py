@@ -17,11 +17,8 @@ def mountain(p):
     rng = Random(82)
     for x in range(-40, 41, 8):
         p.air(x, 0, 3, min(x+7, 40), 49, 83)
-    # Retain the original ground outside the skirts, including the corners.
-    for z in range(5,83,3):
-        w = min(40,round(41-0.017*(z-44)**2)+rng.randrange(-2,3))
-        p.box(-w,-1,z-1,w,-1,z+1,"tuff" if z%2 else "andesite")
-    rng.seed(82)
+    # Keep the original ground between outcrops instead of paving a pad.
+    p.box(-4,-1,3,4,-1,15,"tuff")
     # Vertical outcrops, with ridges radiating from the vent.
     for x in range(-39,40,3):
         for z in range(5,83,3):
@@ -66,12 +63,18 @@ def channels():
     for side in (-1,1):
         for direction in (-1,1,0):
             rows = []
-            for i,offset in enumerate([0,1,2,2,3,4,4,3,4,5,6,6,7,8,9,10,10,9,9,10,10]):
+            # A common head and terminal apron, with different bends on each face.
+            bends = [0,1,2,2,3,4,4,5,6,6,6,6,7,8,9,10,10,9,9,10,10]
+            if direction == 0:
+                bends[2:8] = [1,2,3,3,4,5]
+            elif direction == side:
+                bends[13:18] = [7,8,8,9,9]
+            for i,offset in enumerate(bends):
                 y = max(5,41-2*i)
-                width = 4 if i in (8,9,10,11,12) else 5 if i>=18 else 2+i%3//2
+                width = 5 if 8<=i<=12 or i>=18 else 2+int(i%3==2)
                 row = []
                 for j in range(width):
-                    if 9<=i<=11 and j==1:
+                    if 9<=i<=11 and j==2:
                         continue
                     u = offset+j
                     x,z = (side*(4+u),46+direction*(7+i)) if direction else (side*(9+i),49+u)
@@ -85,6 +88,8 @@ def ravines(p):
         for i,row in enumerate(rows):
             x,y,z = row[0]
             a,_,c = row[-1]
+            # Trim the shoulders so the stream is visible from the valley.
+            p.air(min(x,a)-1,y+8,min(z,c)-1,max(x,a)+1,49,max(z,c)+1)
             # Each bank rises above the preceding drop.
             p.box(min(x,a)-1,0,min(z,c)-1,max(x,a)+1,y+5,max(z,c)+1,
                   ("basalt","smooth_basalt","blackstone","obsidian")[i%4])
@@ -191,8 +196,13 @@ def heart(p):
     p.box(-6,39,40,6,40,52,"blackstone")
     p.air(-5,41,41,5,49,51)
     p.box(-1,4,46,1,40,48,"lava")
-    for w,d in [(5,3),(3,5)]:
-        p.box(-w,40,46-d,w,40,46+d,"lava")
+    # Asymmetric pool with a broken basalt shelf and small cooled islands.
+    for z,(a,b) in enumerate([(-2,1),(-4,2),(-5,4),(-4,5),(-5,5),(-5,3),
+                              (-3,4),(-4,5),(-3,4),(-1,4),(0,2)],41):
+        p.box(a,40,z,b,40,z,"lava")
+    for x,z,h in [(-4,41,2),(-5,42,1),(4,42,2),(-4,48,1),(3,49,1),(-2,50,2)]:
+        p.box(x,40,z,x,40+h,z,"basalt")
+        p.put(x,40+h,z,"magma")
 
 
 def track():
