@@ -1,5 +1,5 @@
 // Separate test pack. Run the shipped function as a south-facing player.
-import { BlockVolume, GameMode, system, world } from "@minecraft/server";
+import { BlockVolume, ItemStack, GameMode, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 import { mode, structure, channels } from "./mode.js";
@@ -148,6 +148,20 @@ async function checkUfo(player, dimension) {
     await system.waitTicks(12);
     const health = () => mob.getComponent("minecraft:health").currentValue;
     const before = health();
+    bag.setItem(0,new ItemStack("minecraft:spyglass"));
+    player.useItemInSlot(0);
+    await system.waitTicks(6);
+    player.stopUsingItem();
+    if (health() !== before) throw Error("Ordinary spyglass fired");
+    bag.setItem(0,lens);
+    at(3,1,40).setType("minecraft:stone");
+    await system.waitTicks(5);
+    player.useItemInSlot(0);
+    await system.waitTicks(6);
+    player.stopUsingItem();
+    if (health() !== before) throw Error("Shot through a wall");
+    at(3,1,40).setType("minecraft:air");
+    await system.waitTicks(18);
     console.warn("SQ_BDS_AIM",player.getEntitiesFromViewDirection()[0]?.entity.typeId,player.useItemInSlot(0));
     await system.waitTicks(10);
     player.stopUsingItem();
@@ -155,6 +169,10 @@ async function checkUfo(player, dimension) {
     if (health() >= before) throw Error("No pulse");
     mob.remove();
     await stand(0,0,42);
+    at(0,52,42).setType("minecraft:stone");
+    await lever(0,0,44);
+    arrived(0,42);
+    at(0,52,42).setType("minecraft:air");
     await lever(0,0,44);
     arrived(52,42);
     await stand(4,52,34);

@@ -183,10 +183,6 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
 
 world.afterEvents.pressurePlatePush.subscribe(({ block, source }) => {
     if (!(source instanceof Player)) return;
-    if (block.typeId === "minecraft:polished_blackstone_pressure_plate") {
-        crossGate(block, source).catch(error => report("star gate", error));
-        return;
-    }
     if (block.typeId === "minecraft:stone_pressure_plate") {
         try {
             reachSummit(system, source, block);
@@ -197,7 +193,12 @@ world.afterEvents.pressurePlatePush.subscribe(({ block, source }) => {
     }
     if (block.typeId !== "minecraft:polished_blackstone_pressure_plate") return;
     try {
-        if (block.below()?.typeId !== "minecraft:emerald_block" ||
+        const base = block.below()?.typeId;
+        if (base === "minecraft:lodestone") {
+            crossGate(block, source).catch(error => report("star gate", error));
+            return;
+        }
+        if (base !== "minecraft:emerald_block" ||
             block.above(3)?.typeId !== "minecraft:amethyst_block") return;
         source.onScreenDisplay.setActionBar("§6✦ You have discovered the Tomb of the Forgotten Pharaoh!");
     } catch (error) {

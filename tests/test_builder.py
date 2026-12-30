@@ -36,7 +36,7 @@ class BuilderTests(unittest.TestCase):
         target = "downloads/SquiggleBuilds.mcpack"
         with ZipFile(Path(__file__).resolve().parents[1] / target) as pack:
             version = ".".join(map(str, json.loads(pack.read("manifest.json"))["header"]["version"]))
-            builds = [path.stem.capitalize() for path in map(Path, pack.namelist())
+            builds = ["UFO" if path.stem == "ufo" else path.stem.capitalize() for path in map(Path, pack.namelist())
                       if path.parent == Path("functions") and path.suffix == ".mcfunction"
                       and path.stem != "help"]
         commands = card.locator("#guide code").all_text_contents()

@@ -31,11 +31,11 @@ Set platform length to 1. Widths 1 and 32768 should work. Blank, negative, zero,
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, arena, treehouse, volcano and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, arena, treehouse, UFO, volcano and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
-Fence gates rotate with their openings. The packager also rotates paired beds and horizontal logs. Only the 14 builds and help appear in autocomplete. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
+Fence gates rotate with their openings. The packager also rotates paired beds and horizontal logs. Only the 15 builds and help appear in autocomplete. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
 
 The manifest uses engine [1, 26, 10] and the stable
@@ -218,7 +218,7 @@ expected steady states, not redstone updates, note playback or beacon timing.
 
 ## Manual device checks
 
-Follow the [installation steps](README.md#install) for a fresh import and an update on Android and Fire. Record the device, Minecraft version, pack version and any import errors. Confirm the help warning and all 14 builds. If help shows an older version, check the active packs and try the current pack alone in a fresh test world.
+Follow the [installation steps](README.md#install) for a fresh import and an update on Android and Fire. Record the device, Minecraft version, pack version and any import errors. Confirm the help warning and all 15 builds. If help shows an older version, check the active packs and try the current pack alone in a fresh test world.
 
 Build each structure on a separate site. Compare placement with the [bounds table](README.md#placement), inspect messages and reopen the world to check activation. Use the detailed maze, bunker and pyramid checklists above and the Atlantis and dungeon checks below.
 
@@ -358,3 +358,17 @@ the descent.
 - Repeat after the show, try two sites with two players and save and reopen.
   Check the pool from above and the three flank channels at night, with
   fire spread enabled. Inspect the shelter and both stations for damage.
+
+### The Fallen Star
+
+Run the [UFO probe](tools/bds/README.md#ufo) and diagnostics. Manual acceptance
+is pending. On touch and controller, try flat and ordinary land, all headings,
+Creative and Survival. Check the crash silhouette, smoke, emergency lights,
+access to bunks and pods, reactor reveal and unlocked laboratory. Aim the
+Starfire at the range and at monsters outside. Check zoom, beam, audio and
+cooldown, plus harmless shots at pets and players. Rejoin with the gadget.
+
+Ride up, look down through the glass, open the portal, cross and find the
+return arch. Walk back to the transmitter and return to ground. Repeat after
+reload at each stop. With two nearby builds and a second player, check that
+only the operator moves and each route returns to its own wreck.

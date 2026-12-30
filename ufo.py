@@ -69,7 +69,7 @@ def wreck(p):
     p.box(2,0,11,2,2,17,"polished_deepslate")
     for z in (9,13,17):
         p.put(0,-1,z,"ochre_froglight")
-        p.put(2,2,z+2,"redstone_block")
+        p.put(2,2,z+2,"shroomlight")
 
 
 def cabins(p):
@@ -100,7 +100,7 @@ def cabins(p):
             else:  # Specimens suspended in glass
                 p.box(x-1,0,z-1,x+1,3,z+1,"lime_stained_glass")
                 p.put(x,0,z,"sea_lantern")
-                p.put(x,1,z,{23:"brain_coral_block",27:"bone_block",31:"shroomlight"}[z])
+                p.put(x,1,z,{23:"pink_glazed_terracotta",27:"bone_block",31:"shroomlight"}[z])
                 p.put(x,2,z,"air")
             p.put(8*side,-1,z,"ochre_froglight")
         for z in (22,32):
@@ -140,9 +140,9 @@ def flagship(p):
     for start,end,r,h in [(27,47,16,62),(48,55,12,60),(56,60,8,59)]:
         p.box(-r,51,start,r,h,end,"smooth_quartz")
         p.air(1-r,52,start,r-1,h-1,end)
-        p.box(-r,53,start,-r,h-2,end,"glass")
-        p.box(r,53,start,r,h-2,end,"glass")
-        p.box(-r+1,53,end,r-1,h-2,end,"glass")
+        p.box(-r,52,start,-r,h-2,end,"glass")
+        p.box(r,52,start,r,h-2,end,"glass")
+        p.box(-r+1,52,end,r-1,h-2,end,"glass")
         if end!=60:
             p.air(-6,52,end,6,57,end)
         p.box(-r+2,h,start,r-2,h,end,"light_blue_stained_glass")
@@ -163,6 +163,8 @@ def flagship(p):
         p.box(s*4,52,29,s*4,57,29,"amethyst_block")
         p.box(s*5,53,29,s*5,56,29,"pearlescent_froglight")
         p.box(s*2,52,30,s*2,52,32,"purpur_block")
+        p.put(s,52,30,"pearlescent_froglight")
+        p.put(s,53,30,"magenta_stained_glass")
     p.box(-3,57,42,3,57,45,"white_concrete")
     p.box(-2,57,43,2,57,44,"sea_lantern")
     p.box(-3,58,29,3,58,29,"pearlescent_froglight")

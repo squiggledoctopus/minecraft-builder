@@ -12,6 +12,22 @@ export const ufo = {
         lens.setLore(["Aim and use to pulse at monsters."]);
         lens.setDynamicProperty(pulseKey, true);
         locker.setItem(13, lens);
+        // Brief distress signal during the approach. Never hold chunks open.
+        let flashes = 32;
+        function flash() {
+            try {
+                if (at(0,1,33)?.typeId !== "minecraft:black_concrete") return;
+                const lit = flashes % 2 === 0;
+                for (const z of [11,15,19]) {
+                    replaceStar(at(2,2,z), lit ? "shroomlight" : "red_stained_glass",
+                        lit ? "red_stained_glass" : "shroomlight");
+                }
+                if (--flashes) system.runTimeout(flash, lit ? 7 : 27);
+            } catch {
+                // The crew left the site and it unloaded.
+            }
+        }
+        system.runTimeout(flash, 12);
     },
     hint: "Something is still blinking inside."
 };
@@ -40,6 +56,9 @@ export function firePulse({source, itemStack}) {
         source.dimension.spawnParticle("minecraft:endrod", {
             x:origin.x+aim.x*d, y:origin.y+aim.y*d-0.18*(1-d/end), z:origin.z+aim.z*d
         });
+    }
+    if (end === range && wall?.block.typeId === "minecraft:target") {
+        source.playSound("random.orb", {pitch:1.6});
     }
     if (hit && hit.distance < range && targets.has(hit.entity.typeId)) {
         hit.entity.applyDamage(9, {damagingEntity:source, cause:"magic"});
@@ -75,6 +94,8 @@ async function beam(player, block, at, height, forward, facing) {
         await system.waitTicks(3);
     }
     if (!player.isValid || player.dimension.id !== dim.id || !block.isValid) return;
+    const p = player.location;
+    if (Math.hypot(p.x-block.x-0.5,p.y-block.y,p.z-block.z-0.5)>6) return;
     const feet = at(0,height,forward);
     if (!feet?.isAir || !feet.above()?.isAir || feet.below()?.typeId !== "minecraft:sea_lantern" ||
         !player.tryTeleport(feet.bottomCenter(), {checkForBlocks:true,
@@ -124,6 +145,8 @@ export async function crossGate(block, player) {
     const at = station(block);
     if (!at) return;
     const outward = at(1,-1,0)?.typeId === "minecraft:gold_block";
-    if (!at(0,0, outward ? -1 : 5)?.isAir) return;
+    if (!outward && at(1,-1,0)?.typeId !== "minecraft:emerald_block") return;
+    if (at(0,0,outward ? -6 : 6)?.typeId !== "minecraft:polished_blackstone_pressure_plate") return;
+    if (outward && !at(0,0,-1)?.isAir) return;
     await beam(player,block,at,0,outward ? -9 : 10,outward ? -4 : 5);
 }
