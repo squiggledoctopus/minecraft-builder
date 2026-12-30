@@ -316,15 +316,25 @@ can mine through blocks in Survival.
 
 The low point is the ground underfoot, including the station. The rock rises
 around the mine so the player can descend even in a shallow flat world.
-The vent and flank channels are lined before placing lava. The fixed route
-in `volcano.py` starts with a powered climb and ends with an ordinary
-isolation rail and six unpowered brakes. The mine is walkable both ways.
+The mine is walkable both ways. The powered climb reaches a level lap at
+Y +46, within 12–17 blocks horizontally of the vent on the four sides.
+The descent ends with an isolation rail and six unpowered brakes. Leave
+both sides of the raised track clear for riders dismounting at ground level.
 
-The ancient debris lever identifies the vent by its base and floor markers.
-Each pull after the previous show toggles the insets and starts another
-40-second fountain of particles. The gold lever dispatches a ridden cart
-independently. The ride uses normal rail physics. Neither event requires a
-persistent timer. Both are local to the build.
+The owner found the previous eruption disappeared almost immediately
+from the lower ride. The new jets rise closer to the rim. Check them from
+the moving cart on a device, especially with a short render distance.
+
+The crater pool, conduit and mine window stay filled. The six flank cuts
+start dry. The ancient lever starts a rising pulse, then a 50-second show.
+The script checks the sides and floor of every channel before sending
+real lava down one step every eight ticks. Boarding with the gold lever
+during the show leaves at least 45 seconds for the ride. The cart also
+works without awakening. The lights and channels reset automatically.
+
+The script keeps the slopes loaded temporarily and records the active
+site for cleanup on world load. Keep the stone banks and glass lips intact.
+Breaking them during the show can release lava outside the reset area.
 
 Run the [volcano probe](tools/bds/README.md#volcano) and diagnostics.
 For manual acceptance use a fresh site in each heading, including one
@@ -335,7 +345,7 @@ the descent.
   Turn off auto-jump, follow the broken rails and look for the side cut.
   Walk back out once without touching either control.
 - Check the conduit through glass. Pull the ancient lever and follow the
-  cue to gold. Ride in Survival. Look back at the summit on the bends.
+  cue to gold. Ride in Survival. Look inward as you circle the crater.
   Check clearance, view distance, sound, timing, braking and dismount.
 - Repeat after the show, try two sites with two players and save and reopen.
   Check the pool from above and the six flank channels at night, with

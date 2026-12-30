@@ -163,7 +163,10 @@ combat, walking routes and multiplayer are outside this probe. See the [owner pl
 
 Choose **volcano** or set `BDS_MODE=volcano`. The simulated player invokes
 the public function, switches to Survival and walks to both levers. The
-test samples the pool and rising lights, rides the minecart through the
-climb and bends and checks the stop and dismount. A temporary ticking area
-keeps the fixture loaded. This checks one heading. It cannot judge camera
-angles, particles, suspense or mobile controls.
+test checks the rising lights and staggered lava release, follows the cart
+past all four sides of the rim, then checks the stop, dismount and walk
+to camp. It counts lava blocks before, during and after each show. The
+player returns on foot and boards 12 seconds later on the second trip to
+exercise the timing extension. Allow about four minutes. A temporary
+ticking area keeps the fixture loaded. This checks one heading. It cannot
+judge camera angles, particles, suspense or mobile controls.

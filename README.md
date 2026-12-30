@@ -77,7 +77,7 @@ Arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chun
 ### The Sleeping Giant · `/function volcano`
 
 Leave room for a mountain. Follow the lanterns into an abandoned mine
-and discover what stirs beneath the crater.
+and discover what stirs beneath the crater. Leave the lava channels intact.
 
 ### Grand Colosseum · `/function arena`
 

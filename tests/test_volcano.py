@@ -1,6 +1,7 @@
 """Replay the shipped phases and check the full walking loop in local coordinates."""
 import json
 import unittest
+from math import floor
 from zipfile import ZipFile
 
 import volcano
@@ -68,8 +69,19 @@ class SleepingGiant(unittest.TestCase):
         self.assertEqual(route[0],(7,3,42))
         self.assertEqual(route[-1],(-18,1,8))
         # The cart passes the vent on every side before the descent.
-        ring = [(x,z) for x,y,z in route if y==46]
-        self.assertTrue(all(x*x+(z-46)**2 <= 18**2 for x,z in ring if z<=58))
+        ring = [(x,z) for x,y,z in route if y==46 and 34<=z<=58]
+        self.assertTrue(all(x*x+(z-46)**2 <= 17**2 for x,z in ring))
+        # Sample sightlines from seated eye height to a plume five blocks
+        # above the track. A close ride inside a tunnel would fail this.
+        def sees_plume(x,z):
+            for i in range(60):
+                t = i/60
+                cell = (floor(x*(1-t)+.5), floor(47.25*(1-t)+51*t), floor(z*(1-t)+46*t+.5))
+                if w.get(cell,"air") != "air":
+                    return False
+            return True
+
+        self.assertGreaterEqual(sum(sees_plume(*point) for point in ring),80)
         self.assertEqual([point for point in ring if point in [(12,46),(0,34),(-12,46),(0,58)]],
                          [(12,46),(0,34),(-12,46),(0,58)])
         east,west,south,north = (1,0),(-1,0),(0,1),(0,-1)
