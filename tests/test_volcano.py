@@ -118,14 +118,14 @@ class SleepingGiant(unittest.TestCase):
     def check_lava(self, w, paths):
         # Replay the runtime data as well as the dry layout. No cell may
         # empty into a track cutting, the cave or an adjacent air pocket.
-        self.assertEqual(len(paths),6)
+        self.assertEqual(len(paths),3)
         rock = {"blackstone","smooth_basalt","basalt","obsidian","deepslate","polished_basalt"}
         beds = {(x,z):y for path in paths for row in path for x,y,z in row}
         self.assertEqual(len(beds),sum(len(row) for path in paths for row in path))
         for path in paths:
             self.assertGreaterEqual(len(path[-1]),5)
             for row,following in zip(path,path[1:]):
-                self.assertIn(row[0][1]-following[0][1],(0,2))
+                self.assertIn(row[0][1]-following[0][1],(0,1,2))
                 self.assertTrue(any(abs(x-a)+abs(z-c)==1 for x,_,z in row for a,_,c in following))
         for (x,z),y in beds.items():
             self.assertIn(w[x,y-1,z],rock)

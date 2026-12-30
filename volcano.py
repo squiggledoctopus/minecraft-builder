@@ -19,35 +19,28 @@ def mountain(p):
         p.air(x, 0, 3, min(x+7, 40), 49, 83)
     # Keep the original ground between outcrops instead of paving a pad.
     p.box(-4,-1,3,4,-1,15,"tuff")
-    # Vertical outcrops, with ridges radiating from the vent.
-    for x in range(-39,40,3):
-        for z in range(5,83,3):
+    # Sample a continuous cone. Fluting follows the slope and fades at
+    # the rim. Use broad bands of related rock rather than random pillars.
+    for x in range(-40,40,2):
+        for z in range(4,83,2):
             angle = atan2(z-46,x)
-            radius = hypot(x,(z-46)*.95)
-            rib = 3*sin(7*angle) + 2*cos(11*angle)
-            h = min(43,round(52-1.36*radius+rib)+rng.randint(-3,3))
-            if z<32:
-                h = min(h,round((z-12)*1.25)+rng.randint(-3,2))
-            if h < 0:
+            radius = hypot(x+.5,z-45.5)
+            fold = sin(7*angle+radius*.09)+.55*cos(13*angle-radius*.12)
+            r = radius + min(1,radius/20)*fold + .6*sin(x*.4+z*.3)
+            if r>40:
                 continue
-            rock = rng.choice(["basalt","smooth_basalt","blackstone"] if h>24 else
-                              ["deepslate","andesite","tuff","basalt"])
-            if h<9 and (x+z)%4:
-                rock = "cobblestone" if x%2 else "andesite"
-            p.box(x-1,-1,z-1,x+1,h,z+1,rock)
-            if rng.random()<.54 and z>=15:
-                p.box(x,0,z-1,x+1,h+rng.randint(1,4),z,"basalt")
-    # Fractured spurs with dark, cooled tongues between them.
-    for angle in (.62,1.58,2.52,3.55,4.07,5.34,5.84):
-        for r in range(10,37,2):
-            x = round(r*cos(angle)+sin(r*.45))
-            z = 46+round(r*sin(angle))
-            h = max(0,round(46-1.19*r)+rng.randint(-2,3))
-            p.box(x-1,-1,z-1,x+1,h,z+1,rng.choice(["basalt","blackstone","smooth_basalt","obsidian"]))
+            h = round(42*min(1,(40-r)/32)**1.17)
+            if h>29:
+                rock = "blackstone" if fold<0 else "basalt"
+            elif h>8:
+                rock = "smooth_basalt" if fold<-.4 else "deepslate"
+            else:
+                rock = "tuff" if fold<.5 else "andesite"
+            p.box(x,-1,z,x+1,h,z+1,rock)
     for i in range(30):
         r = 8+sin(i*.84)+.6*cos(i*1.7)
         x,z = round(r*cos(i*.21)),46+round(r*sin(i*.21))
-        h = rng.randint(42,48)
+        h = rng.randint(42,45)
         if abs(x)<=4 or abs(z-46)<=3:
             h = min(h,43)
         p.box(x-1,33,z-1,x+1,h,z+1,"basalt")
@@ -59,47 +52,41 @@ def mountain(p):
 
 
 def channels():
-    """Cross sections from rim to basin, split around rocky islands."""
-    for side in (-1,1):
-        for direction in (-1,1,0):
-            rows = []
-            # A common head and terminal apron, with different bends on each face.
-            bends = [0,1,2,2,3,4,4,5,6,6,6,6,7,8,9,10,10,9,9,10,10]
-            if direction == 0:
-                bends[2:8] = [1,2,3,3,4,5]
-            elif direction == side:
-                bends[13:18] = [7,8,8,9,9]
-            for i,offset in enumerate(bends):
-                y = max(5,41-2*i)
-                width = 5 if 8<=i<=12 or i>=18 else 2+int(i%3==2)
-                row = []
-                for j in range(width):
-                    if 9<=i<=11 and j==2:
-                        continue
-                    u = offset+j
-                    x,z = (side*(4+u),46+direction*(7+i)) if direction else (side*(9+i),49+u)
-                    row.append((x,y,z))
-                rows.append(row)
-            yield rows
+    """Two front spillways and a rear cascade beneath the descending ride."""
+    for side,forward in [(-1,-1),(1,-1),(-1,1)]:
+        rows = []
+        for i in range(22):
+            t = min(1,i/18)
+            bend = 1.6*sin(t*7+side) + sin(t*11+forward)
+            centre = round(6+(9 if side==1 else 12)*t+bend)
+            width = (6 if side==1 else 5)+round(sin(i*.6+side))
+            if i>=17:
+                width = (7,9,10,9,6)[i-17]
+            y = max(3,41-2*i)
+            z = 46+forward*(7+i)
+            rows.append([(side*(centre+j-width//2),y,z) for j in range(width)])
+        yield rows
 
 
 def ravines(p):
     for rows in channels():
         for i,row in enumerate(rows):
             x,y,z = row[0]
-            a,_,c = row[-1]
-            # Trim the shoulders so the stream is visible from the valley.
-            p.air(min(x,a)-1,y+8,min(z,c)-1,max(x,a)+1,49,max(z,c)+1)
-            # Each bank rises above the preceding drop.
-            p.box(min(x,a)-1,0,min(z,c)-1,max(x,a)+1,y+5,max(z,c)+1,
+            a = row[-1][0]
+            left,right = min(x,a)-1,max(x,a)+1
+            # Trim each shoulder before seating the next run of bank.
+            p.air(left,y+8,z-1,right,49,z+1)
+            p.box(left,0,z-1,right,y+3,z+1,
                   ("basalt","smooth_basalt","blackstone","obsidian")[i%4])
         for row in rows:
-            for x,y,z in row:
-                p.air(x,y,z,x,49,z)
+            x,y,z = row[0]
+            a = row[-1][0]
+            p.air(min(x,a),y,z,max(x,a),49,z)
 
 
 def camp(p):
     p.air(-23,0,3,-7,15,14)
+    p.air(-7,0,3,3,4,8)
     p.box(-26,-1,4,-7,-1,14,"coarse_dirt")
     p.box(-14,-1,8,2,-1,10,"andesite")
     p.box(-8,-1,5,-3,-1,7,"coarse_dirt")

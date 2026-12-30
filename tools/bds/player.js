@@ -179,7 +179,7 @@ async function checkVolcano(player, dimension) {
             await system.waitTicks(140);
             check(0,36,45,"shroomlight");
             check(4,41,39,"lava");
-            check(14,5,19,"air");
+            check(15,3,18,"air");
             await walk(1,36);
             await walk(1,39);
             await walk(6,39);
