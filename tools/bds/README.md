@@ -165,7 +165,9 @@ Choose **volcano** or set `BDS_MODE=volcano`. The simulated player invokes
 the public function, switches to Survival and walks to both levers. The
 test checks the rising lights and staggered lava release, follows the cart
 past all four sides of the rim, then checks the stop, dismount and walk
-to camp. It counts lava blocks before, during and after each show. The
+to camp. At the rim and stop, the probe checks every source and compares
+the extra lava in the test volume with the fluid inside the open channels.
+After each reset it checks the dry beds and original lava count. The
 player returns on foot and boards 12 seconds later on the second trip to
 exercise the timing extension. Allow about four minutes. A temporary
 ticking area keeps the fixture loaded. This checks one heading. It cannot

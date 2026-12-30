@@ -321,9 +321,10 @@ Y +46, within 12–17 blocks horizontally of the vent on the four sides.
 The descent ends with an isolation rail and six unpowered brakes. Leave
 both sides of the raised track clear for riders dismounting at ground level.
 
-The owner found the previous eruption disappeared almost immediately
-from the lower ride. The new jets rise closer to the rim. Check them from
-the moving cart on a device, especially with a short render distance.
+The owner confirmed that the rim ride brought the eruption into view
+and that the growl and spectacle worked well from the cart. That playtest
+used the earlier glass-sided channels. The open slopes need a fresh site
+and a separate visual check.
 
 The crater pool, conduit and mine window stay filled. The six flank cuts
 start dry. The ancient lever starts a rising pulse, then a 50-second show.
@@ -333,8 +334,10 @@ during the show leaves at least 45 seconds for the ride. The cart also
 works without awakening. The lights and channels reset automatically.
 
 The script keeps the slopes loaded temporarily and records the active
-site for cleanup on world load. Keep the stone banks and glass lips intact.
-Breaking them during the show can release lava outside the reset area.
+site for cleanup on world load. The exterior channels split around rock
+islands and end in catch basins. The drain includes falling lava above the
+source blocks. Keep the banks intact. Mining through them during the show
+can release lava outside the reset area.
 
 Run the [volcano probe](tools/bds/README.md#volcano) and diagnostics.
 For manual acceptance use a fresh site in each heading, including one
