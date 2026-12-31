@@ -962,3 +962,62 @@ test("volcano cycles hold the slopes, reject damaged outlets and reset after rel
     assert.equal(a.flow[1].typeId,"minecraft:stone");
     assert.equal(areas.size+saved.size,0);
 });
+
+test("Serpent stations isolate dispatch, departure cleanup and stale carts on reload", async () => {
+    const areas = new Set(), ticks = [], carts = [];
+    const manager = {
+        createTickingArea(id) { areas.add(id); },
+        hasTickingArea(id) { return areas.has(id); },
+        removeTickingArea(id) { areas.delete(id); }
+    };
+    const dim = {
+        id:"minecraft:overworld",
+        getBlock({x,z}) {
+            if (z===24) return {typeId:x%200===0 ? "minecraft:golden_rail" : "minecraft:dark_prismarine"};
+        },
+        getEntities:() => [],
+        spawnEntity(typeId,location) {
+            const cart = {
+                id:String(carts.length), typeId, location, isValid:true,
+                addTag(tag) { this.tag = tag; },
+                hasTag(tag) { return this.tag===tag; },
+                getComponent() { return {addRider:() => true}; },
+                applyImpulse() {},
+                remove() { this.isValid = false; }
+            };
+            carts.push(cart);
+            return cart;
+        }
+    };
+    const load = () => runInNewContext(["volcano","rollercoaster"].map(name =>
+        source(name).replace(/^import .*$/gm,"").replaceAll("export ","")).join("\n") +
+        "\n({rideSerpent,retireSerpent})", {
+        world:{tickingAreaManager:manager},
+        system:{waitTicks:() => new Promise(resolve => ticks.push(resolve))}
+    });
+    const ride = load();
+    const station = x => ({location:{x,y:2,z:22},dimension:dim,below:() => ({typeId:"minecraft:lodestone"})});
+    const first = {isValid:true}, second = {isValid:true};
+    const a = ride.rideSerpent(station(0),first);
+    await ride.rideSerpent(station(0),second);
+    const b = ride.rideSerpent(station(200),second);
+    await setImmediate();
+    assert.equal(carts.length,2);
+    assert.equal(areas.size,2);
+    first.isValid = false;
+    ticks.shift()();
+    await a;
+    assert.equal(areas.size,1);
+    assert.equal(carts[0].isValid,false);
+    ride.retireSerpent({entity:carts[1]});
+    assert.equal(carts[1].isValid,true);
+    const reload = load();
+    reload.retireSerpent({entity:carts[1]});
+    assert.equal(carts[1].isValid,false);
+    const ordinary = dim.spawnEntity("minecraft:minecart",{});
+    reload.retireSerpent({entity:ordinary});
+    assert.equal(ordinary.isValid,true);
+    ticks.shift()();
+    await b;
+    assert.equal(areas.size,0);
+});
