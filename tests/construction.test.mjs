@@ -1021,3 +1021,33 @@ test("Serpent stations isolate dispatch, departure cleanup and stale carts on re
     await b;
     assert.equal(areas.size,0);
 });
+
+test("Serpent bursts follow the passenger's gaze and stay in front of nearby walls", async () => {
+    const sparks = [];
+    const bloom = runInNewContext(source("rollercoaster").replace(/^import .*$/gm,"")
+        .replaceAll("export ","")+"\nbloom", {
+        MolangVariableMap:class { setColorRGB() {} },
+        system:{waitTicks:async () => {}}
+    });
+    const dimension = {spawnParticle(type,p) { sparks.push(p); }};
+    const eye = {x:-8,y:25,z:14};
+    for (const [x,y,z] of [[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,.6,.8]]) {
+        const player = {
+            dimension, isValid:true, playSound() {},
+            getViewDirection:() => ({x,y,z}), getHeadLocation:() => eye,
+            getBlockFromViewDirection:() => ({
+                block:{location:{x:eye.x+5*x,y:eye.y+5*y,z:eye.z+5*z}},
+                faceLocation:{x:0,y:0,z:0}
+            })
+        };
+        sparks.length = 0;
+        await bloom(player,player,1);
+        assert.ok(sparks.length>30);
+        for (const p of sparks) {
+            const dx=p.x-eye.x, dy=p.y-eye.y, dz=p.z-eye.z;
+            const depth = dx*x+dy*y+dz*z;
+            assert.ok(depth>1 && depth<5);
+            assert.ok(depth/Math.hypot(dx,dy,dz)>Math.cos(Math.PI/6));
+        }
+    }
+});

@@ -157,8 +157,10 @@ async function checkSerpent(player,dimension) {
                     for (const z of [37,43]) {
                         if (!dimension.getBlock({x:0,y:203,z}).isLiquid) throw Error("Dry reef wall");
                     }
-                    if (!dimension.getEntities({type:"minecraft:tropicalfish",location:player.location,
-                        maxDistance:24}).length) throw Error("Empty aquarium");
+                    const school = dimension.getEntities({type:"minecraft:tropicalfish",
+                        tags:["sq_reef"],location:player.location,maxDistance:30}).length;
+                    console.warn("SQ_BDS_REEF",school);
+                    if (school<8 || school>18) throw Error("Aquarium population "+school);
                 }
                 if (++stage<gates.length) continue;
                 await system.waitTicks(40);
