@@ -24,6 +24,22 @@ class SkySerpent(unittest.TestCase):
                 self.assertEqual(w[-1,1,24],"dark_prismarine")
                 for axis,bounds in zip(zip(*w),[(-48,48),(-1,65),(3,105)]):
                     self.assertEqual((min(axis),max(axis)),bounds)
+                # Each bend faces a falling sheet with a solid sill, glass
+                # towards the cart and lights behind all five water columns.
+                for x,z,dx,dz in [(-41,54,0,-1),(-5,57,1,0),(-10,85,0,1),
+                                  (25,81,1,0),(22,62,0,-1)]:
+                    for side in range(-2,3):
+                        a,b = x+side*dz,z-side*dx
+                        self.assertEqual(w[a,11,b],"water")
+                        self.assertEqual(w[a,0,b],"amethyst_block")
+                        for y in range(1,12):
+                            self.assertEqual(w[a-dx,y,b-dz],"light_blue_stained_glass")
+                            self.assertEqual(w[a+dx,y,b+dz],"sea_lantern")
+                            if y<11:
+                                self.assertEqual(w[a,y,b],"air")
+                    for sign in (-1,1):
+                        for y in range(1,12):
+                            self.assertEqual(w[x+3*sign*dz,y,z-3*sign*dx],"amethyst_block")
                 # Every side of the dry tube is sealed, including the end rings.
                 for x in range(-23,24):
                     for z in (38,42):

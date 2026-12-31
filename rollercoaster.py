@@ -28,6 +28,77 @@ def track():
         x,y,z = a,b,c
 
 
+def geode(p):
+    # Line the inside before carving. Stagger the bands between chambers so
+    # the reveal changes from violet to sapphire to rose on the return leg.
+    for a,b,c,d,h in [(-45,54,-25,97,17),(-25,54,0,86,19),(1,62,25,86,17)]:
+        for i,stone in enumerate(("crying_obsidian","amethyst_block","blue_ice",
+                                  "purple_concrete","amethyst_block")):
+            p.box(a,i*3,b,c,i*3+2,d,stone)
+        p.box(a,15,b,c,h,d,"crying_obsidian")
+
+
+def kingdom(p):
+    # The outer cliffs double as the far walls of the first gallery.
+    for i,stone in enumerate(("crying_obsidian","amethyst_block","blue_ice","amethyst_block")):
+        p.box(-46,i*4,55,-46,i*4+3,90,stone)
+        p.box(-43,i*4,53,-7,i*4+3,53,stone)
+    # Backlit ribbons beside the rails. Keep the bed itself clear for power.
+    for a,b,c,d in [(-41,64,-41,86),(-37,57,-13,57),(-10,60,-10,78),
+                    (-7,81,19,81),(22,67,22,78)]:
+        for side in (-1,1):
+            u,v = (side,0) if a==c else (0,side)
+            p.box(a+u,-1,b+v,c+u,-1,d+v,"sea_lantern")
+            p.box(a+u,0,b+v,c+u,0,d+v,"cyan_stained_glass" if u else "magenta_stained_glass")
+
+    # Cross the rider's line of sight just beyond each bend. A luminous
+    # back wall silhouettes moving water, sealed behind tinted crystal.
+    for x,z,dx,dz in [(-41,54,0,-1),(-5,57,1,0),(-10,85,0,1),
+                       (25,81,1,0),(22,62,0,-1)]:
+        def curtain(offset,width,low,high,block):
+            a,b = x+dx*offset,z+dz*offset
+            p.box(a-width*abs(dz),low,b-width*abs(dx),
+                  a+width*abs(dz),high,b+width*abs(dx),block)
+        curtain(1,3,0,12,"sea_lantern")
+        curtain(0,3,0,12,"amethyst_block")
+        curtain(-1,3,1,12,"light_blue_stained_glass")
+        curtain(0,2,1,10,"air")
+        curtain(0,2,11,11,"water")
+        curtain(-1,2,12,12,"gold_block")
+        curtain(-1,1,12,13,"pearlescent_froglight")
+        for s in (-1,1):
+            a,b = x-dx+3*s*dz,z-dz+3*s*dx
+            p.box(a,0,b,a,10,b,"purpur_pillar")
+            p.put(a,11,b,"ochre_froglight")
+
+    # A sequence of pointed arches and suspended diamond hearts over the
+    # eastbound straight. Leave the far window visible beneath each heart.
+    for x in (-1,5,11):
+        for s in (-1,1):
+            z = 81+s*3
+            p.box(x,0,z,x,6,z,"purpur_pillar")
+            p.box(x,2,z,x,4,z,"pearlescent_froglight")
+            for i in range(3):
+                p.box(x,6+i,z-s*i,x,7+i,z-s*i,"gold_block")
+            p.put(x,7,81+s,"magenta_stained_glass")
+        p.box(x,8,81,x,10,81,"amethyst_block")
+        p.put(x,7,81,"sea_lantern")
+        p.put(x,6,81,"cyan_stained_glass")
+
+    # Low, luminous mushroom groves with drooping turquoise fronds.
+    for i,(x,z) in enumerate([(-38,84),(-44,66),(-31,60),(-22,60),(-14,62),
+                              (-6,67),(-15,72),(-5,77),(3,74),(16,78),(19,67)]):
+        h = 3+i%3
+        p.box(x,0,z,x,h,z,"stripped_crimson_stem")
+        p.box(x-2,h,z-1,x+2,h,z+1,"warped_wart_block")
+        p.box(x-1,h,z-2,x+1,h,z+2,"warped_wart_block")
+        p.box(x-1,h+1,z-1,x+1,h+1,z+1,"shroomlight")
+        for s in (-1,1):
+            p.box(x+s*2,h-2,z,x+s*2,h-1,z,"warped_wart_block")
+            p.put(x+s,h-1,z+s,"verdant_froglight")
+        p.box(x-1,0,z-1,x+1,0,z+1,"warped_nylium")
+
+
 def crags(p,route):
     # Overlapping stepped contours with asymmetric shoulders around the plunge.
     rng = Random(79)
@@ -62,6 +133,7 @@ def crags(p,route):
                 p.box(x,y,cz-length,x+min(3,w-i),y+1,cz+length,rock)
                 if y<peak-4 and rng.random()<.66:
                     p.box(x,y+1,cz-length,x+min(3,w-i),y+1,cz+length,"moss_block")
+    geode(p)
     for a,b,c,d,h in [(-43,55,-39,96,10),(-43,55,-7,61,7),
                       (-13,55,-7,83,9),(-12,79,24,83,7),(20,63,24,83,7),
                       (21,63,38,67,6),(-44,92,-21,96,11)]:
@@ -72,13 +144,13 @@ def crags(p,route):
         p.air(x-w,0,z-d,x+w,h-4,z+d)
         p.air(x-w+1,h-3,z-d+1,x+w-1,h-2,z+d-1)
         p.air(x-w+3,h-1,z-d+2,x+w-3,h,z+d-2)
-        p.box(x-w,0,z-d,x+w,0,z+d,"blackstone")
+        p.box(x-w,0,z-d,x+w,0,z+d,"crying_obsidian")
         for i in range(-w,w+1,3):
             for side in (-1,1):
                 edge = z+side*d
                 if (x+i,edge) in path:
                     continue
-                p.box(x+i,0,edge,x+i,rng.randint(1,5),edge,"basalt")
+                p.box(x+i,0,edge,x+i,rng.randint(1,5),edge,"amethyst_block")
     # Open a five-wide mouth along the actual descent profile.
     for x,y,z in route:
         if z==94 and -38<=x<=5:
@@ -307,6 +379,7 @@ def plans():
     trestles(p,route)
     crags(p,route)
     gardens(p)
+    kingdom(p)
     pavilion(p)
     reef(p)
     foundation(p,route,"dark_prismarine")
