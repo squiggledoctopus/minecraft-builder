@@ -2,63 +2,82 @@
 from structure_plan import Plan
 
 
-def stairs(east, inverted=False):
-    return ('stone_brick_stairs ["weirdo_direction"=' + str(0 if east else 1)
-            + ',"upside_down_bit"=' + str(inverted).lower() + ']')
+def stairs(east, inverted=False, timber=False):
+    material = "spruce_stairs" if timber else "stone_brick_stairs"
+    return f'{material} ["weirdo_direction"={0 if east else 1},"upside_down_bit"={str(inverted).lower()}]'
+
+
+def pier(p, x):
+    # Three courses of stepped footings narrow to a single shaft at the
+    # springing line. The pointed ends stand proud of the arch faces.
+    p.box(x-1,-5,3,x+1,-1,7,"stone_bricks")
+    p.box(x,-5,2,x,-1,8,"stone_bricks")
+    for side in (-1,1):
+        face = 5+2*side
+        nose = face+side
+        p.box(x-1,-2,face,x+1,-2,face,"mossy_stone_bricks")
+        p.put(x+side,-1,face,"cracked_stone_bricks")
+        p.box(x-1,-5,nose,x+1,-2,nose,"stone_bricks")
+        p.put(x,-1,nose,"polished_andesite")
+        p.put(x,0,nose,"mossy_stone_bricks")
+        p.put(x,1,nose,"stone_bricks")
+        p.put(x,2,nose,"chiseled_stone_bricks")
+        p.put(x,3,nose,"stone_brick_slab")
+        for d in (-1,1):
+            p.put(x+d,-1,nose,stairs(d<0))
+
+
+def lamps(p, x, h):
+    # Oak uprights on dressed stone shoes. Light the path and the river
+    # with staggered brackets so the posts do not hide the lights in profile.
+    for side in (-1,1):
+        z = 5+2*side
+        p.put(x,h-1,z,"polished_andesite")
+        p.put(x,h,z,"chiseled_stone_bricks")
+        p.box(x,h+1,z,x,h+4,z,"oak_log")
+        p.put(x,h+5,z,"stone_brick_slab")
+        inward = 1 if x<15 else -1
+        for a,b in ((x,z-side),(x+inward,z)):
+            p.put(a,h+4,b,"spruce_planks")
+            p.put(a,h+3,b,'lantern ["hanging"=true]')
 
 
 def generate():
     p = Plan()
-    # Bottom of the three stone vaults, from the bank to the crown.
-    # Only the abutments and the two narrow piers reach the bed.
-    soffit = [-5, -1, 0, 1, 2, 1, -5, 0, 1, 2, 2, 3, 3]
+    # Mirror the bank spans and half of the wider middle arch. Never clear
+    # below the vaults, so both river water and dry ground stay in place.
+    soffit = [-5,-1,0,1,2,1,0,-5,0,1,1,2,2]
     for x in range(3,28):
         i = min(x-3,27-x)
-        rise = min(3,max(0,i-1)) + int(i>7)
-        step = i in (1,2,3,7)
+        h = min(i,4)
         low = soffit[i]
-        p.box(x,low,3,x,rise-1,7,"stone_bricks")
-        if i in (1,2,3,5,7,8,10):
-            # Inverted steps round the underside. The solid half faces the pier.
-            p.box(x,low,3,x,low,7,stairs((i == 5) == (x<15),True))
-        if step:
-            p.box(x,rise,4,x,rise,6,stairs(x<15))
-        else:
-            p.box(x,rise-1,4,x,rise-1,6,"andesite")
-            p.put(x,rise-1,5,"polished_andesite")
-        # Clear only the walk, never excavate the waterway.
-        p.air(x,rise+int(step),4,x,rise+3,6)
-        for z in (3,7):
-            p.put(x,rise,z,"stone_bricks" if i%3 else "chiseled_stone_bricks")
-            if step:
-                p.put(x,rise+1,z,"stone_bricks")
-            p.put(x,rise+1+int(step),z,"stone_brick_slab")
-            if i in (5,7,9):
-                p.put(x,rise-1,z,"cracked_stone_bricks")
-            if i in (0,6):
-                p.box(x,-5,z,x,-3,z,"mossy_stone_bricks")
-            if i in (4,12):
-                p.put(x,low,z,"polished_andesite")
-
-    for x in (3,27):
-        for z in (3,7):
-            p.put(x,1,z,"chiseled_stone_bricks")
-            p.put(x,2,z,"lantern")
-
-    for x in (9,21):
+        p.box(x,low,3,x,h-1,7,"stone_bricks")
+        if i in (1,2,3,5,6,8,10):
+            # Inverted stone stairs turn towards the nearest support.
+            p.box(x,low,3,x,low,7,stairs((i in (5,6)) == (x<15),True))
+        p.air(x,h,4,x,h+2,6)
+        tread = stairs(x<15,timber=True) if 1<=i<=4 else "spruce_planks"
+        p.box(x,h-1,4,x,h-1,6,tread)
         for side in (-1,1):
-            z = 5+2*side
-            nose = z+side
-            # Projecting cutwater with a battered cap and a pale string course.
-            p.box(x,-5,nose,x,0,nose,"stone_bricks")
-            p.put(x,-2,nose,"mossy_stone_bricks")
-            p.put(x,1,nose,"chiseled_stone_bricks")
-            p.put(x,2,nose,"stone_brick_slab")
-            p.box(x,2,z,x,4,z,"polished_andesite")
-            p.put(x,4,z,"chiseled_stone_bricks")
-            p.box(x,5,z,x,7,z,"dark_oak_fence")
-            p.box(x,8,z-1,x,8,z+1,"dark_oak_planks")
-            p.put(x,9,z,"stone_brick_slab")
-            for arm in (z-1,z+1):
-                p.put(x,7,arm,'lantern ["hanging"=true]')
+            z = 5+side*2
+            if i in (0,7):
+                continue
+            if i<4:
+                p.put(x,h-1,z,"polished_andesite")
+                p.put(x,h,z,"stone_brick_wall")
+            else:
+                # Expose end grain where the transverse joists meet the rail.
+                edge = 'oak_log ["pillar_axis"="z"]' if i in (5,9,12) else "spruce_planks"
+                p.put(x,h-1,z,edge)
+                p.put(x,h,z,"spruce_fence")
+            if i in (4,12):
+                p.put(x,low,z,"chiseled_stone_bricks")
+            if i in (6,8):
+                p.put(x,1,z,"mossy_stone_bricks" if side*x%3 else "cracked_stone_bricks")
+                p.put(x,2,z,"polished_andesite")
+    for x in (10,20):
+        pier(p,x)
+        lamps(p,x,4)
+    for x in (3,27):
+        lamps(p,x,0)
     return p.lines

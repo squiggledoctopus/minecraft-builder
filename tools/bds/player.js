@@ -13,14 +13,16 @@ async function checkBridge(player, dimension) {
         await system.waitTicks(4);
         player.runCommand("function bridge");
         await system.waitTicks(20);
-        for (const z of [7,19]) {
+        for (const z of [8,18]) {
             for (let y=195;y<=202;y++) {
                 const id = dimension.getBlock({x,y,z}).typeId;
                 if (id!=="minecraft:stone_bricks" && id!=="minecraft:polished_andesite")
                     throw Error("Pier "+[x,y,z,id]);
             }
-            for (const dx of [-3,-1,1,3]) {
-                if (dimension.getBlock({x:x+dx,y:207,z}).typeId!=="minecraft:lantern")
+            const arm = z===8 ? 1 : -1;
+            for (const dx of [-2,-1,1,2]) {
+                const lampZ = Math.abs(dx)===1 ? z : z+arm;
+                if (dimension.getBlock({x:x+dx,y:207,z:lampZ}).typeId!=="minecraft:lantern")
                     throw Error("Missing pendant");
             }
         }

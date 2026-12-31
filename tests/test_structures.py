@@ -150,29 +150,32 @@ class StructureTests(unittest.TestCase):
         # Sample each tread at the higher edge. Both landings meet the bank.
         for x in range(3,28):
             i = min(x-3,27-x)
-            h = min(3,i) + int(i>=7)
+            h = min(4,i)
             for z in range(4,7):
-                if i in (1,2,3,7):
-                    self.assertEqual(w[x,h-1,z],"stone_brick_stairs")
-                else:
-                    self.assertIn(w[x,h-1,z],("andesite","polished_andesite"))
+                tread = "spruce_stairs" if 1<=i<=4 else "spruce_planks"
+                self.assertEqual(w[x,h-1,z],tread)
                 for y in range(h,h+3):
                     self.assertEqual(w[x,y,z],"air")
             for z in (3,7):
-                self.assertIn(w[x,h,z],("stone_bricks","chiseled_stone_bricks","polished_andesite"))
-                self.assertIn(w[x,h+1,z],("stone_brick_slab","chiseled_stone_bricks"))
-            if i in (0,6):
+                guard = ("chiseled_stone_bricks" if i in (0,7) else
+                         "stone_brick_wall" if i<4 else "spruce_fence")
+                self.assertEqual(w[x,h,z],guard)
+            if i in (0,7):
                 for z in range(3,8):
                     for y in range(-5,h):
                         self.assertNotEqual(w[x,y,z],"air")
             if i>=9:
-                for z in range(3,8):
+                for z in range(2,9):
                     for y in range(-5,1):
                         self.assertNotIn((x,y,z),w)
-        for x in (9,21):
-            for z in (2,4,6,8):
-                self.assertEqual(w[x,7,z],"lantern")
-                self.assertEqual(w[x,8,z],"dark_oak_planks")
+        for x,h in ((3,0),(10,4),(20,4),(27,0)):
+            bracket = x+1 if x<15 else x-1
+            for a,z in ((x,4),(x,6),(bracket,3),(bracket,7)):
+                self.assertEqual(w[a,h+3,z],"lantern")
+                self.assertEqual(w[a,h+4,z],"spruce_planks")
+            for z in (3,7):
+                for y in range(h+1,h+5):
+                    self.assertEqual(w[x,y,z],"oak_log")
 
     def test_colosseum_routes_and_gates(self):
         w = blocks("arena")
@@ -765,7 +768,7 @@ class StructureTests(unittest.TestCase):
                         if name == "bridge":
                             uphill = [(1,0),(-1,0),(0,1),(0,-1)].index((dx,dz))
                             steps = [int(line.split("=")[1][0]) for line in selected
-                                     if "_stairs " in line and 'bit"=false' in line]
+                                     if "spruce_stairs " in line]
                             self.assertEqual(steps,[uphill]*4+[uphill^1]*4)
                         elif name in ("house", "castle", "skyscraper"):
                             for y in (0, 1):

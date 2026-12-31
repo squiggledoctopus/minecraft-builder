@@ -38,7 +38,7 @@ The nearest cardinal direction wins, even when looking up or down. Exact SE
 and SW ties go south, NE goes east and NW goes west. This applies only to
 Squiggle Builds. The browser generator still uses world axes.
 
-For The King’s Crossing, stand on the last solid block of the bank and face across. Use level banks with a firm riverbed no more than five blocks below your feet at the piers (7 and 19 blocks ahead).
+For The King’s Crossing, stand on the last solid block of the bank and face across. Use level banks with a firm riverbed no more than five blocks below your feet at the piers (8 and 18 blocks ahead).
 The deck starts on the next block at ground level (Y −1), centred on your
 path. It extends 25 blocks with fixed supports. Check the span and headroom.
 The bunker path also starts one block ahead. All other builds start three blocks ahead.
