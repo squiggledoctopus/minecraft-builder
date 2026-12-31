@@ -31,6 +31,18 @@ def track():
 def crags(p,route):
     # Overlapping stepped contours with asymmetric shoulders around the plunge.
     rng = Random(79)
+    # Fold two lower ridges over the turns. Leave a skylight between the galleries.
+    for z in range(53,100,3):
+        rise = min(19,9+(z-53)*2,10+(100-z)*2)
+        edge = rng.randint(-48,-46)
+        p.box(edge,0,z,-24,rise-5,z+2,"tuff")
+        p.box(edge+1,rise-4,z,-27,rise-2,z+2,"stone")
+        p.box(edge+2,rise-1,z,-30,rise+rng.randrange(3),z+2,"moss_block")
+    for x in range(-28,0,4):
+        front = rng.randint(51,53)
+        p.box(x,0,front,x+3,7,75,"andesite")
+        p.box(x,8,front+2,x+3,12,74,"stone")
+        p.box(x,13,front+3,x+3,rng.randint(14,17),72,"moss_block")
     for cx,cz,rx,rz,peak in [(-23,81,24,23,34),(9,76,29,20,24),(-31,63,16,14,20)]:
         for y in range(0,peak,2):
             r = 1-y/(peak+4)
@@ -40,18 +52,34 @@ def crags(p,route):
                 rock = rng.choice(["stone","andesite","tuff","stone"]) if y<peak-6 else "calcite"
                 x = cx+i
                 p.box(x,y,cz-length,x+min(3,w-i),y+1,cz+length,rock)
-                if y<peak-6:
+                if y<peak-6 and rng.random()<.72:
                     p.box(x,y+1,cz-length,x+min(3,w-i),y+1,cz+length,"moss_block")
     # Low throats alternate with tall galleries. Retain several rock fins.
     for a,b,c,d,h in [(-44,54,-38,96,11),(-44,54,-7,61,6),
                       (-14,55,-6,84,8),(-12,77,25,85,6),(18,62,38,83,7),
                       (-44,66,-28,84,14),(-27,56,-6,65,10),(-16,71,7,85,14)]:
         p.air(a,0,b,c,h,d)
+    for z in (59,73,91):
+        p.air(-48,3,z,-43,8,z+1)
     for x,y,z in route:
         if z==94 and -38<=x<=5:
             p.air(x,y-1,92,x,y+5,96)
         if x==-41 and y>1:
             p.air(-43,y-1,z,-39,y+4,z)
+    # The plunge dives between the serpent's fangs. Keep the centre five wide.
+    p.box(-24,17,89,-18,20,99,"dark_prismarine")
+    p.box(-20,19,90,-17,21,98,"oxidized_copper")
+    p.box(-19,20,92,-16,21,96,"warped_planks")
+    for s in (-1,1):
+        cheek = 94+s*4
+        p.box(-23,6,cheek-1,-19,17,cheek+1,"dark_prismarine")
+        p.box(-18,10,cheek,-18,17,cheek,"gold_block")
+        p.box(-17,20,cheek,-17,21,cheek,"shroomlight")
+        p.put(-16,21,cheek,"black_concrete")
+        p.box(-21,21,cheek,-21,24,cheek,"gold_block")
+        p.box(-23,24,cheek,-22,24,cheek,"gold_block")
+        p.box(-19,12,94+s*3,-19,16,94+s*3,"calcite")
+        p.put(-35,9,94+s*2,"sea_lantern")
     # Split geodes framing the bends. No crystal sits on the rail centreline.
     for j,(x,z) in enumerate([(-38,78),(-37,71),(-43,64),(-24,60),(-19,59),
                              (-13,68),(-7,73),(-13,78),(-4,84),(4,78),(13,83),
@@ -75,6 +103,7 @@ def reef(p):
     for x in range(-20,21,5):
         for z in (35,45):
             p.put(x,0,z,"sea_lantern")
+            p.put(x-1,1,z,"seagrass")
             h = 2+(x+z)%4
             p.box(x+1,1,z,x+1,h,z,"warped_wart_block")
             p.put(x,1,z,"brain_coral_block" if x%2 else "bubble_coral_block")
@@ -135,9 +164,8 @@ def pavilion(p):
             p.put(11+2*i,i+1,z,"shroomlight")
     for x in (-3,3):
         for z in (6,11,15):
-            p.box(x,0,z,x,2,z,"dark_prismarine")
-            p.put(x,3,z,"shroomlight")
-            p.put(x,4,z,"gold_block")
+            p.box(x,0,z,x,1,z,"dark_prismarine")
+            p.put(x,2,z,"shroomlight")
 
 
 def plans():

@@ -69,8 +69,9 @@ class BuilderTests(unittest.TestCase):
                 positions = items.evaluate_all(
                     "nodes => nodes.map(node => [node.offsetLeft, node.offsetTop])"
                 )
-                self.assertEqual(len({x for x, y in positions}), 3)
-                self.assertEqual(len({y for x, y in positions}), 5)
+                columns = 2 if width < 500 or 740 <= width < 900 else 4
+                self.assertEqual(len({x for x, y in positions}), columns)
+                self.assertEqual(len({y for x, y in positions}), (len(builds)+columns-1)//columns)
                 self.assertTrue(items.evaluate_all(
                     "nodes => nodes.every(node => node.scrollWidth <= node.clientWidth)"
                 ))

@@ -24,3 +24,16 @@ class SkySerpent(unittest.TestCase):
                 self.assertEqual(w[-1,1,24],"dark_prismarine")
                 for axis,bounds in zip(zip(*w),[(-48,48),(-1,65),(3,105)]):
                     self.assertEqual((min(axis),max(axis)),bounds)
+                # Every side of the dry tube is sealed, including the end rings.
+                for x in range(-23,24):
+                    for z in (38,42):
+                        for h in range(1,6):
+                            self.assertEqual(w[x,h,z],"glass")
+                    for z in (39,40,41):
+                        self.assertIn(w[x,5,z],("glass","sea_lantern"))
+                    if abs(x)<23:
+                        self.assertEqual(w[x,7,40],"water")
+                for x in range(-7,1):
+                    for z in (29,31):
+                        self.assertNotEqual(w[x,0,z],"air")
+                        self.assertEqual(w[x,1,z],"air")

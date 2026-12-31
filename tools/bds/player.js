@@ -162,6 +162,17 @@ async function checkSerpent(player,dimension) {
                 throw Error("Ride stage "+stage+" "+JSON.stringify(player.location));
         }
     }
+    // Leave the cart on the lift. The loaded platform must receive the rider.
+    player.teleport({x:.5,y:201,z:20.5});
+    await system.waitTicks(10);
+    if (!player.interactWithBlock({x:0,y:202,z:22})) throw Error("Third launch");
+    await system.waitTicks(60);
+    const lift = player.getComponent("minecraft:riding")?.entityRidingOn;
+    if (!lift || lift.location.y < 208) throw Error("Missed ascent");
+    lift.getComponent("minecraft:rideable").ejectRiders();
+    await system.waitTicks(15);
+    if (lift.isValid || Math.abs(player.location.z-20.5)>1 || Math.abs(player.location.y-201)>1)
+        throw Error("Early exit "+JSON.stringify(player.location));
     console.warn("SQ_BDS_PLACED rollercoaster");
 }
 
