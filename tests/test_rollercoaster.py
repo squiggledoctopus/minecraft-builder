@@ -17,12 +17,21 @@ class SkySerpent(unittest.TestCase):
         for heading, (dx,dz) in zip(COMPASS,VECTORS):
             with self.subTest(heading=heading):
                 selected,w = replay_phase(lines,"rollercoaster","ride",heading,dx,dz,plan)
-                check_rails(self,route,w,selected,dx,dz,"dark_prismarine")
+                shifted = [(x,y,z+32) for x,y,z in route]
+                check_rails(self,shifted,w,selected,dx,dz,"dark_prismarine")
+                w = {(x,y,z-32): b for (x,y,z),b in w.items()}
+                for z in range(-29,22):
+                    floor = int(z>=16)
+                    self.assertNotEqual(w[0,floor-1,z],"air")
+                    for y in range(floor,floor+2):
+                        self.assertEqual(w[0,y,z],"air")
+                self.assertEqual(w[0,0,16],"sandstone_stairs")
+                self.assertEqual(w[0,2,22],"lever")
                 self.assertEqual(route[0],(0,1,24))
                 self.assertEqual(route[-1],(0,1,30))
                 self.assertEqual(w[0,0,22],"lodestone")
                 self.assertEqual(w[-1,1,24],"dark_prismarine")
-                for axis,bounds in zip(zip(*w),[(-48,48),(-1,65),(3,105)]):
+                for axis,bounds in zip(zip(*w),[(-48,48),(-1,65),(-29,105)]):
                     self.assertEqual((min(axis),max(axis)),bounds)
                 # Each bend faces a falling sheet with a solid sill, glass
                 # towards the cart and lights behind all five water columns.

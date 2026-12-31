@@ -117,10 +117,19 @@ async function checkLadders(player, dimension) {
 
 console.warn("SQ_BDS_PLAYER_MODULE");
 async function checkSerpent(player,dimension) {
+    dimension.getBlock({x:0,y:199,z:-32}).setType("minecraft:stone");
+    player.teleport({x:.5,y:200,z:-31.5},{rotation:{x:0,y:0}});
     player.runCommand("function rollercoaster");
     await system.waitTicks(180);
+    player.teleport({x:.5,y:200,z:-28.5});
+    player.setGameMode(GameMode.Survival);
+    player.moveToLocation({x:.5,y:201,z:20.5});
+    for (let t=0;t<320 && player.location.z<20;t+=2) await system.waitTicks(2);
+    player.stopMoving();
+    if (Math.abs(player.location.z-20.5)>1 || Math.abs(player.location.y-201)>.5)
+        throw Error("Station approach "+JSON.stringify(player.location));
     for (const mode of [GameMode.Survival,GameMode.Creative]) {
-        player.teleport({x:.5,y:201,z:20.5});
+        if (mode===GameMode.Creative) player.teleport({x:.5,y:201,z:20.5});
         player.setGameMode(mode);
         await system.waitTicks(12);
         if (!player.interactWithBlock({x:0,y:202,z:22})) throw Error("Dispatch");
@@ -431,7 +440,7 @@ world.afterEvents.worldLoad.subscribe(() => {
         let player;
         try {
             await manager.createTickingArea(id, {
-                dimension, from: { x: -7, y: 199, z: 0 }, to: { x: 7, y: 215, z: 19 }
+                dimension, from: { x: -7, y: 199, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 7, y: 215, z: 19 }
             });
             dimension.getBlock({ x: 0, y: 199, z: 0 }).setType("minecraft:stone");
             const read = () => [[-6,200,8], [0,199,12], [-3,204,9]].map(

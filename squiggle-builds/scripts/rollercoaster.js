@@ -2,29 +2,35 @@ import { report } from "./construction.js";
 import { system, world, MolangVariableMap } from "@minecraft/server";
 import { launchCart } from "./volcano.js";
 
+const approach = 32;
+
 export const rollercoaster = {
-    name:"rollercoaster", side:[-48,48], forward:[3,105], height:[-1,65],
+    name:"rollercoaster", side:[-48,48], forward:[3,105+approach], height:[-1,65],
     plan:() => ({floor:0, phases:["ride"]}),
     furnish(at) {
-        // A rider goes far beyond the vanilla 40-block despawn radius.
-        // Name the school and count only our own fish on a repeated build.
-        const type = "minecraft:tropicalfish";
-        const centre = at(0,7,40);
-        let count = centre.dimension.getEntities({
-            type, tags:["sq_reef"], location:centre.center(), maxDistance:25
-        }).length;
-        for (const x of [-19,-14,-9,-4,1,6,11,16,21]) for (const z of [36,44]) {
-            if (count>=18) return;
-            const water = at(x,5,z);
-            if (!water.isLiquid) throw Error("Incomplete aquarium");
-            const fish = water.dimension.spawnEntity(type,water.center());
-            fish.nameTag = "Reef Dancer";
-            fish.addTag("sq_reef");
-            count++;
-        }
+        stockReef((x,y,z) => at(x,y,z+approach));
     },
     hint:"The Sky Serpent awaits!"
 };
+
+function stockReef(at) {
+    // A rider goes far beyond the vanilla 40-block despawn radius.
+    // Name the school and count only our own fish on a repeated build.
+    const type = "minecraft:tropicalfish";
+    const centre = at(0,7,40);
+    let count = centre.dimension.getEntities({
+        type, tags:["sq_reef"], location:centre.center(), maxDistance:25
+    }).length;
+    for (const x of [-19,-14,-9,-4,1,6,11,16,21]) for (const z of [36,44]) {
+        if (count>=18) return;
+        const water = at(x,5,z);
+        if (!water.isLiquid) throw Error("Incomplete aquarium");
+        const fish = water.dimension.spawnEntity(type,water.center());
+        fish.nameTag = "Reef Dancer";
+        fish.addTag("sq_reef");
+        count++;
+    }
+}
 
 const dispatches = new Set();
 const activeCarts = new Set();
@@ -183,7 +189,7 @@ function showCue(stage,s,h,f,dim,position,player,cart) {
             player.playSound("ambient.underwater.enter");
             // Bedrock can unload the school while the rider is on the far hill.
             try {
-                rollercoaster.furnish((x,y,z) => dim.getBlock(position(x,y,z-22)));
+                stockReef((x,y,z) => dim.getBlock(position(x,y,z-22)));
             } catch (error) { report("Sky Serpent reef",error); }
             break;
         case 6:

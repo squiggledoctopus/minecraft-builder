@@ -319,59 +319,97 @@ def pavilion(p):
         p.box(10+2*i,0,8,11+2*i,i,18,"warped_planks")
         for z in (8,18):
             p.put(11+2*i,i+1,z,"shroomlight")
-    # Enter the open jaws of the guardian. Its swept fins frame the lift.
-    p.box(-3,-1,3,3,-1,16,"polished_blackstone_bricks")
-    p.box(-1,-1,3,1,-1,16,"red_concrete")
+    # Fan out from a narrow approach into an octagonal jade sun court.
+    p.air(-16,0,-29,16,29,2)
+    p.box(-16,-1,-29,16,-1,2,"grass_block")
+    p.box(-4,-1,-29,4,-1,16,"dark_prismarine")
+    p.box(-11,-1,-15,11,-1,-3,"dark_prismarine")
+    p.box(-8,-1,-18,8,-1,1,"dark_prismarine")
+    p.box(-10,-1,-14,10,-1,-4,"oxidized_copper")
+    p.box(-7,-1,-17,7,-1,0,"oxidized_copper")
+    p.box(-3,-1,-29,3,-1,16,"prismarine_bricks")
+    for r,material in [(6,"gold_block"),(5,"dark_prismarine"),(3,"sea_lantern"),(2,"warped_planks")]:
+        p.box(-r,-1,-11,r,-1,-7,material)
+        p.box(-2,-1,-9-r,2,-1,-9+r,material)
+    p.put(0,-1,-9,"emerald_block")
+    for x in range(-3,4):
+        p.put(x,0,16,'sandstone_stairs ["weirdo_direction"=2,"upside_down_bit"=false]')
+    p.box(-2,0,17,2,0,21,"prismarine_bricks")
+
+    # Project the muzzle well ahead of the cheeks. Step successive layers
+    # back towards the station so the face reads from below and in profile.
+    p.box(-8,10,7,8,16,15,"dark_prismarine")
+    p.box(-6,13,6,6,18,14,"warped_wart_block")
+    p.box(-4,16,8,4,19,13,"oxidized_copper")
+    p.box(-6,9,4,6,12,10,"oxidized_copper")
+    p.box(-5,9,2,5,11,6,"warped_wart_block")
+    p.box(-3,10,1,3,12,5,"oxidized_copper")
+    p.box(-5,9,2,5,9,5,"gold_block")
+    p.box(-5,9,6,5,9,13,"crimson_planks")
+    p.box(-2,13,5,2,16,7,"oxidized_copper")
+    p.box(-1,15,4,1,17,6,"gold_block")
+    p.put(0,16,3,"sea_lantern")
     for s in (-1,1):
         def span(a,y,z,b,h,end,material):
             p.box(min(s*a,s*b),y,z,max(s*a,s*b),h,end,material)
-        span(3,0,10,6,10,13,"dark_prismarine")
-        span(4,1,9,5,9,9,"oxidized_copper")
-        span(4,2,9,4,8,9,"gold_block")
-        span(3,0,9,6,1,13,"polished_blackstone")
-        for h in (2,8,11):
-            span(3,h,9,6,h,13,"gold_block")
-            p.put(5*s,h,8,"shroomlight")
-        # A fan of turquoise feathers with gold edges.
-        for i in range(5):
-            x = 6+2*i
-            span(x,7+i,11,x+1,10+2*i,12,"warped_wart_block")
-            span(x,9+2*i,10,x+1,10+2*i,10,"oxidized_copper")
-            span(x,10+2*i,10,x+1,10+2*i,10,"gold_block")
-            p.put(x*s,8+2*i,10,"sea_lantern")
-        span(2,7,12,4,10,15,"dark_prismarine")
-        span(2,8,11,3,9,11,"shroomlight")
-        p.put(3*s,9,10,"black_concrete")
-        span(2,10,11,5,10,12,"gold_block")
-        span(3,11,14,3,13,15,"gold_block")
-        span(4,13,15,4,14,16,"gold_block")
-        span(2,4,11,2,6,12,"calcite")
-        p.put(2*s,3,11,"calcite")
-        span(2,0,11,2,1,11,"calcite")
-        for z in (4,8,13,16):
-            p.put(s*2,-1,z,"ochre_froglight")
+        for z in (-23,-16,-2,6,14):
+            p.put(3*s,-1,z,"sea_lantern")
+        for z in (-14,-4):
+            span(9,0,z,10,1,z+1,"warped_planks")
+            span(9,2,z,10,2,z+1,"gold_block")
+            span(9,3,z,10,3,z+1,"ochre_froglight")
+        # Curving lower jaw, recessed gums and upward ivory teeth.
+        span(6,0,6,9,13,14,"dark_prismarine")
+        span(5,0,8,5,9,14,"crimson_planks")
+        span(5,0,3,8,2,10,"oxidized_copper")
+        span(4,0,2,6,1,6,"gold_block")
+        span(5,2,5,5,3,6,"calcite")
+        span(7,3,5,8,10,8,"warped_wart_block")
+        # Broad roots taper inward to a single hooked tip.
+        span(4,7,2,5,8,4,"quartz_block")
+        span(4,5,2,4,6,3,"quartz_block")
+        span(4,4,3,4,4,3,"calcite")
+        span(3,8,6,3,8,7,"calcite")
+        span(2,11,0,3,11,1,"black_concrete")
+        # Slit pupils, luminous irises and raised, swept brows.
+        span(3,12,5,8,16,8,"dark_prismarine")
+        span(3,13,2,7,16,5,"ochre_froglight")
+        span(5,13,2,5,16,2,"black_concrete")
+        p.put(4*s,15,2,"sea_lantern")
+        for i in range(3):
+            span(2+2*i,15+i,2,3+2*i,16+i,5,"gold_block")
+            span(3+2*i,16+i,4,4+2*i,17+i,7,"oxidized_copper")
+        # Swept horns and flared cobra hood with overlapping gilded scales.
+        for i in range(4):
+            span(5+i,17+i*2,8+i,7+i,19+i*2,10+i,"gold_block")
+            x = 8+2*i
+            span(x,4+i*3,9+i,x+1,15+i,14,"dark_prismarine")
+            span(x,6+i*3,8+i,x+1,15+i,9+i,"oxidized_copper")
+            span(x,15+i,8+i,x+1,16+i,10+i,"gold_block")
+            p.put(x*s,14+i,7+i,"sea_lantern")
+        for y in (4,8,12):
+            span(7,y,4,8,y+1,6,"gold_block")
+            p.put(8*s,y+2,5,"sea_lantern")
         # Frame the emerald launch pedestal without blocking either platform.
         span(2,1,22,2,4,22,"dark_prismarine")
         p.put(s*2,3,21,"shroomlight")
         p.put(s,1,22,"gold_block")
-    p.box(-3,7,13,3,10,17,"dark_prismarine")
-    p.box(-2,6,11,2,7,16,"oxidized_copper")
-    p.box(-2,6,10,2,6,12,"gold_block")
-    p.box(-1,7,10,1,8,12,"warped_planks")
-    for s in (-1,1):
-        p.put(s,8,10,"black_concrete")
-    p.box(-1,10,14,1,12,16,"red_concrete")
-    p.put(0,11,13,"sea_lantern")
-    for s in (-1,1):
-        p.box(min(2*s,3*s),7,9,max(2*s,3*s),8,10,"sea_lantern")
-        p.put(s*3,8,9,"black_concrete")
-        p.put(s*2,9,9,"gold_block")
     p.box(-2,5,22,2,5,22,"gold_block")
     p.put(0,5,22,"sea_lantern")
 
 
+# Preserve the circuit's local coordinates while leaving room for the plaza.
+APPROACH = 32
+
+
+class StationPlan(Plan):
+    @staticmethod
+    def point(x, y, z):
+        return Plan.point(x, y, z + APPROACH)
+
+
 def plans():
-    p = Plan()
+    p = StationPlan()
     for y in range(0,66,3):
         p.air(-48,y,3,48,y+2,105)
     p.box(-48,-1,3,48,-1,105,"grass_block")
@@ -391,9 +429,8 @@ def plans():
     p.put(1,1,30,"dark_prismarine")
     p.put(0,1,22,"emerald_block")
     p.put(0,2,22,LEVER)
-    p.box(-1,0,17,1,0,21,"red_concrete")
     p.put(0,0,21,"ochre_froglight")
     p.put(0,0,22,"lodestone")
 
     rails(p, route, compact=True)
-    return {"ride": (p.lines, [(0,2,22,"lever"), (0,1,24,"golden_rail"), (0,1,30,"golden_rail")])}
+    return {"ride": (p.lines, [(0,2,22+APPROACH,"lever"), (0,1,24+APPROACH,"golden_rail"), (0,1,30+APPROACH,"golden_rail")])}
