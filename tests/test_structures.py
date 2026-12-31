@@ -7,6 +7,7 @@ from itertools import product
 from pathlib import Path
 
 from bed_reader import expand_beds
+import bridge
 import pyramid
 import treehouse
 import arena
@@ -18,7 +19,7 @@ BOUNDS = {
     "arena": ((-42,42), (-1,26), (3,71)),
     "castle": ((3, 41), (-1, 23), (3, 41)),
     "pyramid": ((4, 64), (-1, 37), (3, 63)),
-    "bridge": ((3, 27), (-5, 1), (3, 7)),
+    "bridge": ((3, 27), (-5, 9), (2, 8)),
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
     "parkour": ((3, 35), (-2, 23), (-5, 41)),
     "treehouse": ((-28, 28), (-2, 48), (3, 59)),
@@ -48,6 +49,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
     world = {}
     if source is None:
         source = (FUNCTIONS / f"{name}.mcfunction").read_text()
+        if name == "bridge":
+            source = "\n".join(bridge.generate())
         if name == "arena":
             source = "\n".join(arena.plans()["raise"][0])
         if name == "treehouse":
@@ -96,7 +99,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             mode = []
         if block in ("dark_oak_stairs", "spruce_stairs", "sandstone_stairs", "stone_brick_stairs"):
             if len(mode) != 1 or not re.fullmatch(
-                    r'\["weirdo_direction"=[0-3],"upside_down_bit"=false\]', mode[0]):
+                    r'\["weirdo_direction"=[0-3],"upside_down_bit"=(?:true|false)\]', mode[0]):
                 raise ValueError(line)
             mode = []
         if block in ("chest", "furnace", "smoker", "blast_furnace", "anvil", "dark_oak_fence_gate") and mode:
@@ -144,18 +147,32 @@ def reachable(world, start):
 class StructureTests(unittest.TestCase):
     def test_bridge_crossing(self):
         w = blocks("bridge")
+        # Sample each tread at the higher edge. Both landings meet the bank.
         for x in range(3,28):
-            for z in range(3,8):
-                self.assertEqual(w[x,-1,z], "oak_planks")
-                if z in (3,7):
-                    self.assertEqual(w[x,0,z], "oak_fence")
-                    if (x-3) % 8 == 0:
-                        self.assertEqual(w[x,1,z], "sea_lantern")
-                        for y in range(-5,-1):
-                            self.assertEqual(w[x,y,z], "stone_bricks")
+            i = min(x-3,27-x)
+            h = min(4,(i+1)//2)
+            for z in range(4,7):
+                if i in (1,3,5,7):
+                    self.assertEqual(w[x,h-1,z],"stone_brick_stairs")
                 else:
-                    for y in (0,1):
-                        self.assertNotIn((x,y,z), w)
+                    self.assertIn(w[x,h-1,z],("andesite","polished_andesite"))
+                for y in range(h,h+3):
+                    self.assertEqual(w[x,y,z],"air")
+            for z in (3,7):
+                self.assertIn(w[x,h,z],("stone_bricks","chiseled_stone_bricks","polished_andesite"))
+                self.assertIn(w[x,h+1,z],("stone_brick_slab","chiseled_stone_bricks"))
+            if i in (0,6):
+                for z in range(3,8):
+                    for y in range(-5,h):
+                        self.assertNotEqual(w[x,y,z],"air")
+            if i>=9:
+                for z in range(3,8):
+                    for y in range(-5,1):
+                        self.assertNotIn((x,y,z),w)
+        for x in (9,21):
+            for z in (2,4,6,8):
+                self.assertEqual(w[x,7,z],"lantern")
+                self.assertEqual(w[x,8,z],"dark_oak_planks")
 
     def test_colosseum_routes_and_gates(self):
         w = blocks("arena")
@@ -746,8 +763,10 @@ class StructureTests(unittest.TestCase):
                             aligned[key] = block
                         self.assertEqual(aligned, source)
                         if name == "bridge":
-                            for step in range(1, 26):
-                                self.assertEqual(actual[step*dx, -1, step*dz], "oak_planks")
+                            uphill = [(1,0),(-1,0),(0,1),(0,-1)].index((dx,dz))
+                            steps = [int(line.split("=")[1][0]) for line in selected
+                                     if "_stairs " in line and 'bit"=false' in line]
+                            self.assertEqual(steps,[uphill]*4+[uphill^1]*4)
                         elif name in ("house", "castle", "skyscraper"):
                             for y in (0, 1):
                                 self.assertEqual(actual[3*dx, y, 3*dz], "air")

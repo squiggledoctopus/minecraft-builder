@@ -222,7 +222,7 @@ Follow the [installation steps](README.md#install) for a fresh import and an upd
 
 Build each structure on a separate site. Compare placement with the [bounds table](README.md#placement), inspect messages and reopen the world to check activation. Use the detailed maze, bunker and pyramid checklists above and the Atlantis and dungeon checks below.
 
-- **Bridge** — Face each cardinal direction across water. Check deck height, fences, supports, lights and the untouched bank. Repeat near diagonals and looking sharply up and down. Only one bridge should appear each time.
+- **Bridge** — Face each cardinal direction across water. Check the three arches from the riverbank, stair alignment, parapets, lanterns at dusk and the untouched bank. Check the piers reach the bed and cross both ways on foot. Repeat near diagonals and looking sharply up and down. Only one bridge should appear each time.
 - **Facing** — Repeat castle and maze on different headings. Walk through the near openings. Check your starting column above and below ground.
 - **Multiplayer** — Join as an operator. Stand apart from the host, face different directions and verify each player builds at their own site.
 - **Skyscraper** — Inspect the entrance and setbacks at several headings, day and night. Walk up and down all eight flights without flying. Check the penthouse, pool lining, guardrails and dry lower floors. In Creative check the lift for bubbles at every level, enter through the signs, exit onto emerald and recheck for leaks after reloading. Repeat on mobile and capture the lobby, roof and a front corner view.
