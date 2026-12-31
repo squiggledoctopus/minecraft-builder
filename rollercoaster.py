@@ -43,23 +43,25 @@ def crags(p,route):
         p.box(x,0,front,x+3,7,75,"andesite")
         p.box(x,8,front+2,x+3,12,74,"stone")
         p.box(x,13,front+3,x+3,rng.randint(14,17),72,"moss_block")
-    for cx,cz,rx,rz,peak in [(-23,81,24,23,34),(9,76,29,20,24),(-31,63,16,14,20)]:
-        for y in range(0,peak,2):
-            r = 1-y/(peak+4)
-            w,d = round(rx*r),round(rz*r)
-            for i in range(-w,w+1,4):
-                length = max(1,round(d*sqrt(1-((i+1)/(w+2))**2)))
-                rock = rng.choice(["stone","andesite","tuff","stone"]) if y<peak-6 else "calcite"
-                x = cx+i
-                p.box(x,y,cz-length,x+min(3,w-i),y+1,cz+length,rock)
-                if y<peak-6 and rng.random()<.72:
-                    p.box(x,y+1,cz-length,x+min(3,w-i),y+1,cz+length,"moss_block")
     # Three sealed galleries. Their different floor plans leave deep fins and
     # low connecting throats, with no daylight leaking through the mountainside.
     for left,right,front,back,top in [(-46,-26,52,98,19),(-26,0,52,87,20),(1,26,60,87,18)]:
-        for y in range(0,top,9):
+        for y in range(0,top+1,9):
             p.box(left,y,front,right,min(top,y+8),back,"deepslate")
     p.box(-5,0,52,2,19,86,"smooth_basalt")
+    # Taper the outer ridges over the chamber roofs, then carve the ride.
+    for cx,cz,rx,rz,peak in [(-23,81,24,23,36),(9,76,23,20,30),(-31,63,16,14,30),
+                             (-9,62,18,11,26),(-39,87,9,13,28)]:
+        for y in range(16,peak,2):
+            r = 1-(y-16)/(peak-12)
+            w,d = round(rx*r),round(rz*r)
+            for i in range(-w,w+1,4):
+                length = max(1,round(d*sqrt(1-((i+1)/(w+2))**2)))
+                rock = rng.choice(["smooth_basalt","tuff","andesite"]) if y<peak-4 else "calcite"
+                x = cx+i
+                p.box(x,y,cz-length,x+min(3,w-i),y+1,cz+length,rock)
+                if y<peak-4 and rng.random()<.66:
+                    p.box(x,y+1,cz-length,x+min(3,w-i),y+1,cz+length,"moss_block")
     for a,b,c,d,h in [(-43,55,-39,96,10),(-43,55,-7,61,7),
                       (-13,55,-7,83,9),(-12,79,24,83,7),(20,63,24,83,7),
                       (21,63,38,67,6),(-44,92,-21,96,11)]:
@@ -173,7 +175,7 @@ def reef(p):
             p.put(x+1,0,z,"sea_lantern")
         for x in (-17,-2,13):
             z = 40+s*4
-            p.box(x,6,z,x,10,z,"dark_prismarine")
+            p.box(x,1,z,x,10,z,"dark_prismarine")
             p.box(x-1,10,z-1,x+1,11,z+1,"tube_coral_block")
             p.put(x,9,z-s,"sea_lantern")
     for x in (-17,-2,13):

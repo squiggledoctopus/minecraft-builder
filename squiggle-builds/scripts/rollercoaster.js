@@ -181,6 +181,10 @@ function showCue(stage,s,h,f,dim,position,player,cart) {
         case 5:
             if (f>42 || s>23) return stage;
             player.playSound("ambient.underwater.enter");
+            // Bedrock can unload the school while the rider is on the far hill.
+            try {
+                rollercoaster.furnish((x,y,z) => dim.getBlock(position(x,y,z-22)));
+            } catch (error) { report("Sky Serpent reef",error); }
             break;
         case 6:
             if (s>-22) return stage;
