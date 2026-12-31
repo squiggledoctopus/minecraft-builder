@@ -18,8 +18,8 @@ def generate():
         step = i in (1,2,3,7)
         low = soffit[i]
         p.box(x,low,3,x,rise-1,7,"stone_bricks")
-        if i in (1,2,3,5,7,8,9):
-            # Inverted steps soften the intrados. The solid half faces the pier.
+        if i in (1,2,3,5,7,8,10):
+            # Inverted steps round the underside. The solid half faces the pier.
             p.box(x,low,3,x,low,7,stairs((i == 5) == (x<15),True))
         if step:
             p.box(x,rise,4,x,rise,6,stairs(x<15))
@@ -33,11 +33,11 @@ def generate():
             if step:
                 p.put(x,rise+1,z,"stone_bricks")
             p.put(x,rise+1+int(step),z,"stone_brick_slab")
-            if i in (2,5,7,10):
+            if i in (5,7,9):
                 p.put(x,rise-1,z,"cracked_stone_bricks")
             if i in (0,6):
                 p.box(x,-5,z,x,-3,z,"mossy_stone_bricks")
-            if i == 12:
+            if i in (4,12):
                 p.put(x,low,z,"polished_andesite")
 
     for x in (3,27):

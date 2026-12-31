@@ -60,12 +60,16 @@ and runs `player.runCommand("function house")` once. Look for
 sampled placements. It does not exercise chat input, other headings, or
 the asynchronous construction manager.
 
-## Generic diagnostics (report only)
+## Build diagnostics
 
 Choose **diagnostics** and enter a public build name such as `atlantis`
 or `house` without the command prefix. Locally set `BDS_MODE=diagnostics`
 and `BDS_STRUCTURE=atlantis`. This uses the same simulated player and
 temporary Beta APIs world. The distributed pack stays unchanged.
+
+For `bridge`, the player builds over a five-block-deep river and on flat
+ground. Both sites require connected piers, hanging lanterns and a Survival
+round trip. The river test also checks the central channel stays full.
 
 Open the Actions job summary or download **bedrock-logs**. A green run
 means the observation completed. Review the findings even on success.

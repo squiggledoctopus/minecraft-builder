@@ -178,6 +178,7 @@ def oriented(name, command, direction):
         coords = start
     args = parts[1 + len(coords):]
     if args[-1].startswith("["):
+        # The bridge template faces east (+X), a quarter turn from +Z.
         args[-1] = rotate_state(args[-1], (-dz,dx) if name == "bridge" else direction, args[0])
     return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords), *args])
 
