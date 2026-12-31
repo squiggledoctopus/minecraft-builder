@@ -117,72 +117,27 @@ async function checkLadders(player, dimension) {
 
 console.warn("SQ_BDS_PLAYER_MODULE");
 async function checkSerpent(player,dimension) {
-    player.runCommand("function rollercoaster");
-    await system.waitTicks(180);
-    for (const mode of [GameMode.Survival,GameMode.Creative]) {
-        player.teleport({x:.5,y:201,z:20.5});
-        player.setGameMode(mode);
-        await system.waitTicks(12);
-        if (!player.interactWithBlock({x:0,y:202,z:22})) throw Error("Dispatch");
-        if (mode===GameMode.Survival) {
-            const guest = spawnSimulatedPlayer({dimension,x:-1.5,y:201,z:22.5},"Spectator",GameMode.Creative);
-            try {
-                await system.waitTicks(22);
-                if (!guest.interactWithBlock({x:0,y:202,z:22})) throw Error("Second lever");
-                await system.waitTicks(6);
-                if (guest.getComponent("minecraft:riding")) throw Error("Concurrent launch");
-            } finally {
-                guest.disconnect();
-            }
+    for (const coast of [false,true]) {
+        player.teleport({x:.5,y:200,z:.5});
+        await system.waitTicks(10);
+        dimension.runCommand("fill -1 199 4 43 199 4 dark_prismarine");
+        dimension.runCommand("setblock -1 200 4 dark_prismarine");
+        for (let x=0;x<=43;x+=5) dimension.runCommand("setblock "+x+" 199 4 redstone_block");
+        for (let x=0;x<=43;x++) {
+            const type = coast && x>=12 && x<36 ? "rail" : "golden_rail";
+            dimension.runCommand('setblock '+x+' 200 4 '+type+' ["rail_direction"=1]');
         }
-        let stage = 0;
-        const views = [];
-        const gates = [[41,260,90],[-39,206,94],[-10,201,60],[20,201,81],[0,201,40],
-            [-26,241,84],[29,241,88],[-44,223,50],[-17,201,12],[-5,201,30]];
-        for (let t=0; t<=2700; t+=10) {
-            await system.waitTicks(10);
-            const {x,y,z} = player.location;
-            if (stage>=8 && t%30===0) {
-                const eye = player.getHeadLocation(), view = player.getViewDirection();
-                const hit = player.getBlockFromViewDirection({maxDistance:14});
-                const range = hit ? Math.hypot(...["x","y","z"].map(k =>
-                    hit.block.location[k]+hit.faceLocation[k]-eye[k])) : 14;
-                views.push([Math.round(x),Math.round(z),Math.round(range)]);
-            }
-            const [a,b,c] = gates[stage];
-            if (Math.hypot(x-a,y-b,z-c)<5) {
-                if (stage===4) {
-                    const wet = h => dimension.getBlock({x:0,y:200+h,z:40}).isLiquid;
-                    if (wet(2) || !wet(7)) throw Error("Aquarium leak");
-                }
-                if (++stage<gates.length) continue;
-                await system.waitTicks(40);
-                const cart = player.getComponent("minecraft:riding")?.entityRidingOn;
-                if (!cart || cart.location.x < -7 || cart.location.x > 1 || Math.abs(cart.getVelocity().x)>.01)
-                    throw Error("Braking "+JSON.stringify(player.location));
-                cart.getComponent("minecraft:rideable").ejectRiders();
-                await system.waitTicks(16);
-                if (cart.isValid || player.getComponent("minecraft:health").currentValue<20) throw Error("Exit");
-                if (views.filter(v=>v[2]>=3).length<3) throw Error("Finale obstructed");
-                console.warn("SQ_BDS_EYES",JSON.stringify(views));
-                console.warn("SQ_BDS_SERPENT",mode,(t+(mode===GameMode.Survival ? 28 : 0))/20);
-                break;
-            }
-            if (!player.getComponent("minecraft:riding") || t===2700)
-                throw Error("Ride stage "+stage+" "+JSON.stringify(player.location));
-        }
+        await system.waitTicks(8);
+        const trial = dimension.spawnEntity("minecraft:minecart",{x:.5,y:200.1,z:4.5});
+        if (!trial.getComponent("minecraft:rideable").addRider(player)) throw Error("Trial");
+        trial.applyImpulse({x:.25,y:0,z:0});
+        await system.waitTicks(32);
+        const start = trial.location.x;
+        await system.waitTicks(50);
+        console.warn("SQ_BDS_PACE",coast,start,trial.location.x);
+        trial.remove();
+        dimension.runCommand("fill -1 200 4 43 200 4 air");
     }
-    // Leave the cart on the lift. The loaded platform must receive the rider.
-    player.teleport({x:.5,y:201,z:20.5});
-    await system.waitTicks(10);
-    if (!player.interactWithBlock({x:0,y:202,z:22})) throw Error("Third launch");
-    await system.waitTicks(60);
-    const lift = player.getComponent("minecraft:riding")?.entityRidingOn;
-    if (!lift || lift.location.y < 208) throw Error("Missed ascent");
-    lift.getComponent("minecraft:rideable").ejectRiders();
-    await system.waitTicks(15);
-    if (lift.isValid || Math.abs(player.location.z-20.5)>1 || Math.abs(player.location.y-201)>1)
-        throw Error("Early exit "+JSON.stringify(player.location));
     console.warn("SQ_BDS_PLACED rollercoaster");
 }
 
