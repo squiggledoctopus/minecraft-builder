@@ -151,7 +151,7 @@ export function construction(system, world) {
             for (const phase of plan.phases) {
                 if (!active()) return;
                 if (typeof phase === "function") await phase(site, system, active);
-                else await place(system, player, spec.name, site, plan.floor, phase);
+                else await place(system, player, spec.name, site, plan.floor + (plan.phaseOffsets?.[phase] ?? 0), phase);
             }
             if (!player.isValid || player.dimension.id !== dimension.id) return;
             if (spec.verify) {

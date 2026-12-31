@@ -43,7 +43,7 @@ The arrows to Pages and CurseForge show where the same tested file goes. Running
 Run `python build_pack.py` from the repository root. [build_pack.py](build_pack.py) combines two ways of describing a structure.
 
 - **Handwritten templates.** [house.mcfunction](squiggle-builds/functions/house.mcfunction) positions a call to [internal/house.mcfunction](squiggle-builds/functions/internal/house.mcfunction) and gives the completion message. The village reuses the cottage at different offsets. The packager expands these calls so players never see the helpers in autocomplete.
-- **Generated plans.** [arena.py](arena.py), [atlantis.py](atlantis.py), [bunker.py](bunker.py), [dungeon.py](dungeon.py), [maze.py](maze.py), [pyramid.py](pyramid.py), [treehouse.py](treehouse.py) and [volcano.py](volcano.py) describe larger builds. They use [structure_plan.py](structure_plan.py) to turn individual blocks, boxes and clearings into ordered commands relative to the build floor. A box must fit Bedrock's 32,768-block fill limit.
+- **Generated plans.** [ufo.py](ufo.py), [arena.py](arena.py), [atlantis.py](atlantis.py), [bunker.py](bunker.py), [dungeon.py](dungeon.py), [maze.py](maze.py), [pyramid.py](pyramid.py), [treehouse.py](treehouse.py) and [volcano.py](volcano.py) describe larger builds. They use [structure_plan.py](structure_plan.py) to turn individual blocks, boxes and clearings into ordered commands relative to the build floor. A box must fit Bedrock's 32,768-block fill limit.
 
 The packager generates four compass orientations. It rotates both coordinates and directional block states so stairs, pistons and furnishings face the intended way. [bed_structure.py](bed_structure.py) writes paired beds as directional `.mcstructure` files.
 
@@ -72,6 +72,7 @@ Bedrock handles ordinary block behaviour such as water flow and redstone. Script
 
 - **Living Labyrinth.** [maze.py](maze.py) supplies fixed architecture. [labyrinth.js](squiggle-builds/scripts/labyrinth.js) generates and validates a seeded layout. [maze.js](squiggle-builds/scripts/maze.js) cuts the chosen openings between construction phases. Local indicators record seal progress and a summit marker prevents repeat celebrations. Each maze has its own state.
 - **The Descent.** [dungeon.js](squiggle-builds/scripts/dungeon.js) links the King to his throne and stores encounter progress using persistent world properties. The dimension and throne location distinguish separate dungeons, even at matching coordinates.
+- **The Fallen Star.** [ufo.js](squiggle-builds/scripts/ufo.js) reads local plinth markers to orient the controls. Open doors and activated consoles persist as blocks. Only the laboratory spyglass carries the blaster property.
 - **The Sleeping Giant.** [volcano.js](squiggle-builds/scripts/volcano.js) identifies the vent and launch station from local blocks. The packer writes `scripts/volcanoPaths.js` from the same coordinates that carve the dry channels. The script fills and drains those cells while Bedrock handles motion along the railway.
 - **Lost Pyramid.** A lever event can run the shrine section of the pyramid function without rebuilding the pyramid.
 
@@ -95,6 +96,7 @@ The [Bedrock Dedicated Server workflow](.github/workflows/bds.yml) is manually d
 - **Player** uses [player.js](tools/bds/player.js) and a simulated player to invoke the public house function. The simulated-player modes use a separate test companion and Beta APIs in the disposable world only.
 - **Diagnostics** runs one chosen build, samples changed blocks and watches for dropped items. A green run means the observation completed. Read the counts and error lines. Zero changed blocks is inconclusive, and a dry test site cannot establish underwater behaviour.
 - **Ladders** checks Atlantis ladder placement. **Dungeon** exercises two sites, the encounter, vault and shortcut. The test defeats the King through the API, so combat still needs a player.
+- **UFO** checks the gadget and the round trip in Survival.
 - **Volcano** checks two Survival trips around the crater, including a delayed departure and automatic lava cleanup. Check the spectacle separately on a device.
 
 During development, target checks to the change. Before release, run the full suites, diagnostics for every public build and all other probe modes. Record the tested commit, pack checksum, server version, findings and manual checks separately. See [AGENTS.md](AGENTS.md#testing) for the release checklist and [the BDS guide](tools/bds/README.md) for interpreting individual results.

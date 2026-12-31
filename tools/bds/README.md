@@ -1,6 +1,6 @@
 # Headless Bedrock checks
 
-Choose **diagnostics** to check a single structure for drops and errors, **ladders**, **dungeon** or **volcano** for focused regressions, **player** for house placement or **replay** for the original playerless experiment. See [running instructions](#running-it).
+Choose **diagnostics** to check a single structure for drops and errors, **ufo**, **ladders**, **dungeon** or **volcano** for focused regressions, **player** for house placement or **replay** for the original playerless experiment. See [running instructions](#running-it).
 
 ## Original feasibility run
 **Confirmed on GitHub Actions Ubuntu 24.04 with official BDS 1.26.71.1.**
@@ -173,3 +173,10 @@ player returns on foot and boards 12 seconds later on the second trip to
 exercise the timing extension. Allow about four minutes. A temporary
 ticking area keeps the fixture loaded. This checks one heading. It cannot
 judge camera angles, particles, suspense or mobile controls.
+
+## UFO
+
+Choose **ufo** to check both the 104-block and 52-block rises. Build south in Creative, switch to Survival, power the
+wreck, fire the laboratory gadget, ride up, open the gate, walk across both
+plates and return to ground. The probe repositions between stations and
+reads the locker directly. Check navigation, visuals and input on devices.

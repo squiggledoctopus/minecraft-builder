@@ -1,5 +1,5 @@
 // Separate test pack. Run the shipped function as a south-facing player.
-import { BlockVolume, GameMode, system, world } from "@minecraft/server";
+import { BlockVolume, ItemStack, GameMode, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 import { mode, structure, channels } from "./mode.js";
@@ -116,6 +116,94 @@ async function checkLadders(player, dimension) {
 }
 
 console.warn("SQ_BDS_PLAYER_MODULE");
+async function checkUfo(player, dimension) {
+    for (const [floor,rise] of [[180,104],[200,52]]) {
+        dimension.getBlock({x:0,y:floor-1,z:0}).setType("minecraft:stone");
+        player.setGameMode(GameMode.Creative);
+        player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
+        await system.waitTicks(5);
+        await flyStar(player, dimension, floor, rise);
+    }
+    console.warn("SQ_BDS_PLACED ufo");
+}
+
+async function flyStar(player, dimension, floor, rise) {
+    player.runCommand("function ufo");
+    await system.waitTicks(160);
+    const pos = (x,y,z) => ({x:x+.5,y:y+floor,z:z+20.5});
+    const at = (x,y,z) => dimension.getBlock(pos(x,y,z));
+    const stand = async (x,y,z) => {
+        player.teleport(pos(x,y,z));
+        await system.waitTicks(8);
+    };
+    const lever = async (x,y,z) => {
+        if (!player.interactWithBlock(at(x,y+1,z).location)) throw Error("Lever "+z);
+        await system.waitTicks(z===44 ? 82 : 50);
+    };
+    const arrived = (y,z) => {
+        console.warn("SQ_BDS_STAR",JSON.stringify(player.location));
+        if (Math.abs(player.location.y-y-floor)>.2 || Math.abs(player.location.z-z-20.5)>.6) throw Error("Missed "+z);
+    };
+    player.setGameMode(GameMode.Survival);
+    await stand(0,0,28);
+    // Let the player load the far end of the lab before inspecting the deck.
+    await system.waitTicks(20);
+    await lever(0,0,30);
+    if (!at(0,0,36).isAir || at(0,0,44).typeId !== "minecraft:diamond_block") throw Error("No power");
+    await stand(0,0,40);
+    const lens = at(-4,0,40).getComponent("minecraft:inventory").container.getItem(13);
+    const bag = player.getComponent("minecraft:inventory").container;
+    player.selectedSlotIndex = 0;
+    bag.setItem(0,lens);
+    const mob = dimension.spawnEntity("minecraft:husk",pos(7,0,40));
+    mob.addEffect("slowness",200,{amplifier:10});
+    player.lookAtLocation(pos(7,1.3,40));
+    await system.waitTicks(12);
+    const health = () => mob.getComponent("minecraft:health").currentValue;
+    const before = health();
+    bag.setItem(0,new ItemStack("minecraft:spyglass"));
+    player.useItemInSlot(0);
+    await system.waitTicks(6);
+    player.stopUsingItem();
+    if (health() !== before) throw Error("Ordinary spyglass fired");
+    bag.setItem(0,lens);
+    at(3,1,40).setType("minecraft:stone");
+    await system.waitTicks(5);
+    player.useItemInSlot(0);
+    await system.waitTicks(6);
+    player.stopUsingItem();
+    if (health() !== before) throw Error("Shot through a wall");
+    at(3,1,40).setType("minecraft:air");
+    await system.waitTicks(18);
+    console.warn("SQ_BDS_AIM",player.getEntitiesFromViewDirection()[0]?.entity.typeId,player.useItemInSlot(0));
+    await system.waitTicks(10);
+    player.stopUsingItem();
+    console.warn("SQ_BDS_HIT",before,health());
+    if (health() >= before) throw Error("No pulse");
+    mob.remove();
+    await stand(0,0,42);
+    at(0,rise,42).setType("minecraft:stone");
+    await lever(0,0,44);
+    arrived(0,42);
+    at(0,rise,42).setType("minecraft:air");
+    await lever(0,0,44);
+    arrived(rise,42);
+    await stand(4,rise,34);
+    await lever(4,rise,32);
+    for (const [start,plate,end] of [[32,30,21],[22,24,34]]) {
+        await stand(0,rise,start);
+        player.moveToLocation(pos(0,rise,plate));
+        await system.waitTicks(12);
+        player.stopMoving();
+        await system.waitTicks(24);
+        arrived(rise,end);
+    }
+    await stand(0,rise,42);
+    await lever(0,rise,44);
+    arrived(0,42);
+
+}
+
 async function checkVolcano(player, dimension) {
     player.runCommand("function volcano");
     await system.waitTicks(180);
@@ -283,6 +371,7 @@ world.afterEvents.worldLoad.subscribe(() => {
                 await diagnose(player, dimension);
                 return;
             }
+            if (mode === "ufo") return await checkUfo(player, dimension);
             if (mode === "volcano") return await checkVolcano(player, dimension);
             if (mode === "dungeon") {
                 await checkDungeon(player, dimension);

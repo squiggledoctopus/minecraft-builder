@@ -2,6 +2,7 @@ import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
 import { maze, activateSeal, reachSummit } from "./maze.js";
+import { ufo, starControl, crossGate, firePulse } from "./ufo.js";
 import { awaken, depart, restoreVolcanoes } from "./volcano.js";
 import { bunker } from "./bunker.js";
 import { dungeon, dungeonLever, kingDied } from "./dungeon.js";
@@ -104,7 +105,7 @@ const volcano = {
 };
 
 const builds = new Map(
-    [volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
+    [ufo, volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
 );
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
@@ -114,7 +115,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 
 // A disconnect can leave a player tag behind before placement is acknowledged.
 // Clear only our dispatch tags on join, never during an in-session respawn.
-const placementTag = /^sq_(?:pyramid|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
+const placementTag = /^sq_(?:pyramid|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     if (!initialSpawn) return;
     for (const tag of player.getTags()) {
@@ -125,12 +126,15 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 world.afterEvents.worldLoad.subscribe(restoreVolcanoes);
 world.afterEvents.entityDie.subscribe(kingDied);
 
+world.afterEvents.itemStartUse.subscribe(firePulse);
+
 world.afterEvents.leverAction.subscribe(({ block, player }) => {
     if (!(player instanceof Player)) return;
     let base;
     try {
         base = block.below()?.typeId;
         dungeonLever(block, player, base);
+        starControl(block, player, base).catch(error => report("star control", error));
     } catch (error) {
         report("lever", error);
         if (!base) return;
@@ -189,7 +193,12 @@ world.afterEvents.pressurePlatePush.subscribe(({ block, source }) => {
     }
     if (block.typeId !== "minecraft:polished_blackstone_pressure_plate") return;
     try {
-        if (block.below()?.typeId !== "minecraft:emerald_block" ||
+        const base = block.below()?.typeId;
+        if (base === "minecraft:lodestone") {
+            crossGate(block, source).catch(error => report("star gate", error));
+            return;
+        }
+        if (base !== "minecraft:emerald_block" ||
             block.above(3)?.typeId !== "minecraft:amethyst_block") return;
         source.onScreenDisplay.setActionBar("§6✦ You have discovered the Tomb of the Forgotten Pharaoh!");
     } catch (error) {
