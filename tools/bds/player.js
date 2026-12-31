@@ -4,6 +4,50 @@ import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 import { mode, structure, channels } from "./mode.js";
 
+// Two level banks, five blocks of water, and a dry crossing alongside.
+async function checkBridge(player, dimension) {
+    for (const x of [0,12]) {
+        dimension.runCommand(`fill ${x-5} 194 -1 ${x+5} 199 27 stone`);
+        if (!x) dimension.runCommand("fill -4 195 2 4 199 24 water");
+        player.teleport({x:x+.5,y:200,z:.5},{rotation:{x:0,y:0}});
+        await system.waitTicks(4);
+        player.runCommand("function bridge");
+        await system.waitTicks(20);
+        for (const z of [8,18]) {
+            for (let y=195;y<=202;y++) {
+                const id = dimension.getBlock({x,y,z}).typeId;
+                if (id!=="minecraft:stone_bricks" && id!=="minecraft:polished_andesite")
+                    throw Error("Pier "+[x,y,z,id]);
+            }
+            const arm = z===8 ? 1 : -1;
+            for (const dx of [-2,-1,1,2]) {
+                const lampZ = Math.abs(dx)===1 ? z : z+arm;
+                if (dimension.getBlock({x:x+dx,y:207,z:lampZ}).typeId!=="minecraft:lantern")
+                    throw Error("Missing pendant");
+            }
+        }
+        if (!x) {
+            for (let z=10;z<=16;z++) for (let y=195;y<=199;y++) for (let dx=-4;dx<=4;dx++) {
+                if (!dimension.getBlock({x:dx,y,z}).isLiquid) throw Error("Blocked channel");
+            }
+        }
+        player.setGameMode(GameMode.Survival);
+        for (const z of [26.5,.5]) {
+            player.moveToLocation({x:x+.5,y:200,z});
+            let peak = 200;
+            for (let t=0;t<200 && Math.abs(player.location.z-z)>.6;t+=2) {
+                await system.waitTicks(2);
+                peak = Math.max(peak,player.location.y);
+            }
+            player.stopMoving();
+            if (peak<204 || Math.abs(player.location.z-z)>1 || player.location.y<200)
+                throw Error("Crossing "+JSON.stringify(player.location));
+        }
+        console.warn("SQ_BDS_BRIDGE",x ? "flat" : "river","round trip");
+        player.setGameMode(GameMode.Creative);
+    }
+}
+
 // Observe drops at spawn, before pickup, merging or falling off the elevated site.
 async function diagnose(player, dimension) {
     // A dispatch can succeed without placing anything. Sample the loaded
@@ -29,7 +73,8 @@ async function diagnose(player, dimension) {
     };
     world.afterEvents.entitySpawn.subscribe(observe);
     try {
-        player.runCommand("function " + structure);
+        if (structure==="bridge") await checkBridge(player,dimension);
+        else player.runCommand("function " + structure);
         await system.waitTicks(260);
     } finally {
         world.afterEvents.entitySpawn.unsubscribe(observe);
@@ -448,8 +493,9 @@ world.afterEvents.worldLoad.subscribe(() => {
         const id = "sq_bds_player";
         let player;
         try {
+            const bridgeTest = mode==="diagnostics" && structure==="bridge";
             await manager.createTickingArea(id, {
-                dimension, from: { x: -7, y: 199, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 7, y: 215, z: 19 }
+                dimension, from: { x: -7, y: 199, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: bridgeTest ? 17 : 7, y: 215, z: bridgeTest ? 27 : 19 }
             });
             dimension.getBlock({ x: 0, y: 199, z: 0 }).setType("minecraft:stone");
             const read = () => [[-6,200,8], [0,199,12], [-3,204,9]].map(

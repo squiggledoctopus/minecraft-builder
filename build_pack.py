@@ -13,6 +13,7 @@ import maze
 import arena
 import treehouse
 import rollercoaster
+import bridge
 import ufo
 import volcano
 from bed_structure import bed_structure
@@ -52,6 +53,8 @@ def commands(path, offset=(0, 0, 0)):
     lines = path.read_text(encoding="utf-8").splitlines()
     if path.stem == "pyramid":
         lines = pyramid_commands()
+    if path.stem == "bridge":
+        lines = [*bridge.generate(), *lines]
     yield from parse_commands(path, lines, offset)
 
 
@@ -123,7 +126,7 @@ def rotate_state(state, direction, block=None):
     if axis:
         rotated = {"x": "z", "z": "x"}[axis[1]] if turns % 2 else axis[1]
         return f'["pillar_axis"="{rotated}"]'
-    stairs = re.fullmatch(r'\["weirdo_direction"=([0-3]),"upside_down_bit"=false\]', state)
+    stairs = re.fullmatch(r'\["weirdo_direction"=([0-3]),"upside_down_bit"=(true|false)\]', state)
     cardinal = re.fullmatch(r'\["minecraft:cardinal_direction"="(north|south|east|west)"\]', state)
     sign = re.fullmatch(r'\["facing_direction"=([2-5])\]', state)
     if sign:
@@ -138,7 +141,7 @@ def rotate_state(state, direction, block=None):
     if sign:
         return f'["facing_direction"={SIGN_DIRECTIONS.index(rotated)+2}]'
     if stairs:
-        return f'["weirdo_direction"={STAIR_DIRECTIONS.index(rotated)},"upside_down_bit"=false]'
+        return f'["weirdo_direction"={STAIR_DIRECTIONS.index(rotated)},"upside_down_bit"={stairs[2]}]'
     return f'["minecraft:cardinal_direction"="{rotated}"]'
 
 
@@ -175,7 +178,8 @@ def oriented(name, command, direction):
         coords = start
     args = parts[1 + len(coords):]
     if args[-1].startswith("["):
-        args[-1] = rotate_state(args[-1], direction, args[0])
+        # The bridge template faces east (+X), a quarter turn from +Z.
+        args[-1] = rotate_state(args[-1], (-dz,dx) if name == "bridge" else direction, args[0])
     return " ".join([parts[0], *(f"~{v}" if v else "~" for v in coords), *args])
 
 

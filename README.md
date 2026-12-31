@@ -38,7 +38,7 @@ The nearest cardinal direction wins, even when looking up or down. Exact SE
 and SW ties go south, NE goes east and NW goes west. This applies only to
 Squiggle Builds. The browser generator still uses world axes.
 
-For a bridge, stand on the last solid block of the bank and face across.
+For The King’s Crossing, stand on the last solid block of the bank and face across. Use level banks with a firm riverbed no more than five blocks below your feet at the piers (8 and 18 blocks ahead).
 The deck starts on the next block at ground level (Y −1), centred on your
 path. It extends 25 blocks with fixed supports. Check the span and headroom.
 The bunker path also starts one block ahead. All other builds start three blocks ahead.
@@ -57,7 +57,7 @@ Your starting column is never targeted.
 | `/function maze` | 81 × 19 × 81 | −40…40 | −2…16 | 3…83 |
 | `/function pyramid` | 61 × 39 × 61 | −30…30 | −1…37 | 3…63 |
 | `/function bunker` | 37 × 11 × 40 | −18…18 | normally −8…2 | 1…40 |
-| `/function bridge` | 5 × 7 × 25 | −2…2 | −5…1 | 1…25 |
+| `/function bridge` | 7 × 15 × 25 | −3…3 | −5…9 | 1…25 |
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
 | `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
 | `/function dungeon` | 49 × 51 × 98 | −24…24 | −41…9 or −1…49 raised | 3…100 |
