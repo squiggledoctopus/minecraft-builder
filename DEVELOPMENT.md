@@ -386,3 +386,12 @@ night. Check the station sightline, one-action launch, crest, plunge, crystal
 reveals, dry aquarium, elevated curves and fireworks from both train and
 terrace. Dismount, repeat, disconnect, reload and check a second station
 with another player. Manual acceptance is pending.
+
+The owner confirmed the original layout, height, timing and controls.
+The first finale was hard to see. Review the revised effects from a seated
+client, both looking ahead and turning across the train. The server samples
+sightlines and cannot render particles. The
+[passenger trial](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/52962030954)
+on BDS 1.26.71.1 measured 20 blocks in 50 ticks both under power and on a
+level coasting section after the same launch. Keep the powered layout and
+use scenery and audio to cue changes in pace.

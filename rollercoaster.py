@@ -163,10 +163,10 @@ def reef(p):
         for i,x in enumerate(range(-20,21,5)):
             z = 40+s*5
             top = rng.randint(2,7)
-            p.box(x-2,1,z-1,x,top-1,z+1,"prismarine")
-            p.box(x-1,top,z-1,x,top,z+1,coral[i%5])
+            p.box(x-2,1,min(z,z+s),x,top-1,max(z,z+s),"prismarine")
+            p.box(x-1,top,min(z,z+s),x,top,max(z,z+s),coral[i%5])
             p.box(x,top+1,z,x,top+2,z,coral[(i+2)%5])
-            p.put(x-1,2,z-s,"sea_lantern")
+            p.put(x-1,2,z,"sea_lantern")
             p.put(x,1,z-s,coral[(i+3)%5])
             p.put(x+1,1,z-s,"seagrass")
             p.box(x+2,1,z,x+2,top+3,z,"kelp")
@@ -184,23 +184,33 @@ def reef(p):
     for x in (-23,-12,0,12,23):
         p.box(x,5,38,x,5,42,"dark_prismarine")
         p.put(x,5,40,"sea_lantern")
+        if abs(x)!=23:
+            continue
         for z in (38,42):
             p.box(x,1,z,x,4,z,"oxidized_copper")
             p.put(x,2,z,"sea_lantern")
 
 
 def trestles(p,route):
-    # Stop at the mountainside and skip the rail crossings and aquarium.
+    # Closely spaced pairs of luminous fins rush past the passenger as
+    # the last straight dives. Leave the centre and the sky unobstructed.
+    for x,y,z in route:
+        if x==-44 and z in (44,36,29,23,18,14):
+            p.box(x-2,y-2,z,x+2,y-2,z,"dark_prismarine")
+            for side in (-2,2):
+                p.box(x+side,y-1,z,x+side,y+2,z,"oxidized_copper")
+                p.put(x+side,y+2,z,"sea_lantern")
+                p.put(x+side,y+3,z,"gold_block")
+    # Sink every pier to grade before carving the vaulted chambers.
     for i,(x,y,z) in enumerate(route):
         if i%7 or y<4 or (-24<=x<=24 and 32<=z<=48):
             continue
         if any(abs(a-x)<=1 and abs(c-z)<=1 and b<y-2 for a,b,c in route):
             continue
-        foot = 0
-        p.box(x,foot,z,x,y-2,z,"stripped_warped_stem")
+        p.box(x,0,z,x,y-2,z,"stripped_warped_stem")
         p.put(x,y-2,z,"shroomlight")
-        if y>foot+10:
-            p.box(x-1,foot,z,x+1,foot+2,z,"dark_prismarine")
+        if y>10:
+            p.box(x-1,0,z,x+1,2,z,"dark_prismarine")
 
 
 def pavilion(p):
@@ -225,7 +235,7 @@ def pavilion(p):
         p.put(x,9,15,"calcite")
         p.box(x,13,20,x,14,20,"gold_block")
         p.put(x,14,21,"gold_block")
-    for z in (17,21,26,29,32):
+    for z in (26,29,32):
         p.put(0,0,z,"sea_lantern")
     for x in (-4,3):
         p.box(x,1,19,x,1,21,"spruce_planks")
@@ -255,29 +265,33 @@ def pavilion(p):
             span(x,9+2*i,10,x+1,10+2*i,10,"oxidized_copper")
             span(x,10+2*i,10,x+1,10+2*i,10,"gold_block")
             p.put(x*s,8+2*i,10,"sea_lantern")
-        span(2,10,6,4,13,9,"dark_prismarine")
-        span(2,11,5,3,12,5,"shroomlight")
-        p.put(3*s,12,4,"black_concrete")
-        span(2,13,5,5,13,6,"gold_block")
-        span(3,14,8,3,16,9,"gold_block")
-        span(4,16,9,4,17,10,"gold_block")
-        span(2,6,5,2,9,6,"calcite")
-        p.put(2*s,5,5,"calcite")
-        span(2,0,5,2,2,5,"calcite")
+        span(2,7,12,4,10,15,"dark_prismarine")
+        span(2,8,11,3,9,11,"shroomlight")
+        p.put(3*s,9,10,"black_concrete")
+        span(2,10,11,5,10,12,"gold_block")
+        span(3,11,14,3,13,15,"gold_block")
+        span(4,13,15,4,14,16,"gold_block")
+        span(2,4,11,2,6,12,"calcite")
+        p.put(2*s,3,11,"calcite")
+        span(2,0,11,2,1,11,"calcite")
         for z in (4,8,13,16):
             p.put(s*2,-1,z,"ochre_froglight")
         # Frame the emerald launch pedestal without blocking either platform.
         span(2,1,22,2,4,22,"dark_prismarine")
         p.put(s*2,3,21,"shroomlight")
         p.put(s,1,22,"gold_block")
-    p.box(-3,10,7,3,13,13,"dark_prismarine")
-    p.box(-2,9,5,2,10,10,"oxidized_copper")
-    p.box(-2,9,4,2,9,6,"gold_block")
-    p.box(-1,10,4,1,11,6,"warped_planks")
+    p.box(-3,7,13,3,10,17,"dark_prismarine")
+    p.box(-2,6,11,2,7,16,"oxidized_copper")
+    p.box(-2,6,10,2,6,12,"gold_block")
+    p.box(-1,7,10,1,8,12,"warped_planks")
     for s in (-1,1):
-        p.put(s,11,4,"black_concrete")
-    p.box(-1,13,8,1,15,12,"red_concrete")
-    p.put(0,14,7,"sea_lantern")
+        p.put(s,8,10,"black_concrete")
+    p.box(-1,10,14,1,12,16,"red_concrete")
+    p.put(0,11,13,"sea_lantern")
+    for s in (-1,1):
+        p.box(min(2*s,3*s),7,9,max(2*s,3*s),8,10,"sea_lantern")
+        p.put(s*3,8,9,"black_concrete")
+        p.put(s*2,9,9,"gold_block")
     p.box(-2,5,22,2,5,22,"gold_block")
     p.put(0,5,22,"sea_lantern")
 
