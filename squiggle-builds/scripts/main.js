@@ -2,6 +2,7 @@ import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
 import { maze, activateSeal, reachSummit } from "./maze.js";
+import { rollercoaster, rideSerpent } from "./rollercoaster.js";
 import { ufo, starControl, crossGate, firePulse } from "./ufo.js";
 import { awaken, depart, restoreVolcanoes } from "./volcano.js";
 import { bunker } from "./bunker.js";
@@ -105,7 +106,7 @@ const volcano = {
 };
 
 const builds = new Map(
-    [ufo, volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
+    [rollercoaster, ufo, volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
 );
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
@@ -115,7 +116,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 
 // A disconnect can leave a player tag behind before placement is acknowledged.
 // Clear only our dispatch tags on join, never during an in-session respawn.
-const placementTag = /^sq_(?:pyramid|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
+const placementTag = /^sq_(?:pyramid|rollercoaster_ride|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     if (!initialSpawn) return;
     for (const tag of player.getTags()) {
@@ -135,6 +136,7 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
         base = block.below()?.typeId;
         dungeonLever(block, player, base);
         starControl(block, player, base).catch(error => report("star control", error));
+        if (base === "minecraft:emerald_block") rideSerpent(block,player).catch(error => report("Sky Serpent",error));
     } catch (error) {
         report("lever", error);
         if (!base) return;

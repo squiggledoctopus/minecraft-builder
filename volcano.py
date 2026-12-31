@@ -3,6 +3,7 @@ from math import atan2, cos, hypot, sin
 from random import Random
 
 from structure_plan import Plan
+from railway import rails
 
 DARK = "polished_blackstone_bricks"
 GOLD = "gilded_blackstone"
@@ -254,20 +255,7 @@ def railway(p):
     p.air(-25,0,9,-17,3,12)
     p.put(-17,1,8,DARK)
     p.put(-17,2,8,"lantern")
-    # Ordinary curves between powered runs. The last six rails are brakes.
-    east,west,south,north = (1,0),(-1,0),(0,1),(0,-1)
-    bends = [set(pair) for pair in [(south,east),(south,west),(north,west),(north,east)]]
-    for i,(x,y,z) in enumerate(route):
-        neighbours = route[max(0,i-1):i+2]
-        ends = {(a-x,c-z) for a,b,c in neighbours if (a,c)!=(x,z)}
-        direction = int(east in ends or west in ends)
-        if ends in bends:
-            direction = 6+bends.index(ends)
-        for a,b,c in neighbours:
-            if b>y:
-                direction = 2+[east,west,north,south].index((a-x,c-z))
-        rail = "rail" if direction>=6 or i==len(route)-7 else "golden_rail"
-        p.put(x,y,z,f'{rail} ["rail_direction"={direction}]')
+    rails(p, route)
     p.put(7,2,40,"lodestone")
     p.put(7,3,40,"gold_block")
     p.put(7,4,40,LEVER)

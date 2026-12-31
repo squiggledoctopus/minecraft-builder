@@ -12,6 +12,7 @@ const code = source("construction").replaceAll("export function", "function") +
     source("maze").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("dungeon").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("bunker").replace(/^import .*$/gm, "").replace("export const", "const") +
+    source("rollercoaster").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("ufo").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("volcano").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("main").replace(/^import .*$/gm, "");
