@@ -173,6 +173,24 @@ async function checkSerpent(player,dimension) {
     await system.waitTicks(15);
     if (lift.isValid || Math.abs(player.location.z-20.5)>1 || Math.abs(player.location.y-201)>1)
         throw Error("Early exit "+JSON.stringify(player.location));
+    // Disposable pacing trial away from the ride. Compare normal rails with
+    // continuous power after the same 10-block run-up, with a passenger.
+    for (const coast of [false,true]) {
+        player.teleport({x:.5,y:201,z:3.5});
+        await system.waitTicks(10);
+        dimension.runCommand("fill -12 199 -4 35 199 -4 redstone_block");
+        dimension.runCommand('fill -12 200 -4 35 200 -4 golden_rail ["rail_direction"=1]');
+        if (coast) dimension.runCommand('fill 0 200 -4 23 200 -4 rail ["rail_direction"=1]');
+        dimension.runCommand("setblock -13 200 -4 stone");
+        const trial = dimension.spawnEntity("minecraft:minecart",{x:-11.5,y:200.1,z:-3.5});
+        if (!trial.getComponent("minecraft:rideable").addRider(player)) throw Error("Trial");
+        trial.applyImpulse({x:.25,y:0,z:0});
+        await system.waitTicks(30);
+        const start = trial.location.x;
+        await system.waitTicks(50);
+        console.warn("SQ_BDS_PACE",coast,start,trial.location.x);
+        trial.remove();
+    }
     console.warn("SQ_BDS_PLACED rollercoaster");
 }
 
