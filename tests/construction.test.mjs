@@ -27,7 +27,7 @@ function fixture() {
     const items = new Map(), chests = [];
     const inventory = { size: 27, emptySlotsCount: 27, setItem: (i, item) => items.set(i, item) };
     const events = {};
-    const afterEvents = Object.fromEntries(["itemStartUse", "worldLoad", "leverAction", "pressurePlatePush", "entityDie", "playerSpawn"].map(key =>
+    const afterEvents = Object.fromEntries(["entityLoad", "itemStartUse", "worldLoad", "leverAction", "pressurePlatePush", "entityDie", "playerSpawn"].map(key =>
         [key, { subscribe(fn) { events[key] = fn; } }]));
     class BlockVolume {
         constructor(a, b) { this.a = a; this.b = b; }

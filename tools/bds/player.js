@@ -124,6 +124,17 @@ async function checkSerpent(player,dimension) {
         player.setGameMode(mode);
         await system.waitTicks(12);
         if (!player.interactWithBlock({x:0,y:202,z:22})) throw Error("Dispatch");
+        if (mode===GameMode.Survival) {
+            const guest = spawnSimulatedPlayer({dimension,x:-1.5,y:201,z:22.5},"Spectator",GameMode.Creative);
+            try {
+                await system.waitTicks(22);
+                if (!guest.interactWithBlock({x:0,y:202,z:22})) throw Error("Second lever");
+                await system.waitTicks(6);
+                if (guest.getComponent("minecraft:riding")) throw Error("Concurrent launch");
+            } finally {
+                guest.disconnect();
+            }
+        }
         let stage = 0;
         const gates = [[41,260,90],[-39,206,94],[-10,201,60],[20,201,81],[0,201,40],
             [-26,241,84],[29,241,88],[-44,223,50],[-17,201,12],[-5,201,30]];
@@ -132,6 +143,10 @@ async function checkSerpent(player,dimension) {
             const {x,y,z} = player.location;
             const [a,b,c] = gates[stage];
             if (Math.hypot(x-a,y-b,z-c)<5) {
+                if (stage===4) {
+                    const wet = h => dimension.getBlock({x:0,y:200+h,z:40}).isLiquid;
+                    if (wet(2) || !wet(7)) throw Error("Aquarium leak");
+                }
                 if (++stage<gates.length) continue;
                 await system.waitTicks(40);
                 const cart = player.getComponent("minecraft:riding")?.entityRidingOn;
@@ -140,7 +155,7 @@ async function checkSerpent(player,dimension) {
                 cart.getComponent("minecraft:rideable").ejectRiders();
                 await system.waitTicks(16);
                 if (cart.isValid || player.getComponent("minecraft:health").currentValue<20) throw Error("Exit");
-                console.warn("SQ_BDS_SERPENT",mode,t/20);
+                console.warn("SQ_BDS_SERPENT",mode,(t+(mode===GameMode.Survival ? 28 : 0))/20);
                 break;
             }
             if (!player.getComponent("minecraft:riding") || t===2700)

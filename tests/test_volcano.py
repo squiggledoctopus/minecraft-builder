@@ -5,6 +5,7 @@ from math import floor
 from zipfile import ZipFile
 
 import volcano
+from rail_checks import check_rails
 from build_pack import COMPASS, DOWNLOAD, VECTORS
 from test_structures import replay_phase
 
@@ -58,14 +59,8 @@ class SleepingGiant(unittest.TestCase):
                 self.assertEqual(w[high],"stone_brick_stairs", high)
 
     def ride(self, w, selected, dx, dz):
-        # Decode the shipped states in world coordinates independently of rotate_state.
-        rails = {}
-        for line in selected:
-            if 'rail_direction' in line:
-                pos = tuple(int(s[1:] or 0) for s in line.split()[1:4])
-                rails[pos] = int(line.split('=')[-1][0])
         route = list(volcano.track())
-        self.assertEqual(len(route),len(rails))
+        check_rails(self, route, w, selected, dx, dz, volcano.DARK)
         self.assertEqual(route[0],(7,3,42))
         self.assertEqual(route[-1],(-18,1,8))
         # The cart passes the vent on every side before the descent.
@@ -84,25 +79,6 @@ class SleepingGiant(unittest.TestCase):
         self.assertGreaterEqual(sum(sees_plume(*point) for point in ring),80)
         self.assertEqual([point for point in ring if point in [(12,46),(0,34),(-12,46),(0,58)]],
                          [(12,46),(0,34),(-12,46),(0,58)])
-        east,west,south,north = (1,0),(-1,0),(0,1),(0,-1)
-        ends = [(north,south),(west,east),(west,east),(west,east),(north,south),
-                (north,south),(south,east),(south,west),(north,west),(north,east)]
-        for i,(x,y,z) in enumerate(route):
-            code = rails[x*dz+z*dx,y,z*dz-x*dx]
-            for a,b,c in route[max(0,i-1):i+2]:
-                if (a,b,c)==(x,y,z):
-                    continue
-                delta = ((a-x)*dz+(c-z)*dx,(c-z)*dz-(a-x)*dx)
-                self.assertIn(delta,ends[code],(i,code))
-                if b>y:
-                    self.assertEqual(b,y+1)
-                    self.assertEqual(code,2+[east,west,north,south].index(delta))
-            for h in range(1,4):
-                self.assertEqual(w[x,y+h,z],"air")
-            kind = "rail" if code>=6 or i==len(route)-7 else "golden_rail"
-            self.assertEqual(w[x,y,z],kind)
-            self.assertEqual(w[x,y-1,z],"redstone_block" if i<len(route)-7 and i%5==0 else volcano.DARK)
-
         # Walk from the shelter to the approach even over a void.
         for x in range(-13,1):
             self.assertNotIn(w.get((x,-1,6)),(None,"air"))

@@ -16,3 +16,14 @@ def rails(p, route):
                 direction = 2+[east,west,north,south].index((a-x,c-z))
         rail = "rail" if direction>=6 or i==len(route)-7 else "golden_rail"
         p.put(x,y,z,f'{rail} ["rail_direction"={direction}]')
+
+
+def foundation(p, route, material):
+    # Powered rails relay power along each straight. Group level spans to
+    # keep the four rotations inside the public function command budget.
+    start = 0
+    for i,(x,y,z) in enumerate(route):
+        a,b,c = route[start]
+        if i+1==len(route) or route[i+1][1]!=y or (route[i+1][0]!=a and route[i+1][2]!=c):
+            p.box(min(a,x),b-1,min(c,z),max(a,x),y-1,max(c,z),material)
+            start = i+1
