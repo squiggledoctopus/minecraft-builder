@@ -11,16 +11,16 @@ def generate():
     p = Plan()
     # Bottom of the three stone vaults, from the bank to the crown.
     # Only the abutments and the two narrow piers reach the bed.
-    soffit = [-5, -2, -1, -1, -1, -2, -5, -1, 0, 1, 2, 2, 2]
+    soffit = [-5, -1, 0, 1, 2, 1, -5, 0, 1, 2, 2, 3, 3]
     for x in range(3,28):
         i = min(x-3,27-x)
-        rise = min(4,i//2)
-        step = i in (1,3,5,7)
+        rise = min(3,max(0,i-1)) + int(i>7)
+        step = i in (1,2,3,7)
         low = soffit[i]
         p.box(x,low,3,x,rise-1,7,"stone_bricks")
-        if i in (1,2,4,5,7,8,9,10):
+        if i in (1,2,3,5,7,8,9):
             # Inverted steps soften the intrados. The solid half faces the pier.
-            p.box(x,low,3,x,low,7,stairs((i in (4,5)) == (x<15),True))
+            p.box(x,low,3,x,low,7,stairs((i == 5) == (x<15),True))
         if step:
             p.box(x,rise,4,x,rise,6,stairs(x<15))
         else:
@@ -37,7 +37,7 @@ def generate():
                 p.put(x,rise-1,z,"cracked_stone_bricks")
             if i in (0,6):
                 p.box(x,-5,z,x,-3,z,"mossy_stone_bricks")
-            if i in (3,12):
+            if i == 12:
                 p.put(x,low,z,"polished_andesite")
 
     for x in (3,27):

@@ -15,4 +15,4 @@ tellraw @s {"rawtext":[{"text":"/function village - Explore a farming village."}
 tellraw @s {"rawtext":[{"text":"/function house - Settle into a cosy cottage."}]}
 tellraw @s {"rawtext":[{"text":"/function skyscraper - Swim above the skyline."}]}
 tellraw @s {"rawtext":[{"text":"/function parkour - Leap across a sky course."}]}
-tellraw @s {"rawtext":[{"text":"/function bridge - The King's Crossing. Stand on the bank and face across."}]}
+tellraw @s {"rawtext":[{"text":"/function bridge - Stone arches. Stand on bank and face across."}]}

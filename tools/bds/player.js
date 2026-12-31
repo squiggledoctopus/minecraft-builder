@@ -10,11 +10,14 @@ async function checkBridge(player, dimension) {
         dimension.runCommand(`fill ${x-5} 194 -1 ${x+5} 199 27 stone`);
         if (!x) dimension.runCommand("fill -4 195 2 4 199 24 water");
         player.teleport({x:x+.5,y:200,z:.5},{rotation:{x:0,y:0}});
+        await system.waitTicks(4);
         player.runCommand("function bridge");
         await system.waitTicks(20);
         for (const z of [7,19]) {
             for (let y=195;y<=202;y++) {
-                if (!dimension.getBlock({x,y,z}).isSolid) throw Error("Pier gap "+y);
+                const id = dimension.getBlock({x,y,z}).typeId;
+                if (id!=="minecraft:stone_bricks" && id!=="minecraft:polished_andesite")
+                    throw Error("Pier "+[x,y,z,id]);
             }
             for (const dx of [-3,-1,1,3]) {
                 if (dimension.getBlock({x:x+dx,y:207,z}).typeId!=="minecraft:lantern")

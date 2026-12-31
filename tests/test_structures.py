@@ -150,9 +150,9 @@ class StructureTests(unittest.TestCase):
         # Sample each tread at the higher edge. Both landings meet the bank.
         for x in range(3,28):
             i = min(x-3,27-x)
-            h = min(4,(i+1)//2)
+            h = min(3,i) + int(i>=7)
             for z in range(4,7):
-                if i in (1,3,5,7):
+                if i in (1,2,3,7):
                     self.assertEqual(w[x,h-1,z],"stone_brick_stairs")
                 else:
                     self.assertIn(w[x,h-1,z],("andesite","polished_andesite"))
