@@ -222,38 +222,38 @@ def gardens(p):
 
 
 def reef(p):
-    # Two tall reef walls flank the rider. The transparent roof carries
+    # Low coral gardens flank the rider. The transparent roof carries
     # another nine blocks of water over the train, right up to each end cap.
     p.box(-23,0,33,23,15,47,"glass")
-    p.box(-22,0,34,22,0,46,"sandstone")
+    p.box(-22,0,34,22,0,46,"sand")
     p.air(-23,1,39,23,4,41)
     for z in (34,43):
         p.box(-22,1,z,22,14,z+3,"water")
     p.box(-22,6,38,22,14,42,"water")
-    rng = Random(107)
+    # Stagger the two banks so gaps frame coral across the tunnel.
+    # Leave the centre low and put tall kelp at the edges of the station view.
     coral = ["brain_coral_block","bubble_coral_block","fire_coral_block",
              "horn_coral_block","tube_coral_block"]
-    for s in (-1,1):
-        for i,x in enumerate(range(-20,21,5)):
-            z = 40+s*5
-            top = rng.randint(2,7)
-            p.box(x-2,1,min(z,z+s),x,top-1,max(z,z+s),"prismarine")
-            p.box(x-1,top,min(z,z+s),x,top,max(z,z+s),coral[i%5])
-            p.box(x,top+1,z,x,top+2,z,coral[(i+2)%5])
-            p.put(x-1,2,z,"sea_lantern")
-            p.put(x,1,z-s,coral[(i+3)%5])
-            p.put(x+1,1,z-s,"seagrass")
-            p.box(x+2,1,z,x+2,top+3,z,"kelp")
-            p.put(x+1,0,z,"sea_lantern")
-        for x in (-17,-2,13):
-            z = 40+s*4
-            p.box(x,1,z,x,10,z,"dark_prismarine")
-            p.box(x-1,10,z-1,x+1,11,z+1,"tube_coral_block")
-            p.put(x,9,z-s,"sea_lantern")
-    for x in (-17,-2,13):
-        p.box(x,10,37,x,11,43,"prismarine")
-        p.box(x,9,39,x,9,41,"sea_lantern")
-        p.put(x,12,40,"fire_coral_block")
+    for side in (-1,1):
+        z = 40+5*side
+        for i,x in enumerate((-20,-14,-9,-3,4,10,15,20)):
+            if side>0:
+                x = -x
+            height = (3,2,3,1,1,2,3,2)[i]
+            colour = (i+side)%5
+            p.box(x-1,1,z,x+1,1,z,coral[colour])
+            p.box(x,1,z+side,x+1,height,z+side,coral[(colour+2)%5])
+            p.box(x,2,z,x,height+1,z,coral[(colour+4)%5])
+            p.put(x-1,1,z-side,coral[(colour+1)%5])
+            p.put(x+1,1,z-side,"seagrass")
+            p.put(x-2,1,z,"seagrass")
+            p.put(x,0,z-side,"sea_lantern")
+            if abs(x)>6:
+                p.box(x+2,1,z+side,x+2,4+i%4,z+side,"kelp")
+    # Illuminate the sand from the tunnel edge, leaving open water overhead.
+    for x in (-17,-6,6,17):
+        for z in (37,43):
+            p.put(x,0,z,"sea_lantern")
     # Intermittent hoops emphasise the speed of the crossing.
     for x in (-23,-12,0,12,23):
         p.box(x,5,38,x,5,42,"dark_prismarine")
