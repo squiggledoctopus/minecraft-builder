@@ -133,14 +133,9 @@ export async function depart(block, player) {
     if (!axis) return;
     const [dx,dz] = axis;
     const location = {x:x+2*dx+.5,y:y-.9,z:z+2*dz+.5};
-    if (dimension.getEntities({type:"minecraft:minecart",location,maxDistance:3}).length) return;
-    const cart = dimension.spawnEntity("minecraft:minecart", location);
+    const cart = launchCart(player, dimension, location, dz, -dx);
+    if (!cart) return;
     const seat = cart.getComponent("minecraft:rideable");
-    if (!seat.addRider(player)) {
-        cart.remove();
-        return;
-    }
-    cart.applyImpulse({x:.25*dz,y:0,z:-.25*dx});
     // The station is seven blocks across and two ahead of the heart.
     const show = shows.get(siteKey(dimension,x-7*dz-2*dx,y,z+7*dx-2*dz));
     if (show) show.remaining = Math.max(900,show.remaining);
@@ -179,4 +174,16 @@ async function erupt(dimension, x, y, z, show, steps) {
         }
         await system.waitTicks(4);
     }
+}
+
+export function launchCart(player, dimension, location, dx, dz) {
+    if (dimension.getEntities({type:"minecraft:minecart",location,maxDistance:3}).length) return;
+    const cart = dimension.spawnEntity("minecraft:minecart", location);
+    const seat = cart.getComponent("minecraft:rideable");
+    if (!seat.addRider(player)) {
+        cart.remove();
+        return;
+    }
+    cart.applyImpulse({x:.25*dx,y:0,z:.25*dz});
+    return cart;
 }

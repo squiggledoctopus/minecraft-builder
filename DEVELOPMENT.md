@@ -31,11 +31,11 @@ Set platform length to 1. Widths 1 and 32768 should work. Blank, negative, zero,
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, arena, treehouse, UFO, volcano and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, arena, treehouse, rollercoaster, UFO, volcano and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
-Fence gates rotate with their openings. The packager also rotates paired beds and horizontal logs. Only the 15 builds and help appear in autocomplete. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
+Fence gates rotate with their openings. The packager also rotates paired beds and horizontal logs. Only the 16 builds and help appear in autocomplete. See the [Bedrock state syntax](https://wiki.bedrock.dev/commands/block-states)
 and [Mojang block properties](https://github.com/Mojang/bedrock-samples/blob/main/metadata/vanilladata_modules/mojang-blocks.json).
 
 The manifest uses engine [1, 26, 10] and the stable
@@ -218,7 +218,7 @@ expected steady states, not redstone updates, note playback or beacon timing.
 
 ## Manual device checks
 
-Follow the [installation steps](README.md#install) for a fresh import and an update on Android and Fire. Record the device, Minecraft version, pack version and any import errors. Confirm the help warning and all 15 builds. If help shows an older version, check the active packs and try the current pack alone in a fresh test world.
+Follow the [installation steps](README.md#install) for a fresh import and an update on Android and Fire. Record the device, Minecraft version, pack version and any import errors. Confirm the help warning and all 16 builds. If help shows an older version, check the active packs and try the current pack alone in a fresh test world.
 
 Build each structure on a separate site. Compare placement with the [bounds table](README.md#placement), inspect messages and reopen the world to check activation. Use the detailed maze, bunker and pyramid checklists above and the Atlantis and dungeon checks below.
 
@@ -377,3 +377,21 @@ The owner reported a successful first playthrough of The Fallen Star.
 The revised approach, ring, effects and higher ship still need device review.
 The loader raises the sky phase another 52 blocks when the full volume fits.
 The shorter route remains available near the height limit and in older wrecks.
+
+### The Sky Serpent
+
+Run the [ride probe](tools/bds/README.md#rollercoaster) and diagnostics.
+On touch and controller, try flat and ordinary land, all headings, day and
+night. Check the station sightline, one-action launch, crest, plunge, crystal
+reveals, dry aquarium, elevated curves and fireworks from both train and
+terrace. Dismount, repeat, disconnect, reload and check a second station
+with another player. Manual acceptance is pending.
+
+The owner confirmed the original layout, height, timing and controls.
+The first finale was hard to see. Review the revised effects from a seated
+client, both looking ahead and turning across the train. The server samples
+sightlines and cannot render particles. The
+[passenger trial](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/52962030954)
+on BDS 1.26.71.1 measured 20 blocks in 50 ticks both under power and on a
+level coasting section after the same launch. Keep the powered layout and
+use scenery and audio to cue changes in pace.

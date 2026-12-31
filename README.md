@@ -2,7 +2,7 @@
 
 [Open Minecraft Builder](https://squiggledoctopus.github.io/minecraft-builder/) · [Download Squiggle Builds](https://squiggledoctopus.github.io/minecraft-builder/downloads/SquiggleBuilds.mcpack) · [Architecture](ARCHITECTURE.md) · [Build and test](DEVELOPMENT.md)
 
-Choose **Squiggle Builds** for 15 ready-made structures in Minecraft Bedrock, or use the [Command Generator](#command-generator) in your browser for custom fills. The generator works without installing the pack. Both tools are unofficial SquiggleDoctopus projects, unaffiliated with Mojang or Microsoft.
+Choose **Squiggle Builds** for 16 ready-made structures in Minecraft Bedrock, or use the [Command Generator](#command-generator) in your browser for custom fills. The generator works without installing the pack. Both tools are unofficial SquiggleDoctopus projects, unaffiliated with Mojang or Microsoft.
 
 ## Squiggle Builds 1.1.0
 
@@ -25,13 +25,13 @@ Removing a pack leaves existing structures in place.
 3. Enable cheats in your Creative world and make sure you have command permissions. Cheats may disable achievements.
 4. Type `/function help` in player chat, then try `/function castle` in a clear area. Commands can overwrite builds, clear terrain and leave partial structures if they fail.
 
-Check that help shows the version you activated and all 15 builds. If you see an older version, check which packs are active in that world.
+Check that help shows the version you activated and all 16 builds. If you see an older version, check which packs are active in that world.
 
 For Atlantis, swim at the surface of deep, open water. For a bridge, stand on the bank and face across.
 
 ### Placement
 
-You can run all 15 build commands in the Overworld, Nether or End. Stay there until construction finishes. **Beds explode when used in the Nether or the End.** For daylight gates and beacons, choose an open site in the Overworld. Check water landings and bubble lifts before using them.
+You can run all 16 build commands in the Overworld, Nether or End. Stay there until construction finishes. **Beds explode when used in the Nether or the End.** For daylight gates and beacons, choose an open site in the Overworld. Check water landings and bubble lifts before using them.
 
 **Stand, face, build.** In player chat, run a function while facing the site.
 The nearest cardinal direction wins, even when looking up or down. Exact SE
@@ -63,6 +63,7 @@ Your starting column is never targeted.
 | `/function dungeon` | 49 × 51 × 98 | −24…24 | −41…9 or −1…49 raised | 3…100 |
 | `/function atlantis` | 57 × 24 × 58 | −28…28 | −17…6 from surface or −3…20 on land | 3…60 |
 | `/function treehouse` | 57 × 51 × 57 | −28…28 | −2…48 | 3…59 |
+| `/function rollercoaster` | 97 × 67 × 103 | −48…48 | −1…65 | 3…105 |
 | `/function ufo` | 65 × 127 × 83 | −32…32 | −2…124 or −2…72 | 3…85 |
 | `/function volcano` | 81 × 51 × 81 | −40…40 | −1…49 | 3…83 |
 | `/function arena` | 85 × 28 × 69 | −42…42 | −1…26 | 3…71 |
@@ -70,10 +71,14 @@ Your starting column is never targeted.
 | `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
 
 Most builds are centred. For parkour, reserve **10 blocks left and 36 right**.
-UFO, volcano, arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
+Rollercoaster, UFO, volcano, arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
 
 <details>
 <summary>Build guides and puzzle hints (spoilers)</summary>
+
+### The Sky Serpent · `/function rollercoaster`
+
+Flip the station lever to board. Stay seated until the cart stops back at the station.
 
 ### The Fallen Star · `/function ufo`
 

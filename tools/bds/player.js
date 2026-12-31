@@ -116,6 +116,92 @@ async function checkLadders(player, dimension) {
 }
 
 console.warn("SQ_BDS_PLAYER_MODULE");
+async function checkSerpent(player,dimension) {
+    dimension.getBlock({x:0,y:199,z:-32}).setType("minecraft:stone");
+    player.teleport({x:.5,y:200,z:-31.5},{rotation:{x:0,y:0}});
+    player.runCommand("function rollercoaster");
+    await system.waitTicks(180);
+    player.teleport({x:.5,y:200,z:-28.5});
+    player.setGameMode(GameMode.Survival);
+    player.moveToLocation({x:.5,y:201,z:20.5});
+    for (let t=0;t<320 && player.location.z<20;t+=2) await system.waitTicks(2);
+    player.stopMoving();
+    if (Math.abs(player.location.z-20.5)>1 || Math.abs(player.location.y-201)>.5)
+        throw Error("Station approach "+JSON.stringify(player.location));
+    for (const mode of [GameMode.Survival,GameMode.Creative]) {
+        if (mode===GameMode.Creative) player.teleport({x:.5,y:201,z:20.5});
+        player.setGameMode(mode);
+        await system.waitTicks(12);
+        if (!player.interactWithBlock({x:0,y:202,z:22})) throw Error("Dispatch");
+        if (mode===GameMode.Survival) {
+            const guest = spawnSimulatedPlayer({dimension,x:-1.5,y:201,z:22.5},"Spectator",GameMode.Creative);
+            try {
+                await system.waitTicks(22);
+                if (!guest.interactWithBlock({x:0,y:202,z:22})) throw Error("Second lever");
+                await system.waitTicks(6);
+                if (guest.getComponent("minecraft:riding")) throw Error("Concurrent launch");
+            } finally {
+                guest.disconnect();
+            }
+        }
+        let stage = 0;
+        const views = [];
+        const gates = [[41,260,90],[-39,206,94],[-10,201,60],[20,201,81],[0,201,40],
+            [-26,241,84],[29,241,88],[-44,223,50],[-17,201,12],[-5,201,30]];
+        for (let t=0; t<=2700; t+=10) {
+            await system.waitTicks(10);
+            const {x,y,z} = player.location;
+            if (stage>=8 && t%30===0) {
+                const eye = player.getHeadLocation();
+                const hit = player.getBlockFromViewDirection({maxDistance:14});
+                const range = hit ? Math.hypot(...["x","y","z"].map(k =>
+                    hit.block.location[k]+hit.faceLocation[k]-eye[k])) : 14;
+                views.push([Math.round(x),Math.round(z),Math.round(range),Math.round(player.getRotation().y)]);
+            }
+            const [a,b,c] = gates[stage];
+            if (Math.hypot(x-a,y-b,z-c)<5) {
+                if (stage===4) {
+                    const wet = h => dimension.getBlock({x:0,y:200+h,z:40}).isLiquid;
+                    if (wet(2) || !wet(7)) throw Error("Aquarium leak");
+                    for (const z of [37,43]) {
+                        if (!dimension.getBlock({x:0,y:203,z}).isLiquid) throw Error("Dry reef wall");
+                    }
+                    const school = dimension.getEntities({type:"minecraft:tropicalfish",
+                        tags:["sq_reef"],location:player.location,maxDistance:30}).length;
+                    console.warn("SQ_BDS_REEF",school);
+                    if (school<8 || school>18) throw Error("Aquarium population "+school);
+                }
+                if (++stage<gates.length) continue;
+                await system.waitTicks(40);
+                const cart = player.getComponent("minecraft:riding")?.entityRidingOn;
+                if (!cart || cart.location.x < -7 || cart.location.x > 1 || Math.abs(cart.getVelocity().x)>.01)
+                    throw Error("Braking "+JSON.stringify(player.location));
+                cart.getComponent("minecraft:rideable").ejectRiders();
+                await system.waitTicks(16);
+                if (cart.isValid || player.getComponent("minecraft:health").currentValue<20) throw Error("Exit");
+                if (views.filter(v=>v[2]>=3).length<3) throw Error("Finale obstructed");
+                console.warn("SQ_BDS_EYES",JSON.stringify(views));
+                console.warn("SQ_BDS_SERPENT",mode,(t+(mode===GameMode.Survival ? 28 : 0))/20);
+                break;
+            }
+            if (!player.getComponent("minecraft:riding") || t===2700)
+                throw Error("Ride stage "+stage+" "+JSON.stringify(player.location));
+        }
+    }
+    // Leave the cart on the lift. The loaded platform must receive the rider.
+    player.teleport({x:.5,y:201,z:20.5});
+    await system.waitTicks(10);
+    if (!player.interactWithBlock({x:0,y:202,z:22})) throw Error("Third launch");
+    await system.waitTicks(60);
+    const lift = player.getComponent("minecraft:riding")?.entityRidingOn;
+    if (!lift || lift.location.y < 208) throw Error("Missed ascent");
+    lift.getComponent("minecraft:rideable").ejectRiders();
+    await system.waitTicks(15);
+    if (lift.isValid || Math.abs(player.location.z-20.5)>1 || Math.abs(player.location.y-201)>1)
+        throw Error("Early exit "+JSON.stringify(player.location));
+    console.warn("SQ_BDS_PLACED rollercoaster");
+}
+
 async function checkUfo(player, dimension) {
     for (const [floor,rise] of [[180,104],[200,52]]) {
         dimension.getBlock({x:0,y:floor-1,z:0}).setType("minecraft:stone");
@@ -354,7 +440,7 @@ world.afterEvents.worldLoad.subscribe(() => {
         let player;
         try {
             await manager.createTickingArea(id, {
-                dimension, from: { x: -7, y: 199, z: 0 }, to: { x: 7, y: 215, z: 19 }
+                dimension, from: { x: -7, y: 199, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 7, y: 215, z: 19 }
             });
             dimension.getBlock({ x: 0, y: 199, z: 0 }).setType("minecraft:stone");
             const read = () => [[-6,200,8], [0,199,12], [-3,204,9]].map(
@@ -371,6 +457,7 @@ world.afterEvents.worldLoad.subscribe(() => {
                 await diagnose(player, dimension);
                 return;
             }
+            if (mode === "rollercoaster") return await checkSerpent(player,dimension);
             if (mode === "ufo") return await checkUfo(player, dimension);
             if (mode === "volcano") return await checkVolcano(player, dimension);
             if (mode === "dungeon") {

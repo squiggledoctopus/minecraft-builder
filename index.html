@@ -57,8 +57,8 @@ nav a{padding:10px 0;text-underline-offset:4px;font-size:14px}
 .hero small{display:block;color:#ceeee5;margin-top:12px}
 .inside{padding:clamp(14px,3vw,28px)}
 h3,#builder h2{font-size:22px;letter-spacing:-.035em;margin:0 0 10px;line-height:1.2}
-.catalogue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:0}
-.catalogue li{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:7px 2px;background:#edf7f0;border-radius:8px;font-size:clamp(12px,3.7vw,15px);font-weight:700;overflow-wrap:anywhere}
+.catalogue{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none;padding:0;margin:0}
+.catalogue li{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:7px 2px;background:#edf7f0;border-radius:8px;font-size:clamp(12px,2.5vw,14px);font-weight:700;overflow-wrap:anywhere}
 .catalogue span{font-size:22px;line-height:1.3}
 .overview{display:grid;gap:24px;margin-bottom:20px}
 .steps p,details{font-size:15px}
@@ -86,9 +86,11 @@ details p{margin-bottom:12px}
  .place p{margin:0}
  .overview{grid-template-columns:1.2fr 1fr;gap:32px}
 }
-@media(min-width:920px){
- .catalogue li{flex-direction:row;padding-left:9px;gap:6px;font-size:14px}
+@media(max-width:499px),(min-width:740px) and (max-width:899px){
+ .catalogue{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .catalogue li{flex-direction:row;padding-left:6px;gap:4px;font-size:12px}
 }
+@media(min-width:900px){.catalogue li{font-size:clamp(12px,1.33vw,14px)}}
 @media(max-width:739px){
  header{justify-content:center;gap:6px 14px}
  nav{width:100%;justify-content:center;gap:20px}
@@ -131,8 +133,9 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 <div class="inside">
 <div class="overview">
 <div>
-<h3>15 instant builds</h3>
+<h3>16 instant builds</h3>
 <ul class="catalogue" aria-label="Available structures">
+<li><span aria-hidden="true">🎢</span>Rollercoaster</li>
 <li><span aria-hidden="true">🛸</span>UFO</li>
 <li><span aria-hidden="true">🌋</span>Volcano</li>
 <li><span aria-hidden="true">🏰</span>Castle</li>
@@ -174,6 +177,9 @@ footer{margin:24px 4px;color:#445960;font-size:14px}
 <summary>Places to explore</summary>
 <div id="guide">
 <h3>Adventures and games</h3>
+<div class="place">
+<p><strong>Rollercoaster · The Sky Serpent</strong> <code>/function rollercoaster</code><br>Race through sparkling caves and soar above the peaks.</p>
+</div>
 <div class="place">
 <p><strong>UFO · The Fallen Star</strong> <code>/function ufo</code><br>Slip inside a crashed saucer. Can you wake it up?</p>
 </div>

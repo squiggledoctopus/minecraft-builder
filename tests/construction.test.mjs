@@ -12,6 +12,7 @@ const code = source("construction").replaceAll("export function", "function") +
     source("maze").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("dungeon").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("bunker").replace(/^import .*$/gm, "").replace("export const", "const") +
+    source("rollercoaster").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("ufo").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("volcano").replace(/^import .*$/gm, "").replaceAll("export ", "") +
     source("main").replace(/^import .*$/gm, "");
@@ -26,7 +27,7 @@ function fixture() {
     const items = new Map(), chests = [];
     const inventory = { size: 27, emptySlotsCount: 27, setItem: (i, item) => items.set(i, item) };
     const events = {};
-    const afterEvents = Object.fromEntries(["itemStartUse", "worldLoad", "leverAction", "pressurePlatePush", "entityDie", "playerSpawn"].map(key =>
+    const afterEvents = Object.fromEntries(["entityLoad", "itemStartUse", "worldLoad", "leverAction", "pressurePlatePush", "entityDie", "playerSpawn"].map(key =>
         [key, { subscribe(fn) { events[key] = fn; } }]));
     class BlockVolume {
         constructor(a, b) { this.a = a; this.b = b; }
@@ -960,4 +961,93 @@ test("volcano cycles hold the slopes, reject damaged outlets and reset after rel
     assert.equal(a.flow[0].typeId,air);
     assert.equal(a.flow[1].typeId,"minecraft:stone");
     assert.equal(areas.size+saved.size,0);
+});
+
+test("Serpent stations isolate dispatch, departure cleanup and stale carts on reload", async () => {
+    const areas = new Set(), ticks = [], carts = [];
+    const manager = {
+        createTickingArea(id) { areas.add(id); },
+        hasTickingArea(id) { return areas.has(id); },
+        removeTickingArea(id) { areas.delete(id); }
+    };
+    const dim = {
+        id:"minecraft:overworld",
+        getBlock({x,z}) {
+            if (z===24) return {typeId:x%200===0 ? "minecraft:golden_rail" : "minecraft:dark_prismarine"};
+        },
+        getEntities:() => [],
+        spawnEntity(typeId,location) {
+            const cart = {
+                id:String(carts.length), typeId, location, isValid:true,
+                addTag(tag) { this.tag = tag; },
+                hasTag(tag) { return this.tag===tag; },
+                getComponent() { return {addRider:() => true}; },
+                applyImpulse() {},
+                remove() { this.isValid = false; }
+            };
+            carts.push(cart);
+            return cart;
+        }
+    };
+    const load = () => runInNewContext(["volcano","rollercoaster"].map(name =>
+        source(name).replace(/^import .*$/gm,"").replaceAll("export ","")).join("\n") +
+        "\n({rideSerpent,retireSerpent})", {
+        world:{tickingAreaManager:manager},
+        system:{waitTicks:() => new Promise(resolve => ticks.push(resolve))}
+    });
+    const ride = load();
+    const station = x => ({location:{x,y:2,z:22},dimension:dim,below:() => ({typeId:"minecraft:lodestone"})});
+    const first = {isValid:true}, second = {isValid:true};
+    const a = ride.rideSerpent(station(0),first);
+    await ride.rideSerpent(station(0),second);
+    const b = ride.rideSerpent(station(200),second);
+    await setImmediate();
+    assert.equal(carts.length,2);
+    assert.equal(areas.size,2);
+    first.isValid = false;
+    ticks.shift()();
+    await a;
+    assert.equal(areas.size,1);
+    assert.equal(carts[0].isValid,false);
+    ride.retireSerpent({entity:carts[1]});
+    assert.equal(carts[1].isValid,true);
+    const reload = load();
+    reload.retireSerpent({entity:carts[1]});
+    assert.equal(carts[1].isValid,false);
+    const ordinary = dim.spawnEntity("minecraft:minecart",{});
+    reload.retireSerpent({entity:ordinary});
+    assert.equal(ordinary.isValid,true);
+    ticks.shift()();
+    await b;
+    assert.equal(areas.size,0);
+});
+
+test("Serpent bursts follow the passenger's gaze and stay in front of nearby walls", async () => {
+    const sparks = [];
+    const bloom = runInNewContext(source("rollercoaster").replace(/^import .*$/gm,"")
+        .replaceAll("export ","")+"\nbloom", {
+        MolangVariableMap:class { setColorRGB() {} },
+        system:{waitTicks:async () => {}}
+    });
+    const dimension = {spawnParticle(type,p) { sparks.push(p); }};
+    const eye = {x:-8,y:25,z:14};
+    for (const [x,y,z] of [[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,.6,.8]]) {
+        const player = {
+            dimension, isValid:true, playSound() {},
+            getViewDirection:() => ({x,y,z}), getHeadLocation:() => eye,
+            getBlockFromViewDirection:() => ({
+                block:{location:{x:eye.x+5*x,y:eye.y+5*y,z:eye.z+5*z}},
+                faceLocation:{x:0,y:0,z:0}
+            })
+        };
+        sparks.length = 0;
+        await bloom(player,player,1);
+        assert.ok(sparks.length>30);
+        for (const p of sparks) {
+            const dx=p.x-eye.x, dy=p.y-eye.y, dz=p.z-eye.z;
+            const depth = dx*x+dy*y+dz*z;
+            assert.ok(depth>1 && depth<5);
+            assert.ok(depth/Math.hypot(dx,dy,dz)>Math.cos(Math.PI/6));
+        }
+    }
 });
