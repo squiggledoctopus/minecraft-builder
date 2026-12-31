@@ -14,21 +14,21 @@ export const rollercoaster = {
 };
 
 function stockReef(at) {
-    // A rider goes far beyond the vanilla 40-block despawn radius.
-    // Name the school and count only our own fish on a repeated build.
+    // One bounded school per tank, including after rebuilds and repeat rides.
     const type = "minecraft:tropicalfish";
     const centre = at(0,7,40);
-    let count = centre.dimension.getEntities({
+    const school = centre.dimension.getEntities({
         type, tags:["sq_reef"], location:centre.center(), maxDistance:25
-    }).length;
-    for (const x of [-19,-14,-9,-4,1,6,11,16,21]) for (const z of [36,44]) {
-        if (count>=18) return;
-        const water = at(x,5,z);
+    });
+    const varieties = ["clownfish","blue_dory","yellow_tang","parrot_fish",
+        "red_snapper","queen_angel_fish","butterfly_fish"];
+    for (let i=school.length; i<28; i++) {
+        const x = 3*(Math.floor(i/2)-7)+1;
+        const water = at(x,3+i%3,i%2 ? 43 : 37);
         if (!water.isLiquid) throw Error("Incomplete aquarium");
-        const fish = water.dimension.spawnEntity(type,water.center());
-        fish.nameTag = "Reef Dancer";
+        const fish = water.dimension.spawnEntity(type,water.center(),{initialPersistence:true});
         fish.addTag("sq_reef");
-        count++;
+        fish.triggerEvent("minecraft:become_"+varieties[i%varieties.length]);
     }
 }
 

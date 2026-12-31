@@ -121,6 +121,16 @@ async function checkSerpent(player,dimension) {
     player.teleport({x:.5,y:200,z:-31.5},{rotation:{x:0,y:0}});
     player.runCommand("function rollercoaster");
     await system.waitTicks(180);
+    let original;
+    function inspectSchool(stage) {
+        const fish = dimension.getEntities({type:"minecraft:tropicalfish",
+            tags:["sq_reef"],location:{x:.5,y:207.5,z:40.5},maxDistance:25});
+        const colours = new Set(fish.map(f => f.getComponent("minecraft:color")?.value));
+        const retained = fish.filter(f => !original || original.has(f.id)).length;
+        console.warn("SQ_BDS_REEF",stage,fish.length,retained,colours.size);
+        if (fish.length!==28 || retained!==28 || colours.size<3) throw Error("Reef school "+stage);
+        original ??= new Set(fish.map(f => f.id));
+    }
     player.teleport({x:.5,y:200,z:-28.5});
     player.setGameMode(GameMode.Survival);
     player.moveToLocation({x:.5,y:201,z:20.5});
@@ -128,6 +138,7 @@ async function checkSerpent(player,dimension) {
     player.stopMoving();
     if (Math.abs(player.location.z-20.5)>1 || Math.abs(player.location.y-201)>.5)
         throw Error("Station approach "+JSON.stringify(player.location));
+    inspectSchool("station");
     for (const mode of [GameMode.Survival,GameMode.Creative]) {
         if (mode===GameMode.Creative) player.teleport({x:.5,y:201,z:20.5});
         player.setGameMode(mode);
@@ -166,10 +177,7 @@ async function checkSerpent(player,dimension) {
                     for (const z of [37,43]) {
                         if (!dimension.getBlock({x:0,y:203,z}).isLiquid) throw Error("Dry reef wall");
                     }
-                    const school = dimension.getEntities({type:"minecraft:tropicalfish",
-                        tags:["sq_reef"],location:player.location,maxDistance:30}).length;
-                    console.warn("SQ_BDS_REEF",school);
-                    if (school<8 || school>18) throw Error("Aquarium population "+school);
+                    inspectSchool("tunnel");
                 }
                 if (++stage<gates.length) continue;
                 await system.waitTicks(40);
@@ -180,6 +188,7 @@ async function checkSerpent(player,dimension) {
                 await system.waitTicks(16);
                 if (cart.isValid || player.getComponent("minecraft:health").currentValue<20) throw Error("Exit");
                 if (views.filter(v=>v[2]>=3).length<3) throw Error("Finale obstructed");
+                inspectSchool("return");
                 console.warn("SQ_BDS_EYES",JSON.stringify(views));
                 console.warn("SQ_BDS_SERPENT",mode,(t+(mode===GameMode.Survival ? 28 : 0))/20);
                 break;
