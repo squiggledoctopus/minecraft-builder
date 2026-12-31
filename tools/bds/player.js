@@ -136,11 +136,19 @@ async function checkSerpent(player,dimension) {
             }
         }
         let stage = 0;
+        const views = [];
         const gates = [[41,260,90],[-39,206,94],[-10,201,60],[20,201,81],[0,201,40],
             [-26,241,84],[29,241,88],[-44,223,50],[-17,201,12],[-5,201,30]];
         for (let t=0; t<=2700; t+=10) {
             await system.waitTicks(10);
             const {x,y,z} = player.location;
+            if (stage>=8 && t%30===0) {
+                const eye = player.getHeadLocation(), view = player.getViewDirection();
+                const hit = player.getBlockFromViewDirection({maxDistance:14});
+                const range = hit ? Math.hypot(...["x","y","z"].map(k =>
+                    hit.block.location[k]+hit.faceLocation[k]-eye[k])) : 14;
+                views.push([Math.round(x),Math.round(z),Math.round(range)]);
+            }
             const [a,b,c] = gates[stage];
             if (Math.hypot(x-a,y-b,z-c)<5) {
                 if (stage===4) {
@@ -155,6 +163,8 @@ async function checkSerpent(player,dimension) {
                 cart.getComponent("minecraft:rideable").ejectRiders();
                 await system.waitTicks(16);
                 if (cart.isValid || player.getComponent("minecraft:health").currentValue<20) throw Error("Exit");
+                if (views.filter(v=>v[2]>=3).length<3) throw Error("Finale obstructed");
+                console.warn("SQ_BDS_EYES",JSON.stringify(views));
                 console.warn("SQ_BDS_SERPENT",mode,(t+(mode===GameMode.Survival ? 28 : 0))/20);
                 break;
             }
@@ -173,24 +183,6 @@ async function checkSerpent(player,dimension) {
     await system.waitTicks(15);
     if (lift.isValid || Math.abs(player.location.z-20.5)>1 || Math.abs(player.location.y-201)>1)
         throw Error("Early exit "+JSON.stringify(player.location));
-    // Disposable pacing trial away from the ride. Compare normal rails with
-    // continuous power after the same 10-block run-up, with a passenger.
-    for (const coast of [false,true]) {
-        player.teleport({x:.5,y:201,z:3.5});
-        await system.waitTicks(10);
-        dimension.runCommand("fill -12 199 -4 35 199 -4 redstone_block");
-        dimension.runCommand('fill -12 200 -4 35 200 -4 golden_rail ["rail_direction"=1]');
-        if (coast) dimension.runCommand('fill 0 200 -4 23 200 -4 rail ["rail_direction"=1]');
-        dimension.runCommand("setblock -13 200 -4 stone");
-        const trial = dimension.spawnEntity("minecraft:minecart",{x:-11.5,y:200.1,z:-3.5});
-        if (!trial.getComponent("minecraft:rideable").addRider(player)) throw Error("Trial");
-        trial.applyImpulse({x:.25,y:0,z:0});
-        await system.waitTicks(30);
-        const start = trial.location.x;
-        await system.waitTicks(50);
-        console.warn("SQ_BDS_PACE",coast,start,trial.location.x);
-        trial.remove();
-    }
     console.warn("SQ_BDS_PLACED rollercoaster");
 }
 

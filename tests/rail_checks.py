@@ -1,13 +1,19 @@
 """Decode the shipped rail states independently of the generator."""
 
 
+from itertools import product
+
+
 def check_rails(self, route, w, selected, dx, dz, bed):
     # Decode the shipped states in world coordinates independently of rotate_state.
     rails = {}
     for line in selected:
         if 'rail_direction' in line:
             pos = tuple(int(s[1:] or 0) for s in line.split()[1:4])
-            rails[pos] = int(line.split('=')[-1][0])
+            end = tuple(int(s[1:] or 0) for s in line.split()[4:7]) if line.startswith("fill ") else pos
+            for point in product(*(range(a,b+1) for a,b in zip(pos,end))):
+                self.assertNotIn(point,rails)
+                rails[point] = int(line.split('=')[-1][0])
     self.assertEqual(len(route),len(rails))
     east,west,south,north = (1,0),(-1,0),(0,1),(0,-1)
     ends = [(north,south),(west,east),(west,east),(west,east),(north,south),

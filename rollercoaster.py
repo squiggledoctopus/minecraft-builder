@@ -54,18 +54,33 @@ def crags(p,route):
                 p.box(x,y,cz-length,x+min(3,w-i),y+1,cz+length,rock)
                 if y<peak-6 and rng.random()<.72:
                     p.box(x,y+1,cz-length,x+min(3,w-i),y+1,cz+length,"moss_block")
-    # Low throats alternate with tall galleries. Retain several rock fins.
-    for a,b,c,d,h in [(-44,54,-38,96,11),(-44,54,-7,61,6),
-                      (-14,55,-6,84,8),(-12,77,25,85,6),(18,62,38,83,7),
-                      (-44,66,-28,84,14),(-27,56,-6,65,10),(-16,71,7,85,14)]:
+    # Three sealed galleries. Their different floor plans leave deep fins and
+    # low connecting throats, with no daylight leaking through the mountainside.
+    for left,right,front,back,top in [(-46,-26,52,98,19),(-26,0,52,87,20),(1,26,60,87,18)]:
+        for y in range(0,top,9):
+            p.box(left,y,front,right,min(top,y+8),back,"deepslate")
+    p.box(-5,0,52,2,19,86,"smooth_basalt")
+    for a,b,c,d,h in [(-43,55,-39,96,10),(-43,55,-7,61,7),
+                      (-13,55,-7,83,9),(-12,79,24,83,7),(20,63,24,83,7),
+                      (21,63,38,67,6),(-44,92,-21,96,11)]:
         p.air(a,0,b,c,h,d)
-    for z in (59,73,91):
-        p.air(-48,3,z,-43,8,z+1)
+    path = {(x,z) for x,y,z in route if y<5}
+    for x,z,w,d,h in [(-37,76,8,13,16),(-28,59,13,5,14),(-12,69,11,11,18),
+                      (4,78,11,7,16),(18,72,6,9,15)]:
+        p.air(x-w,0,z-d,x+w,h-4,z+d)
+        p.air(x-w+1,h-3,z-d+1,x+w-1,h-2,z+d-1)
+        p.air(x-w+3,h-1,z-d+2,x+w-3,h,z+d-2)
+        p.box(x-w,0,z-d,x+w,0,z+d,"blackstone")
+        for i in range(-w,w+1,3):
+            for side in (-1,1):
+                edge = z+side*d
+                if (x+i,edge) in path:
+                    continue
+                p.box(x+i,0,edge,x+i,rng.randint(1,5),edge,"basalt")
+    # Open a five-wide mouth along the actual descent profile.
     for x,y,z in route:
         if z==94 and -38<=x<=5:
             p.air(x,y-1,92,x,y+5,96)
-        if x==-41 and y>1:
-            p.air(-43,y-1,z,-39,y+4,z)
     # The plunge dives between the serpent's fangs. Keep the centre five wide.
     p.box(-24,17,89,-18,20,99,"dark_prismarine")
     p.box(-20,19,90,-17,21,98,"oxidized_copper")
@@ -80,35 +95,98 @@ def crags(p,route):
         p.box(-23,24,cheek,-22,24,cheek,"gold_block")
         p.box(-19,12,94+s*3,-19,16,94+s*3,"calcite")
         p.put(-35,9,94+s*2,"sea_lantern")
-    # Split geodes framing the bends. No crystal sits on the rail centreline.
-    for j,(x,z) in enumerate([(-38,78),(-37,71),(-43,64),(-24,60),(-19,59),
-                             (-13,68),(-7,73),(-13,78),(-4,84),(4,78),(13,83),
-                             (19,77),(24,69),(28,63),(33,60)]):
-        h = rng.randint(4,9)
-        for k in (-1,0,1):
-            top = h if k==0 else rng.randint(2,h-1)
-            p.box(x+k,0,z,x+k,top,z,"amethyst_block" if j%2 else "blue_ice")
-            p.put(x+k,top,z,"pearlescent_froglight" if j%2 else "sea_lantern")
-        p.put(x,1,z+1,"crying_obsidian")
+    # Backlit, tapered prisms with luminous cores and split tips.
+    palette = [("purple_stained_glass","pearlescent_froglight","amethyst_block"),
+               ("cyan_stained_glass","sea_lantern","blue_ice"),
+               ("magenta_stained_glass","ochre_froglight","crying_obsidian")]
+    for j,(x,z,h) in enumerate([(-35,80,15),(-38,69,11),(-44,75,9),(-26,60,13),
+            (-20,55,9),(-15,68,17),(-6,73,13),(-14,76,9),(-2,77,14),
+            (6,84,12),(11,76,10),(18,71,14),(24,75,8),(29,63,6)]):
+        glass,light,base = palette[j%3]
+        p.box(x-1,0,z-1,x+1,h-3,z+1,glass)
+        p.box(x,0,z,x,h-1,z,light)
+        p.box(x-1,0,z-1,x+1,2,z+1,base)
+        p.put(x,h,z,glass)
+        for side in (-1,1):
+            top = rng.randint(3,h-2)
+            p.box(x+side,1,z,x+side,top,z,base)
+            p.put(x+side,top+1,z,light)
+            if (x,z+2*side) in path:
+                continue
+            p.box(x,0,z+2*side,x,rng.randint(1,4),z+2*side,base)
+    for x,z,h in [(-39,80,16),(-35,75,16),(-15,64,18),(-8,72,18),(3,77,16),(19,71,15)]:
+        p.box(x-1,h-3,z-1,x+1,h+1,z+1,"amethyst_block")
+        p.box(x,h-6,z,x,h-3,z,"pearlescent_froglight")
+        p.put(x,h-7,z,"magenta_stained_glass")
+
+
+def gardens(p):
+    # Buttresses soften the exposed cliff, framing twin falls at the bridge.
+    rng = Random(82)
+    for x in range(-45,0,4):
+        h = rng.randint(9,18)
+        p.box(x,0,49,x+3,h,53,"tuff")
+        p.box(x,0,48,x+2,h//2,51,"moss_block")
+        p.box(x,h,49,x+3,h+1,52,"moss_block")
+    for x in (-34,-13):
+        # A sheer source lip, two vertical banks and a recessed stone catch pool.
+        p.box(x-3,0,47,x+3,17,52,"dark_prismarine")
+        p.box(x-2,1,47,x+2,17,50,"light_blue_stained_glass")
+        p.air(x-1,1,48,x+1,17,49)
+        p.box(x-1,0,48,x+1,0,49,"sea_lantern")
+        p.box(x-1,17,48,x+1,17,49,"water")
+    for x,y,z in [(-30,20,73),(-39,20,58),(-12,21,57),(17,19,65),(24,19,81),
+                  (31,0,30),(38,0,35),(33,0,72),(19,0,23),(-31,0,26),(-20,0,20),
+                  (23,0,15),(-9,0,9),(-32,0,8),(7,0,7)]:
+        h = y+rng.randint(5,9)
+        p.box(x,y,z,x,h,z,"stripped_crimson_stem")
+        p.box(x-3,h-1,z-1,x+3,h,z+1,"warped_wart_block")
+        p.box(x-1,h,z-3,x+1,h+1,z+3,"warped_wart_block")
+        p.box(x-1,h+2,z-1,x+1,h+2,z+1,"nether_wart_block")
+        p.put(x+2,h-2,z,"shroomlight")
+        p.box(x-2,h-4,z,x-2,h-2,z,"warped_wart_block")
 
 
 def reef(p):
-    # Seal the shell and the full glass tube before filling the three reservoirs.
-    p.box(-23,0,33,23,10,47,"glass")
+    # Two tall reef walls flank the rider. The transparent roof carries
+    # another nine blocks of water over the train, right up to each end cap.
+    p.box(-23,0,33,23,15,47,"glass")
     p.box(-22,0,34,22,0,46,"sandstone")
     p.air(-23,1,39,23,4,41)
     for z in (34,43):
-        p.box(-22,1,z,22,9,z+3,"water")
-    p.box(-22,6,38,22,9,42,"water")
-    for x in range(-20,21,5):
-        for z in (35,45):
-            p.put(x,0,z,"sea_lantern")
-            p.put(x-1,1,z,"seagrass")
-            h = 2+(x+z)%4
-            p.box(x+1,1,z,x+1,h,z,"warped_wart_block")
-            p.put(x,1,z,"brain_coral_block" if x%2 else "bubble_coral_block")
-            p.put(x+1,h+1,z,"fire_coral_block")
+        p.box(-22,1,z,22,14,z+3,"water")
+    p.box(-22,6,38,22,14,42,"water")
+    rng = Random(107)
+    coral = ["brain_coral_block","bubble_coral_block","fire_coral_block",
+             "horn_coral_block","tube_coral_block"]
+    for s in (-1,1):
+        for i,x in enumerate(range(-20,21,5)):
+            z = 40+s*5
+            top = rng.randint(2,7)
+            p.box(x-2,1,z-1,x,top-1,z+1,"prismarine")
+            p.box(x-1,top,z-1,x,top,z+1,coral[i%5])
+            p.box(x,top+1,z,x,top+2,z,coral[(i+2)%5])
+            p.put(x-1,2,z-s,"sea_lantern")
+            p.put(x,1,z-s,coral[(i+3)%5])
+            p.put(x+1,1,z-s,"seagrass")
+            p.box(x+2,1,z,x+2,top+3,z,"kelp")
+            p.put(x+1,0,z,"sea_lantern")
+        for x in (-17,-2,13):
+            z = 40+s*4
+            p.box(x,6,z,x,10,z,"dark_prismarine")
+            p.box(x-1,10,z-1,x+1,11,z+1,"tube_coral_block")
+            p.put(x,9,z-s,"sea_lantern")
+    for x in (-17,-2,13):
+        p.box(x,10,37,x,11,43,"prismarine")
+        p.box(x,9,39,x,9,41,"sea_lantern")
+        p.put(x,12,40,"fire_coral_block")
+    # Intermittent hoops emphasise the speed of the crossing.
+    for x in (-23,-12,0,12,23):
+        p.box(x,5,38,x,5,42,"dark_prismarine")
         p.put(x,5,40,"sea_lantern")
+        for z in (38,42):
+            p.box(x,1,z,x,4,z,"oxidized_copper")
+            p.put(x,2,z,"sea_lantern")
 
 
 def trestles(p,route):
@@ -119,11 +197,6 @@ def trestles(p,route):
         if any(abs(a-x)<=1 and abs(c-z)<=1 and b<y-2 for a,b,c in route):
             continue
         foot = 0
-        if 52<=z and -44<=x<37:
-            # Leave the cavern clear beneath the upper viaduct.
-            if y<23:
-                continue
-            foot = 16
         p.box(x,foot,z,x,y-2,z,"stripped_warped_stem")
         p.put(x,y-2,z,"shroomlight")
         if y>foot+10:
@@ -162,10 +235,51 @@ def pavilion(p):
         p.box(10+2*i,0,8,11+2*i,i,18,"warped_planks")
         for z in (8,18):
             p.put(11+2*i,i+1,z,"shroomlight")
-    for x in (-3,3):
-        for z in (6,11,15):
-            p.box(x,0,z,x,1,z,"dark_prismarine")
-            p.put(x,2,z,"shroomlight")
+    # Enter the open jaws of the guardian. Its swept fins frame the lift.
+    p.box(-3,-1,3,3,-1,16,"polished_blackstone_bricks")
+    p.box(-1,-1,3,1,-1,16,"red_concrete")
+    for s in (-1,1):
+        def span(a,y,z,b,h,end,material):
+            p.box(min(s*a,s*b),y,z,max(s*a,s*b),h,end,material)
+        span(3,0,10,6,10,13,"dark_prismarine")
+        span(4,1,9,5,9,9,"oxidized_copper")
+        span(4,2,9,4,8,9,"gold_block")
+        span(3,0,9,6,1,13,"polished_blackstone")
+        for h in (2,8,11):
+            span(3,h,9,6,h,13,"gold_block")
+            p.put(5*s,h,8,"shroomlight")
+        # A fan of turquoise feathers with gold edges.
+        for i in range(5):
+            x = 6+2*i
+            span(x,7+i,11,x+1,10+2*i,12,"warped_wart_block")
+            span(x,9+2*i,10,x+1,10+2*i,10,"oxidized_copper")
+            span(x,10+2*i,10,x+1,10+2*i,10,"gold_block")
+            p.put(x*s,8+2*i,10,"sea_lantern")
+        span(2,10,6,4,13,9,"dark_prismarine")
+        span(2,11,5,3,12,5,"shroomlight")
+        p.put(3*s,12,4,"black_concrete")
+        span(2,13,5,5,13,6,"gold_block")
+        span(3,14,8,3,16,9,"gold_block")
+        span(4,16,9,4,17,10,"gold_block")
+        span(2,6,5,2,9,6,"calcite")
+        p.put(2*s,5,5,"calcite")
+        span(2,0,5,2,2,5,"calcite")
+        for z in (4,8,13,16):
+            p.put(s*2,-1,z,"ochre_froglight")
+        # Frame the emerald launch pedestal without blocking either platform.
+        span(2,1,22,2,4,22,"dark_prismarine")
+        p.put(s*2,3,21,"shroomlight")
+        p.put(s,1,22,"gold_block")
+    p.box(-3,10,7,3,13,13,"dark_prismarine")
+    p.box(-2,9,5,2,10,10,"oxidized_copper")
+    p.box(-2,9,4,2,9,6,"gold_block")
+    p.box(-1,10,4,1,11,6,"warped_planks")
+    for s in (-1,1):
+        p.put(s,11,4,"black_concrete")
+    p.box(-1,13,8,1,15,12,"red_concrete")
+    p.put(0,14,7,"sea_lantern")
+    p.box(-2,5,22,2,5,22,"gold_block")
+    p.put(0,5,22,"sea_lantern")
 
 
 def plans():
@@ -176,6 +290,7 @@ def plans():
     route = list(track())
     trestles(p,route)
     crags(p,route)
+    gardens(p)
     pavilion(p)
     reef(p)
     foundation(p,route,"dark_prismarine")
@@ -187,8 +302,9 @@ def plans():
     p.put(1,1,30,"dark_prismarine")
     p.put(0,1,22,"emerald_block")
     p.put(0,2,22,LEVER)
-    p.box(-5,0,18,5,0,23,"smooth_stone")
+    p.box(-1,0,17,1,0,21,"red_concrete")
+    p.put(0,0,21,"ochre_froglight")
     p.put(0,0,22,"lodestone")
-    p.box(-8,0,25,5,0,29,"smooth_stone")
-    rails(p, route)
+
+    rails(p, route, compact=True)
     return {"ride": (p.lines, [(0,2,22,"lever"), (0,1,24,"golden_rail"), (0,1,30,"golden_rail")])}

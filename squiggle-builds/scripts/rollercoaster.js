@@ -6,12 +6,12 @@ export const rollercoaster = {
     name:"rollercoaster", side:[-48,48], forward:[3,105], height:[-1,65],
     plan:() => ({floor:0, phases:["ride"]}),
     furnish(at) {
-        for (const x of [-16,-8,0,8,16]) {
-            const water = at(x,7,40);
+        for (const x of [-19,-9,1,11,21]) for (const z of [36,44]) {
+            const water = at(x,5,z);
             if (!water.isLiquid) throw Error("Incomplete aquarium");
             const location = water.center();
             const type = "minecraft:tropicalfish";
-            if (!water.dimension.getEntities({type,location,maxDistance:6}).length) {
+            if (!water.dimension.getEntities({type,location,maxDistance:5}).length) {
                 water.dimension.spawnEntity(type,location);
             }
         }
@@ -66,7 +66,7 @@ export async function rideSerpent(block, player) {
                 }
                 break;
             }
-            stage = showCue(stage,side,p.y-y+2,forward,dimension,position,player);
+            stage = showCue(stage,side,p.y-y+2,forward,dimension,position,player,cart);
         }
     } finally {
         activeCarts.delete(id);
@@ -76,73 +76,145 @@ export async function rideSerpent(block, player) {
     }
 }
 
-// Colour individual sparks instead of spawning explosive rockets near riders.
-// The four volleys travel with the train and finish above the viewing terrace.
+// Fixed launch sites let spectators follow the cart around the last bends.
 const colours = [[0.08,1,0.93],[1,0.21,0.38],[1,0.77,0.08],[0.65,0.26,1]];
-async function burst(dim, position, s, f, height, colour) {
+function tracer(dim, index) {
     const tint = new MolangVariableMap();
-    const [red,green,blue] = colours[colour];
+    const [red,green,blue] = colours[index%colours.length];
     tint.setColorRGB("variable.color",{red,green,blue});
-    const spark = (x,h,z) => dim.spawnParticle("minecraft:colored_flame_particle",
-        position(s+x,h,f-22+z),tint);
+    return p => dim.spawnParticle("minecraft:colored_flame_particle",p,tint);
+}
+
+async function burst(dim, position, s, f, height, colour) {
+    const spark = tracer(dim,colour);
     const origin = position(s,height,f-22);
     dim.playSound("firework.launch",position(s,4,f-22),{volume:2,pitch:1+colour/8});
     for (let h=3; h<height; h+=2) {
-        spark(0,h,0);
-        spark(0,h+1,0);
+        spark(position(s,h,f-22));
+        spark(position(s,h+1,f-22));
         await system.waitTicks(1);
     }
     dim.playSound("firework.large_blast",origin,{volume:3,pitch:0.8+colour/6});
     dim.spawnParticle("minecraft:sonic_explosion",origin);
     for (let r=1; r<=5; r++) {
-        for (let i=0; i<16; i++) {
-            const angle = Math.PI*i/8;
-            spark(r*Math.cos(angle),height+r*Math.sin(angle)-r*r/16,Math.sin(3*angle)*r*.55);
+        for (let i=0; i<20; i++) {
+            const angle = Math.PI*i/10;
+            spark(position(s+r*Math.cos(angle),height+r*Math.sin(angle)-r*r/16,
+                f-22+Math.sin(3*angle)*r*.55));
         }
         await system.waitTicks(2);
     }
     dim.playSound("firework.twinkle",origin,{volume:2});
 }
 
-function showCue(stage,s,h,f,dim,position,player) {
+// Bedrock does not turn the passenger's camera with the cart. Aim each
+// bloom once, then leave it in world space so the rider passes through it.
+async function bloom(player,cart,index) {
+    if (!player.isValid || !cart.isValid || player.dimension.id !== cart.dimension.id) return;
+    const eye = player.getHeadLocation(), view = player.getViewDirection();
+    const wall = player.getBlockFromViewDirection({maxDistance:14});
+    const range = wall ? Math.hypot(...["x","y","z"].map(k =>
+        wall.block.location[k]+wall.faceLocation[k]-eye[k])) : 14;
+    if (range<2) return;
+    const distance = Math.min(11,range*.72);
+    const horizontal = Math.hypot(view.x,view.z);
+    const right = horizontal>.01 ? {x:view.z/horizontal,z:-view.x/horizontal} : {x:1,z:0};
+    const dim = player.dimension;
+    const spark = tracer(dim,index), core = tracer(dim,index+2);
+    const offset = (index%2 ? 1 : -1)*.16;
+    const point = (u,v) => ({
+        x:eye.x+distance*(view.x+right.x*(u+offset)+view.y*right.z*v),
+        y:eye.y+distance*(view.y+horizontal*v),
+        z:eye.z+distance*(view.z+right.z*(u+offset)-view.y*right.x*v)
+    });
+    player.playSound("firework.blast",{pitch:1+index%4*.16,volume:.7});
+    for (let r=1; r<=6; r++) {
+        for (let j=0; j<18; j++) {
+            const a = j*Math.PI/9+index;
+            const x = Math.cos(a)*r*.044, y = Math.sin(a)*r*.044;
+            spark(point(x,.12+y-r*r*.002));
+            if (j%3===0) core(point(x*.55,.12+y*.55));
+        }
+        await system.waitTicks(1);
+    }
+}
+
+async function curtain(player,cart,count) {
+    for (let i=0; i<count; i++) {
+        if (!cart.isValid || !player.isValid) return;
+        await bloom(player,cart,i);
+        await system.waitTicks(6);
+    }
+}
+
+function showCue(stage,s,h,f,dim,position,player,cart) {
     const volley = (...args) => burst(dim,position,...args).catch(error => report("Sky Serpent sparks",error));
+    const fan = count => curtain(player,cart,count).catch(error => report("Sky Serpent fan",error));
     switch (stage) {
         case 0:
             if (h<59) return stage;
             player.playSound("beacon.activate",{pitch:.65});
             break;
         case 1:
-            if (s>-32 || h>11) return stage;
-            player.playSound("mob.enderdragon.growl",{volume:.4,pitch:.8});
+            if (f<93 || s>29) return stage;
+            player.playSound("mob.enderdragon.flap",{pitch:.65});
             break;
         case 2:
-            if (f>60) return stage;
-            player.playSound("random.orb",{pitch:.7});
+            if (s>-13) return stage;
+            player.playSound("mob.enderdragon.growl",{volume:.55,pitch:.8});
             break;
         case 3:
-            if (f>42 || s>21) return stage;
-            player.playSound("beacon.ambient",{pitch:1.75});
+            if (f>83) return stage;
+            player.playSound("chime.amethyst_block",{pitch:.6});
             break;
         case 4:
-            if (s>-41 || f>46) return stage;
-            volley(-36,19,24,0);
+            if (s<-18) return stage;
+            player.playSound("chime.amethyst_block",{pitch:1.55});
             break;
         case 5:
+            if (f>42 || s>23) return stage;
+            player.playSound("ambient.underwater.enter");
+            break;
+        case 6:
+            if (s>-22) return stage;
+            player.playSound("ambient.underwater.exit");
+            break;
+        case 7:
+            if (h<40) return stage;
+            player.playSound("beacon.activate",{pitch:1.3});
+            break;
+        case 8:
+            if (s>-41 || f>46) return stage;
+            volley(-36,19,24,0);
+            fan(4);
+            break;
+        case 9:
             if (f>24) return stage;
             volley(-23,6,16,1);
             volley(-30,7,21,2);
+            fan(4);
             break;
-        case 6:
+        case 10:
             if (s<-24) return stage;
             volley(-10,22,17,3);
             volley(-6,13,13,0);
+            fan(4);
             break;
-        case 7:
+        case 11:
             if (f<28) return stage;
             volley(-2,33,16,2);
             volley(6,29,12,1);
             volley(-8,34,12,0);
+            fan(3);
             break;
+        case 12:
+            if (s<-6) return stage;
+            volley(11,24,22,0);
+            volley(16,31,18,3);
+            volley(9,12,17,2);
+            fan(6);
+            break;
+        default: return stage;
     }
     return stage+1;
 }

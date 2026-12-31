@@ -1,7 +1,8 @@
 """Shared Bedrock curve, slope and brake states."""
 
 
-def rails(p, route):
+def rails(p, route, *, compact=False):
+    spans = []
     # Ordinary curves between powered runs. The last six rails are brakes.
     east,west,south,north = (1,0),(-1,0),(0,1),(0,-1)
     bends = [set(pair) for pair in [(south,east),(south,west),(north,west),(north,east)]]
@@ -15,7 +16,16 @@ def rails(p, route):
             if b>y:
                 direction = 2+[east,west,north,south].index((a-x,c-z))
         rail = "rail" if direction>=6 or i==len(route)-7 else "golden_rail"
-        p.put(x,y,z,f'{rail} ["rail_direction"={direction}]')
+        state = f'{rail} ["rail_direction"={direction}]'
+        if compact and direction < 2 and spans and spans[-1][2] == state:
+            spans[-1][1] = (x,y,z)
+        else:
+            spans.append([(x,y,z),(x,y,z),state])
+    for first,last,state in spans:
+        if first == last:
+            p.put(*first,state)
+        else:
+            p.box(*map(min,first,last),*map(max,first,last),state)
 
 
 def foundation(p, route, material):
