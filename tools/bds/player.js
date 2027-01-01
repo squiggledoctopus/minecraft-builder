@@ -49,6 +49,27 @@ async function checkBridge(player, dimension) {
 }
 
 // Observe drops at spawn, before pickup, merging or falling off the elevated site.
+async function checkMaze(player, dim) {
+    player.runCommand("function maze");
+    await system.waitTicks(160);
+    const at = (x,y,z) => dim.getBlock({x,y:200+y,z})?.typeId;
+    for (const [sign,z] of [[-1,12],[1,12],[-1,74],[1,74]]) {
+        player.teleport({x:sign*26+.5,y:204,z:z-1.5});
+        await system.waitTicks(30);
+        const x = sign*(at(sign*31,1,z)==="minecraft:lever" ? 31 : 21);
+        player.teleport({x:x+2*sign+.5,y:200,z:z-.5});
+        await system.waitTicks(90);
+        const read = () => [-6,-3,3,6].map(i=>at(i,2,50)?.slice(10)??"missing").join(",");
+        console.warn("SQ_BDS_BEFORE",x,z,at(x,1,z),at(x,2,z+1),read());
+        const ok = player.interactWithBlock({x,y:201,z});
+        await system.waitTicks(12);
+        console.warn("SQ_BDS_AFTER",ok,at(x,2,z+1),read());
+    }
+    player.teleport({x:.5,y:200,z:48.5});
+    await system.waitTicks(20);
+    console.warn("SQ_BDS_GATE",at(0,1,51));
+}
+
 async function diagnose(player, dimension) {
     // A dispatch can succeed without placing anything. Sample the loaded
     // approach, independently of any structure's materials or blueprint.
@@ -74,6 +95,7 @@ async function diagnose(player, dimension) {
     world.afterEvents.entitySpawn.subscribe(observe);
     try {
         if (structure==="bridge") await checkBridge(player,dimension);
+        else if (structure==="maze") await checkMaze(player,dimension);
         else player.runCommand("function " + structure);
         await system.waitTicks(260);
     } finally {
