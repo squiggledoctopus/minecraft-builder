@@ -82,6 +82,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
             if len(mode) != 1 or not re.fullmatch(REDSTONE_STATES[block], mode[0]):
                 raise ValueError(line)
             mode = []
+        if block == "spruce_slab" and mode == ['["minecraft:vertical_half"="top"]']:
+            mode = []
         if block == "farmland" and mode == ['["moisturized_amount"=7]']:
             mode = []
         if block == "bed":
@@ -598,21 +600,30 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(w[4,0,13],"campfire")
         for x,z in [(3,13),(5,13),(4,14),(4,12)]:
             self.assertIn(w[x,0,z],("brick_block","iron_bars"))
-        self.assertEqual(w[5,1,12],"air")
+        self.assertEqual(w[2,1,15],"air")
         self.assertEqual(w[11,0,2],"water")
         for x,z in [(10,2),(12,2),(10,3),(11,3),(12,3)]:
             self.assertEqual(w[x,0,z],"farmland")
             self.assertIn(w[x,1,z],("wheat","carrots"))
+        for x in (9,11,13):
+            self.assertEqual(w[x,0,15],"dark_oak_stairs")
+            self.assertEqual(w[x,0,14],"green_carpet")
+            self.assertEqual(w[x,1,14],"air")
+        for x in range(10,13):
+            self.assertEqual(w[x,0,13],"spruce_slab")
+        for x in (9,12):
+            self.assertEqual(w[x,2,8],"lantern")
+            self.assertEqual(w[x,2,9],"dark_oak_fence")
         # Treat rugs as walkable and the landing rail as impassable.
         walk = reachable({p:"air" if b.endswith("_carpet") else b for p,b in w.items()}, (7,-1,0))
-        for x,block in [(2,"furnace"),(3,"crafting_table"),(5,"chest")]:
-            self.assertEqual(w[x,0,12],block)
-            self.assertIn((x,-1,11),walk)
+        for x,block in [(0,"furnace"),(1,"crafting_table"),(2,"chest")]:
+            self.assertEqual(w[x,0,15],block)
+            self.assertIn((x,-1,14),walk)
         for x in (10,11):
             for i in range(4):
                 self.assertIn((x,i,8+i),walk)
             self.assertIn((x,3,12),walk)
-        for pos in [(1,3,1),(13,3,4),(19,3,2),(14,3,8),(4,3,8),(5,3,8),(11,3,13),(7,-1,13),(4,-1,9)]:
+        for pos in [(1,3,1),(13,3,4),(19,3,2),(14,3,8),(4,3,8),(5,3,8),(11,3,13),(7,-1,13),(4,-1,10)]:
             self.assertIn(pos,walk)
 
     def test_cottage_shell_and_stairs(self):

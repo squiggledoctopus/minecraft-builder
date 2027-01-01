@@ -118,6 +118,8 @@ def rotate_state(state, direction, block=None):
         return state
     if block == "minecraft:farmland" and state == '["moisturized_amount"=7]':
         return state
+    if block == "minecraft:spruce_slab" and state == '["minecraft:vertical_half"="top"]':
+        return state
     # Persistent leaves, hanging lanterns and mature vines have no horizontal facing.
     if state in ('["persistent_bit"=true,"update_bit"=false]', '["hanging"=true]',
                  '["growing_plant_age"=25]'):
