@@ -8,6 +8,7 @@ from pathlib import Path
 
 from bed_reader import expand_beds
 import bridge
+import cottage
 import pyramid
 import treehouse
 import arena
@@ -23,7 +24,7 @@ BOUNDS = {
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
     "parkour": ((3, 35), (-2, 23), (-5, 41)),
     "treehouse": ((-28, 28), (-2, 48), (3, 59)),
-    "house": ((3, 17), (-1, 15), (3, 19)),
+    "house": ((1, 33), (-3, 20), (3, 36)),
     "village": ((3, 43), (-2, 15), (3, 40)),
 }
 
@@ -49,6 +50,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
     world = {}
     if source is None:
         source = (FUNCTIONS / f"{name}.mcfunction").read_text()
+        if name == "house":
+            source = "\n".join(cottage.generate())
         if name == "bridge":
             source = "\n".join(bridge.generate())
         if name == "arena":
@@ -62,7 +65,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             continue
         parts = line.split()
         if parts[:2] == ["execute", "positioned"]:
-            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/home", "internal/tower", "internal/flight"):
+            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/tower", "internal/flight"):
                 raise ValueError(line)
             world.update(blocks(parts[7], point(parts[2:5])))
             continue
@@ -588,7 +591,7 @@ class StructureTests(unittest.TestCase):
 
     def test_public_house_rooms(self):
         house = blocks("house")
-        w = {(x-3,y,z-3): block for (x,y,z),block in house.items()}
+        w = {(x-10,y,z-16): block for (x,y,z),block in house.items()}
         self.assertNotIn("sea_lantern",w.values())
         self.assertEqual(w[4,0,13],"campfire")
         for x,z in [(3,13),(5,13),(4,14),(4,12)]:
@@ -607,7 +610,7 @@ class StructureTests(unittest.TestCase):
             for i in range(4):
                 self.assertIn((x,i,8+i),walk)
             self.assertIn((x,3,12),walk)
-        for pos in [(4,3,8),(5,3,8),(11,3,13),(7,-1,13),(4,-1,9)]:
+        for pos in [(1,3,1),(13,3,4),(19,3,2),(14,3,8),(4,3,8),(5,3,8),(11,3,13),(7,-1,13),(4,-1,9)]:
             self.assertIn(pos,walk)
 
     def test_cottage_shell_and_stairs(self):
@@ -662,7 +665,7 @@ class StructureTests(unittest.TestCase):
     def test_bed_pairs_and_access(self):
         # Left pillow in each template, including all four cottage offsets.
         rooms = {
-            "house": [(7, 4, 9)],
+            "house": [(14, 4, 22)],
             "village": [(7, 4, 11), (33, 4, 11), (7, 4, 30), (33, 4, 30)],
             "skyscraper": [(8, 36, 8), (8, 42, 8)],
             "treehouse": [(-21,9,29),(19,18,29),(-1,27,9)],
@@ -699,7 +702,7 @@ class StructureTests(unittest.TestCase):
                         for (x, y, z), (direction, head) in beds.items():
                             self.assertEqual(direction, facing)
                             self.assertEqual(world[x, y, z], "bed")
-                            self.assertIn(world[x, y-1, z], {"oak_planks", "smooth_stone", "sea_lantern"})
+                            self.assertIn(world[x, y-1, z], {"spruce_planks", "oak_planks", "smooth_stone", "sea_lantern"})
                             for h in (1, 2):
                                 self.assertEqual(world[x, y+h, z], "air")
                             if head:
@@ -720,11 +723,11 @@ class StructureTests(unittest.TestCase):
                               for line in chosen if "_stairs " in line]
                     expected = ([left, right]*7 + [rise]*4 + [seat])*count
                     if name == "house":
-                        expected += [rise,rise,left,right,seat]
+                        expected = [[left,right,rise,seat][int(re.search(r'weirdo_direction"=(\d)', line)[1])] for line in cottage.generate() if "_stairs " in line]
                     self.assertEqual(stairs, expected)
                     for block in ("chest", "furnace"):
                         self.assertEqual([line.split()[-1] for line in chosen if f":{block} " in line],
-                                         [f'["minecraft:cardinal_direction"="{hearth}"]']*(count + int(name=="house" and block=="furnace")))
+                                         [f'["minecraft:cardinal_direction"="{hearth}"]']*count)
 
     def test_readme_clearances(self):
         root = FUNCTIONS.parents[1]
@@ -749,7 +752,7 @@ class StructureTests(unittest.TestCase):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
         entrances = dict(castle=22, pyramid=34, skyscraper=13,
-                         treehouse=0, arena=0, village=23, house=10)
+                         treehouse=0, arena=0, village=23, house=17)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
                 source = blocks(name)

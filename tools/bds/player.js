@@ -5,7 +5,7 @@ import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 import { mode, structure, channels } from "./mode.js";
 
 async function checkCottage(player, dimension, floor) {
-    const at = (x,y,z) => dimension.getBlock({x:x-7,y:floor+y,z:z+3});
+    const at = (x,y,z) => dimension.getBlock({x:x-7,y:floor+y,z:z+16});
     player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
     await system.waitTicks(4);
     player.runCommand("function house");
@@ -18,11 +18,11 @@ async function checkCottage(player, dimension, floor) {
         const bag = at(...pos).getComponent("minecraft:inventory")?.container;
         if (!bag?.size) throw Error("Missing storage "+pos);
     }
-    player.teleport({x:.5,y:floor,z:3.5});
+    player.teleport({x:.5,y:floor,z:16.5});
     player.setGameMode(GameMode.Survival);
     for (const [x,y,z] of [[7,0,7],[10,0,7],[10,4,12],[7,4,12],[7,4,9],
                             [7,4,12],[11,4,12],[11,0,7],[7,0,7],[7,0,11],[4,0,11]]) {
-        const target = {x:x-6.5,y:floor+y,z:z+3.5};
+        const target = {x:x-6.5,y:floor+y,z:z+16.5};
         player.moveToLocation(target);
         const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
         for (let t=0;t<60 && distance()>.35;t++) await system.waitTicks(1);
@@ -555,12 +555,11 @@ world.afterEvents.worldLoad.subscribe(() => {
         const id = "sq_bds_player";
         let player;
         try {
-            const bridgeTest = mode==="diagnostics" && structure==="bridge";
             await manager.createTickingArea(id, {
-                dimension, from: { x: -7, y: 199, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: bridgeTest ? 17 : 7, y: 215, z: bridgeTest ? 27 : 19 }
+                dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 220, z: 36 }
             });
             dimension.getBlock({ x: 0, y: 199, z: 0 }).setType("minecraft:stone");
-            const read = () => [[-6,200,8], [0,199,12], [-3,204,9]].map(
+            const read = () => [[-6,204,16], [0,199,25], [-3,204,22]].map(
                 ([x,y,z]) => dimension.getBlock({ x,y,z }).typeId).join(",");
             if (world.getAllPlayers().length || read() !== "minecraft:air,minecraft:air,minecraft:air") {
                 throw Error("Expected empty site and no players");
@@ -588,7 +587,7 @@ world.afterEvents.worldLoad.subscribe(() => {
             const ground = dimension.getTopmostBlock({x:0,z:0},190).location.y+1;
             dimension.getBlock({x:0,y:ground-1,z:0}).setType("minecraft:stone");
             await checkCottage(player,dimension,ground);
-            dimension.runCommand("fill -7 199 0 7 199 19 grass_block");
+            dimension.runCommand("fill -16 199 0 16 199 36 grass_block");
             await checkCottage(player,dimension,200);
             const blocks = read();
             console.warn("SQ_BDS_SAMPLES", blocks);

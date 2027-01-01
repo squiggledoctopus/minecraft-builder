@@ -67,7 +67,7 @@ Your starting column is never targeted.
 | `/function ufo` | 65 × 127 × 83 | −32…32 | −2…124 or −2…72 | 3…85 |
 | `/function volcano` | 81 × 51 × 81 | −40…40 | −1…49 | 3…83 |
 | `/function arena` | 85 × 28 × 69 | −42…42 | −1…26 | 3…71 |
-| `/function house` | 15 × 17 × 17 | −7…7 | −1…15 | 3…19 |
+| `/function house` | 33 × 24 × 34 | −16…16 | −3…20 | 3…36 |
 | `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
 
 Most builds are centred. For parkour, reserve **10 blocks left and 36 right**.
@@ -234,14 +234,10 @@ Blue wool and gold form the heraldry. The iron gate is decorative.
 
 ### Lantern Cottage · `/function house` and `/function village`
 
-Use level, dry land with 16 clear blocks above ground. The garden and eaves
-bring the 13 × 11 house to 15 × 17. It replaces the ground layer. The village
-needs 41 × 38 and the well and irrigation reach two layers down.
+Use level, dry land with 21 clear blocks above ground for the cottage. Its stone foundations reach three layers down. The village needs 41 × 38 and the well and irrigation reach two layers down.
 Builds overwrite terrain and existing structures without checking for obstacles.
 
-Lantern Cottage has a vegetable patch, a screened hearth and a dining nook
-by the rear windows. Cook and craft downstairs, then take the spruce stairs
-to the reading loft and twin beds. In the village,
+Rest by the fire, browse the upstairs library or step onto a balcony above the garden. Take the indoor staircase to the canopy beds or climb the outside steps to the terrace. In the village,
 follow the two cross streets to the four
 porches. The central paths run beside the well and irrigated wheat beds.
 

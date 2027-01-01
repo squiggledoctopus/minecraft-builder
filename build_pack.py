@@ -14,6 +14,7 @@ import arena
 import treehouse
 import rollercoaster
 import bridge
+import cottage
 import ufo
 import volcano
 from bed_structure import bed_structure, flower_structure
@@ -31,7 +32,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 APPROACH = {
     "castle": 22, "maze": 0, "pyramid": 34, "bunker": 0,
     "skyscraper": 13, "dungeon": 0, "treehouse": 0, "atlantis": 0, "arena": 0, "rollercoaster": 0, "ufo": 0, "volcano": 0,
-    "house": 10, "village": 23,
+    "house": 17, "village": 23,
 }
 
 # Forward unit vector and inclusive Bedrock yaw filters. Exclude shared
@@ -55,6 +56,8 @@ def commands(path, offset=(0, 0, 0)):
     lines = path.read_text(encoding="utf-8").splitlines()
     if path.stem == "pyramid":
         lines = pyramid_commands()
+    if path == SOURCE / "functions" / "house.mcfunction":
+        lines = [*cottage.generate(), *lines]
     if path.stem == "bridge":
         lines = [*bridge.generate(), *lines]
     yield from parse_commands(path, lines, offset)
@@ -68,7 +71,7 @@ def parse_commands(path, lines, offset=(0, 0, 0)):
         if parts[0] == "say":
             yield line
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
-              and len(parts) == 8 and parts[7] in ("internal/house", "internal/home", "internal/tower", "internal/flight")):
+              and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight")):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
         elif len(parts) == 6 and parts[:2] == ["structure", "load"] and (parts[2] == "squiggle:beds_north" or parts[2] in POTS):
             yield parts, offset
