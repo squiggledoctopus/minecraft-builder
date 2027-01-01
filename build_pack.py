@@ -74,7 +74,7 @@ def parse_commands(path, lines, offset=(0, 0, 0)):
         if parts[0] == "say":
             yield line
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
-              and len(parts) == 8 and parts[7] in ("internal/tower", "internal/flight")):
+              and len(parts) == 8 and parts[7] == "internal/flight"):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
         elif len(parts) == 6 and parts[:2] == ["structure", "load"] and (parts[2] == "squiggle:beds_north" or parts[2] in POTS or parts[2] in DOORS):
             yield parts, offset

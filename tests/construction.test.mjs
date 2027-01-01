@@ -1092,3 +1092,23 @@ test("Serpent bursts follow the passenger's gaze and stay in front of nearby wal
         }
     }
 });
+
+test("castle frames the original heading only while the builder stays at the approach", async () => {
+    for (const [yaw, heading, moved] of [[0,"south",false],[90,"west",false],[180,"north",false],[-90,"east",false],[0,"south",true]]) {
+        const { player, requests, start, clean } = fixture();
+        player.yaw = yaw;
+        const rotations = [];
+        player.setRotation = ({x,y}) => rotations.push([x,y%360]);
+        start(player,"squiggle:castle");
+        const { bounds:{from,to}, ready } = requests.pop();
+        assert.deepEqual([to.x-from.x,to.z-from.z].sort(), [60,86]);
+        assert.deepEqual([from.y,to.y],[61,109]);
+        if (moved) player.location.x += 2;
+        ready();
+        await setImmediate();
+        assert.equal(player.armedTag,"sq_castle_raise_"+heading);
+        assert.deepEqual(rotations,moved ? [] : [[-21,(yaw+360)%360]]);
+        assert.equal(player.messages.length,1);
+        clean();
+    }
+});

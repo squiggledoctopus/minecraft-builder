@@ -17,8 +17,8 @@ def stair(direction, material="stone_brick", inverted=False):
     return f'{material}_stairs ["weirdo_direction"={direction},"upside_down_bit"={str(inverted).lower()}]'
 
 
-def chest(p,x,y,z,*items):
-    p.put(x,y,z,'chest ["minecraft:cardinal_direction"="north"]')
+def chest(p,x,y,z,*items,facing="north"):
+    p.put(x,y,z,f'chest ["minecraft:cardinal_direction"="{facing}"]')
     for slot,(item,count) in enumerate(items):
         p.lines.append(f"replaceitem block {p.point(x,y,z)} slot.container {slot} minecraft:{item} {count}")
 
@@ -56,10 +56,17 @@ def grounds(p):
                 p.put(s*x,-1,z,LIGHT)
     # A low, lined basin with four blocks of promenade on either side.
     p.box(-3,0,50,3,0,56,"quartz_block")
-    p.box(-2,0,51,2,0,55,"water")
+    p.air(-2,0,51,2,0,55)
+    for s in (-1,1):
+        for d in (-1,1):
+            p.put(3*s,0,53+3*d,LIGHT)
+            p.put(3*s,1,53+3*d,"stone_brick_wall")
+    # Four small spillways. Falling water spreads only on the recessed floor.
+    for a,b in ((1,0),(-1,0),(0,1),(0,-1)):
+        p.put(a,2,53+b,"quartz_block")
     p.box(0,0,53,0,2,53,TEAL)
-    p.put(0,3,53,LIGHT)
-    p.put(0,4,53,"sea_lantern")
+    p.put(0,2,53,LIGHT)
+    p.put(0,3,53,"water")
 
 
 def curtains(p):
@@ -105,7 +112,7 @@ def tower(p,x,z,rear):
         for i in range(cut+1):
             a,b = r-i,r-cut+i
             p.box(x-a,y,z-b,x+a,h,z+b,block)
-    crown = 23 if rear else 19
+    crown = 23 if rear else 20
     drum(5,0,8,STONE)
     drum(5,0,1,DARK)
     drum(5,7,7,TEAL)
@@ -113,6 +120,7 @@ def tower(p,x,z,rear):
     drum(5,10,10,"air")
     drum(4,0,7,"air")
     drum(5,15,crown,STONE)
+    drum(4,15,15,WOOD)
     drum(4,16,crown-1,"air")
     drum(5,crown,crown,GOLD)
     for s in (-1,1):
@@ -157,10 +165,34 @@ def tower(p,x,z,rear):
     p.put(x,crown-1,z+1,LIGHT)
     chest(p,x-3,10,z+2,("arrow",8))
     if rear:
-        p.lines.append("structure load squiggle:beds_north "+p.point(x-2,0,z-3))
+        # Keep the sleeping alcove across the room from both entrances.
+        p.lines.append("structure load squiggle:beds_north "+p.point(x-2,0,z+2))
+        for dx in (-3,1):
+            p.put(x+dx,0,z+3,"barrel")
+            p.put(x+dx,1,z+3,"lantern")
+            p.box(x+dx,0,z+2,x+dx,4,z+2,"dark_oak_log")
+        p.box(x-3,4,z+2,x+1,4,z+3,"red_wool")
+        p.box(x-2,4,z+2,x,4,z+2,GOLD)
+        p.box(x-2,0,z,x+1,0,z+1,"red_carpet")
+        # A reading room and treasury occupy the high rear turrets.
+        for dx in (-3,3):
+            p.box(x+dx,16,z-3,x+dx,18,z-2,"bookshelf" if x<0 else "barrel")
+            p.box(x+dx,16,z+2,x+dx,18,z+3,"bookshelf" if x<0 else CARVED)
+            p.put(x+dx,19,z+2,"lantern")
+        if x<0:
+            p.put(x,16,z-3,"lectern")
+            p.put(x-3,16,z,stair(1,"spruce"))
+            p.put(x+3,16,z,stair(0,"spruce"))
+        else:
+            chest(p,x,16,z+3,("emerald",3),("gold_ingot",2))
+            p.box(x-1,16,z-3,x+1,16,z-3,"barrel")
+            p.put(x,17,z-3,"lantern")
         p.box(x+3,0,z-2,x+3,0,z+2,"bookshelf" if x<0 else "barrel")
-        p.put(x-3,0,z+2,"crafting_table")
+        p.put(x-3,0,z-2,"crafting_table")
     else:
+        p.put(x-3,16,z-3,"fletching_table")
+        p.put(x+3,16,z-3,"cartography_table")
+        p.box(x-2,16,z+3,x+2,16,z+3,stair(2,"spruce"))
         p.put(x-3,0,z-2,"smithing_table")
         p.put(x-3,0,z+2,"anvil")
         p.put(x+3,0,z+2,"blast_furnace")
@@ -168,7 +200,7 @@ def tower(p,x,z,rear):
         p.put(x+3,0,z+3,"furnace")
         stock = (("bow",1),("arrow",24),("shield",1),("stone_sword",1),
                  ("bread",6),("torch",12),("iron_chestplate" if x>0 else "iron_helmet",1))
-        chest(p,x,0,z-3,*stock)
+        chest(p,x,0,z-3,*stock,facing="south")
     # Flared eaves, alternating copper-coloured courses and a needle tip.
     for i,r in enumerate((6,6,5,4,4,3,3,2,2,2,1,1,1,0,0)):
         y = crown+1+i
@@ -203,7 +235,7 @@ def gatehouse(p):
         p.box(5*s,0,34,5*s,7,34,TRIM)
         p.box(4*s,0,34,4*s,6,34,GOLD)
         p.put(5*s,4,34,LIGHT)
-        p.box(3*s,7,34,3*s,7,34,GOLD)
+        p.put(3*s,7,34,GOLD)
         p.put(4*s,7,34,GOLD)
         p.put(2*s,8,34,GOLD)
         p.put(3*s,8,34,GOLD)
@@ -251,7 +283,7 @@ def hall(p):
         p.box(6*s,0,62,6*s,13,63,TRIM)
         p.box(6*s,4,62,6*s,10,62,"cyan_wool")
         p.put(6*s,6,62,GOLD)
-        for x in (9,11):
+        for x in (8,11):
             p.box(x*s,2,64,x*s,11,64,"glass")
             p.put(x*s,1,64,LIGHT)
         for z in (65,71,77):
@@ -274,6 +306,11 @@ def hall(p):
         p.box(2*s,-1,60,2*s,-1,73,GOLD)
         for z in (65,71,77):
             p.put(2*s,-1,z,LIGHT)
+        for z in (64,70,76):
+            p.put(15*s,15,z,LIGHT)
+        for x in (3,10):
+            for z in (62,80):
+                p.put(x*s,15,z,LIGHT)
     p.box(-1,0,60,1,0,73,"red_carpet")
     p.box(-4,0,74,4,0,77,"quartz_block")
     p.box(-3,0,73,3,0,73,stair(2))

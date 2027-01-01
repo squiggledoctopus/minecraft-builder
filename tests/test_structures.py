@@ -71,7 +71,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             continue
         parts = line.split()
         if parts[:2] == ["execute", "positioned"]:
-            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/tower", "internal/flight"):
+            if parts[5:7] != ["run", "function"] or parts[7] != "internal/flight":
                 raise ValueError(line)
             world.update(blocks(parts[7], point(parts[2:5])))
             continue
@@ -160,6 +160,81 @@ def reachable(world, start):
 
 
 class StructureTests(unittest.TestCase):
+    def test_castle_perimeter_and_routes(self):
+        w = blocks("castle")
+        for x in (-1,0,1):
+            self.assertEqual(w[x,0,38],"dark_oak_fence_gate")
+            for z in (36,37,39,40):
+                self.assertEqual([w[x,y,z] for y in range(2)],["air"]*2)
+        for pos,b in w.items():
+            if b.endswith("_carpet"):
+                w[pos] = "air"
+            elif b in ("stone_brick_wall","dark_oak_fence_gate","iron_bars"):
+                w[pos] = "oak_fence"
+        # Include the sides and rear so the canal cannot mask an opening.
+        entry = (0,-1,3)
+        closed = reachable(w,entry)
+        self.assertIn((0,-1,89),closed)
+        self.assertNotIn((0,-1,43),closed)
+        w[0,0,38] = "air"
+        walk = reachable(w,entry)
+        for side in (-1,1):
+            for x in range(4,8):
+                for z in range(44,62):
+                    self.assertIn((side*x,-1,z),walk)
+            for x in range(18,21):
+                for i in range(10):
+                    step = (side*x,i,48+i)
+                    self.assertEqual(w[step],"stone_brick_stairs")
+                    self.assertIn(step,walk)
+            for z in (39,83):
+                x = side*24
+                self.assertIn((x,-1,z),walk)
+                self.assertIn((x,9,z-1),walk)
+                for y in range(10,17):
+                    self.assertEqual(w[x,y,z],"ladder")
+                    self.assertEqual(w[x,y,z+1],"spruce_log")
+                self.assertEqual(w[x,17,z],"air")
+                self.assertEqual(w[x,18,z],"air")
+                self.assertEqual(w[x,16,z-1],"air")
+                self.assertIn((x-1,9,z-4),walk)
+            self.assertIn((24*side,9,59),walk)
+            for x in range(25,31):
+                self.assertEqual(w[side*x,11,59],"air")
+        for z in (39,83):
+            self.assertIn((0,9,z),walk)
+        for x in range(-2,3):
+            for z in range(60,73):
+                self.assertIn((x,-1,z),walk)
+
+    def test_castle_windows_and_stores(self):
+        w = blocks("castle")
+        for (x,y,z),b in w.items():
+            if b == "glass":
+                self.assertTrue(any(all(w[x+s*a,y,z+s*d]=="air" for s in (-1,1))
+                                    for a,d in ((1,0),(0,1))), (x,y,z))
+            if b == "chest":
+                self.assertEqual(w[x,y+1,z],"air")
+        commands,checks = castle.plans()["raise"]
+        for x,y,z,b in checks:
+            self.assertEqual(w[x,y,z],b)
+        for x in (-24,24):
+            slots = [c.split() for c in commands if c.startswith(f"replaceitem block ~{x} ~0 ~36 ")]
+            self.assertEqual(len({s[6] for s in slots}),7)
+            self.assertTrue({"minecraft:"+id for id in ("bow","arrow","shield","stone_sword","bread","torch")}
+                            <= {s[7] for s in slots})
+
+    def test_castle_rotation(self):
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            lines = phased_lines(pack,"castle")
+        for yaw,gate,rise in [(0,"south",2),(90,"west",1),(180,"north",3),(-90,"east",0)]:
+            selected = lines[yaw]
+            self.assertEqual([c.split()[-1] for c in selected if "dark_oak_fence_gate" in c],
+                             [f'["minecraft:cardinal_direction"="{gate}"]'])
+            slopes = [int(c.split("=")[1][0]) for c in selected
+                      if "stone_brick_stairs" in c and "false" in c]
+            self.assertEqual(slopes,[rise]*21)
+
     def test_bridge_crossing(self):
         w = blocks("bridge")
         # Sample each tread at the higher edge. Both landings meet the bank.
@@ -646,7 +721,7 @@ class StructureTests(unittest.TestCase):
         # Left pillow in each template, including all four cottage offsets.
         rooms = {
             "house": [(14, 6, 22)],
-            "castle": [(-26,0,80),(22,0,80)],
+            "castle": [(-26,0,85),(22,0,85)],
             "village": [(-34,8,47),(-34,8,56),(-30,0,16),(18,0,80),(29,0,80)],
             "skyscraper": [(8, 36, 8), (8, 42, 8)],
             "treehouse": [(-21,9,29),(19,18,29),(-1,27,9)],
@@ -672,7 +747,7 @@ class StructureTests(unittest.TestCase):
                             self.assertTrue(all(line.endswith(f" {90*turn}_degrees") for line in doors))
                             world = {p:"air" if b=="spruce_door" else b for p,b in world.items()}
                         if name=="castle":
-                            world = {p:"air" if b=="dark_oak_fence_gate" else b for p,b in world.items()}
+                            world = {p:"air" if b in ("dark_oak_fence_gate","red_carpet") else b for p,b in world.items()}
                         if name=="village":
                             world = {p:"air" if b.endswith("_carpet") else b for p,b in world.items()}
                         walk = reachable(world, (3*dx, -1, 3*dz))

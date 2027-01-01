@@ -14,7 +14,7 @@ async function checkCastle(player, dimension, floor) {
     for (let i=0;i<100 && at(0,40,71).typeId!=="minecraft:gold_block";i++) await system.waitTicks(5);
     await system.waitTicks(15);
     for (const [x,y,z,id] of [[0,40,71,"gold_block"],[24,16,39,"ladder"],[0,0,38,"dark_oak_fence_gate"],
-        [22,0,80,"bed"],[24,21,33,"dark_prismarine_stairs"],[0,1,75,"dark_oak_stairs"]]) {
+        [22,0,85,"bed"],[24,22,33,"dark_prismarine_stairs"],[0,1,75,"dark_oak_stairs"]]) {
         if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" at "+[x,y,z]);
     }
     if (gate()!==false) throw Error("Open entrance");
@@ -62,6 +62,19 @@ async function checkCastle(player, dimension, floor) {
     await walk(0,0,40);
     await toggle(false);
     await walk(0,0,45);
+    await walk(5,0,45);
+    await walk(5,0,59);
+    await walk(0,0,59);
+    await walk(0,0,72);
+    await walk(0,0,59);
+    await walk(5,0,59);
+    await walk(5,0,45);
+    for (let x=-4;x<=4;x++) for (let z=49;z<=57;z++) {
+        if ((Math.abs(x)>=3 || Math.abs(z-53)>=3) && at(x,0,z).typeId==="minecraft:water")
+            throw Error("Fountain leak");
+    }
+    if (at(2,0,53).typeId!=="minecraft:flowing_water" && at(2,0,53).typeId!=="minecraft:water")
+        throw Error("Dry fountain");
     await walk(18,0,45);
     await walk(18,0,39);
     await walk(24,0,39);
@@ -94,7 +107,7 @@ async function checkCastle(player, dimension, floor) {
     await walk(23,10,46);
     await walk(23,10,35);
     await shoot(23,35,0,-1);
-    console.warn("SQ_BDS_OBSERVED castle gate, zombie, supplies, rampart and tower shots");
+    console.warn("SQ_BDS_OBSERVED castle gate, fountain, throne, zombie, supplies, rampart and tower shots");
 }
 
 async function checkCottage(player, dimension, floor) {
