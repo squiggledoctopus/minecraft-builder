@@ -62,7 +62,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             continue
         parts = line.split()
         if parts[:2] == ["execute", "positioned"]:
-            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/tower", "internal/flight"):
+            if parts[5:7] != ["run", "function"] or parts[7] not in ("internal/house", "internal/home", "internal/tower", "internal/flight"):
                 raise ValueError(line)
             world.update(blocks(parts[7], point(parts[2:5])))
             continue
@@ -586,13 +586,29 @@ class StructureTests(unittest.TestCase):
                     self.assertIn(pos, visited, f"{name} cannot reach {pos}")
         self.assertEqual(list(blocks("village").values()).count("crafting_table"), 4)
 
-    def test_public_house_uses_offset_cottage(self):
+    def test_public_house_rooms(self):
         house = blocks("house")
-        cottage = blocks("internal/house", (3, 0, 3))
-        self.assertEqual(house, cottage)
-        self.assertEqual(house[6, 0, 15], "crafting_table")
-        self.assertEqual(house[8, 0, 15], "chest")
-        self.assertEqual(house[8, 1, 15], "air")
+        w = {(x-3,y,z-3): block for (x,y,z),block in house.items()}
+        self.assertNotIn("sea_lantern",w.values())
+        self.assertEqual(w[4,0,13],"campfire")
+        for x,z in [(3,13),(5,13),(4,14),(4,12)]:
+            self.assertIn(w[x,0,z],("brick_block","iron_bars"))
+        self.assertEqual(w[5,1,12],"air")
+        self.assertEqual(w[11,0,2],"water")
+        for x,z in [(10,2),(12,2),(10,3),(11,3),(12,3)]:
+            self.assertEqual(w[x,0,z],"farmland")
+            self.assertIn(w[x,1,z],("wheat","carrots"))
+        # Treat rugs as walkable and the landing rail as impassable.
+        walk = reachable({p:"air" if b.endswith("_carpet") else b for p,b in w.items()}, (7,-1,0))
+        for x,block in [(2,"furnace"),(3,"crafting_table"),(5,"chest")]:
+            self.assertEqual(w[x,0,12],block)
+            self.assertIn((x,-1,11),walk)
+        for x in (10,11):
+            for i in range(4):
+                self.assertIn((x,i,8+i),walk)
+            self.assertIn((x,3,12),walk)
+        for pos in [(4,3,8),(5,3,8),(11,3,13),(7,-1,13),(4,-1,9)]:
+            self.assertIn(pos,walk)
 
     def test_cottage_shell_and_stairs(self):
         world = blocks("internal/house")
@@ -668,7 +684,7 @@ class StructureTests(unittest.TestCase):
                         dx, dz = vectors[turn]
                         walk = reachable(world, (3*dx, -1, 3*dz))
                         beds = {}
-                        loads = [line for line in selected if line.startswith("structure load ")]
+                        loads = [line for line in selected if line.startswith("structure load squiggle:beds_")]
                         self.assertEqual(len(loads), len(pillows))
                         for line in (cmd for raw in selected for cmd in expand_beds(raw)):
                             if "minecraft:bed " in line:
@@ -702,10 +718,13 @@ class StructureTests(unittest.TestCase):
                     chosen = dispatch(lines, yaw)
                     stairs = [int(re.search(r'weirdo_direction"=(\d)', line)[1])
                               for line in chosen if "_stairs " in line]
-                    self.assertEqual(stairs, ([left, right]*7 + [rise]*4 + [seat])*count)
+                    expected = ([left, right]*7 + [rise]*4 + [seat])*count
+                    if name == "house":
+                        expected += [rise,rise,left,right,seat]
+                    self.assertEqual(stairs, expected)
                     for block in ("chest", "furnace"):
                         self.assertEqual([line.split()[-1] for line in chosen if f":{block} " in line],
-                                         [f'["minecraft:cardinal_direction"="{hearth}"]']*count)
+                                         [f'["minecraft:cardinal_direction"="{hearth}"]']*(count + int(name=="house" and block=="furnace")))
 
     def test_readme_clearances(self):
         root = FUNCTIONS.parents[1]

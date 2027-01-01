@@ -5,6 +5,38 @@ import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 import { mode, structure, channels } from "./mode.js";
 
 // Two level banks, five blocks of water, and a dry crossing alongside.
+async function checkCottage(player, dimension, floor) {
+    const at = (x,y,z) => dimension.getBlock({x:x-7,y:floor+y,z:z+3});
+    player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
+    await system.waitTicks(4);
+    player.runCommand("function house");
+    await system.waitTicks(40);
+    for (const [x,y,z,id] of [[4,0,13,"campfire"],[4,0,12,"iron_bars"],[3,0,12,"crafting_table"],
+        [4,4,6,"bed"],[5,4,6,"bed"],[10,1,2,"carrots"],[11,1,3,"wheat"],[6,5,14,"flower_pot"]]) {
+        if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
+    }
+    for (const pos of [[5,0,12],[2,0,12],[12,4,13]]) {
+        const bag = at(...pos).getComponent("minecraft:inventory")?.container;
+        if (!bag?.size) throw Error("Missing storage "+pos);
+    }
+    player.teleport({x:.5,y:floor,z:3.5});
+    player.setGameMode(GameMode.Survival);
+    for (const [x,y,z] of [[7,0,7],[10,0,7],[10,4,12],[7,4,12],[7,4,9],
+                            [7,4,12],[11,4,12],[11,0,7],[7,0,7],[7,0,11],[4,0,11]]) {
+        const target = {x:x-6.5,y:floor+y,z:z+3.5};
+        player.moveToLocation(target);
+        const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
+        for (let t=0;t<60 && distance()>.35;t++) await system.waitTicks(1);
+        player.stopMoving();
+        await system.waitTicks(3);
+        if (distance()>.85 || Math.abs(player.location.y-target.y)>.35)
+            throw Error("Blocked route "+[x,y,z]+" "+JSON.stringify(player.location));
+    }
+    if (player.getComponent("minecraft:health").currentValue<20) throw Error("Hearth damage");
+    console.warn("SQ_BDS_COTTAGE",floor,"kitchen, stairs, beds, loft and hearth");
+    player.setGameMode(GameMode.Creative);
+}
+
 async function checkBridge(player, dimension) {
     for (const x of [0,12]) {
         dimension.runCommand(`fill ${x-5} 194 -1 ${x+5} 199 27 stone`);
@@ -553,8 +585,10 @@ world.afterEvents.worldLoad.subscribe(() => {
                 await checkLadders(player, dimension);
                 return;
             }
-            player.runCommand("function house");
-            await system.waitTicks(20);
+            const ground = dimension.getTopmostBlock({x:0,z:0},190).location.y+1;
+            await checkCottage(player,dimension,ground);
+            dimension.runCommand("fill -7 199 0 7 199 19 grass_block");
+            await checkCottage(player,dimension,200);
             const blocks = read();
             console.warn("SQ_BDS_SAMPLES", blocks);
             if (blocks !== "minecraft:spruce_log,minecraft:oak_planks,minecraft:bed") {

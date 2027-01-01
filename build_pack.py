@@ -16,7 +16,9 @@ import rollercoaster
 import bridge
 import ufo
 import volcano
-from bed_structure import bed_structure
+from bed_structure import bed_structure, flower_structure
+
+POTS = {"squiggle:pot_"+plant: plant for plant in ("poppy", "cornflower")}
 from pyramid import generate as pyramid_commands, shrine_commands
 
 ROOT = Path(__file__).resolve().parent
@@ -66,9 +68,9 @@ def parse_commands(path, lines, offset=(0, 0, 0)):
         if parts[0] == "say":
             yield line
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
-              and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight")):
+              and len(parts) == 8 and parts[7] in ("internal/house", "internal/home", "internal/tower", "internal/flight")):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
-        elif parts[:3] == ["structure", "load", "squiggle:beds_north"] and len(parts) == 6:
+        elif len(parts) == 6 and parts[:2] == ["structure", "load"] and (parts[2] == "squiggle:beds_north" or parts[2] in POTS):
             yield parts, offset
         elif parts[0] in ("fill", "setblock"):
             yield parts, offset
@@ -161,6 +163,8 @@ def oriented(name, command, direction):
         return dx * forward + dz * left, y + oy, dz * forward - dx * left
 
     if parts[0] == "structure":
+        if parts[2] in POTS:
+            return " ".join([*parts[:3], *(f"~{n}" for n in transform(parts[3:]))])
         # Load from the minimum corner even when a quarter turn reverses an axis.
         x, y, z = point(parts[3:])
         first = transform(parts[3:])
@@ -280,6 +284,10 @@ def build_pack():
         paths = list(volcano.channels())
         archive.writestr(ZipInfo("scripts/volcanoPaths.js"),
                          "export const channels = " + json.dumps(paths) + ";\n")
+        for name, plant in POTS.items():
+            entry = ZipInfo("structures/" + name.replace(":", "/") + ".mcstructure")
+            entry.create_system = 3
+            archive.writestr(entry, flower_structure(plant))
         for direction, facing in enumerate(COMPASS):
             entry = ZipInfo(f"structures/squiggle/beds_{facing}.mcstructure")
             entry.create_system = 3

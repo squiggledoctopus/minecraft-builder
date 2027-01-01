@@ -1,4 +1,4 @@
-"""Generate two adjacent beds as one vanilla Bedrock .mcstructure."""
+"""Small Bedrock structures for furnished rooms with block entity data."""
 
 from struct import pack
 
@@ -54,13 +54,30 @@ def bed_structure(direction):
         entity = compound(tag(STRING, "id", string("Bed")), tag(BYTE, "color", b"\x0e"),
                           integer("x", i // 2), integer("y", 0), integer("z", i % 2))
         positions.append(tag(COMPOUND, str(i), compound(tag(COMPOUND, "block_entity_data", entity))))
+    return structure((2,1,2), heads, blocks, positions)
+
+
+def flower_structure(plant):
+    # A bare setblock cannot store the flower inside a Bedrock pot.
+    def state(name, states):
+        return compound(tag(STRING, "name", string("minecraft:" + name)),
+                        tag(COMPOUND, "states", states), integer("version", 0x01150A00))
+    pot = state("flower_pot", compound(tag(BYTE, "update_bit", b"\0")))
+    entity = compound(tag(STRING, "id", string("FlowerPot")),
+                      integer("x", 0), integer("y", 0), integer("z", 0),
+                      tag(COMPOUND, "PlantBlock", state(plant, compound())))
+    data = tag(COMPOUND, "0", compound(tag(COMPOUND, "block_entity_data", entity)))
+    return structure((1,1,1), [0], [pot], [data])
+
+
+def structure(size, indices, blocks, positions):
     palette = compound(tag(LIST, "block_palette", sequence(COMPOUND, blocks)),
                        tag(COMPOUND, "block_position_data", compound(*positions)))
-    layers = sequence(LIST, [numbers(*heads), numbers(-1, -1, -1, -1)])
+    layers = sequence(LIST, [numbers(*indices), numbers(*([-1]*len(indices)))])
     structure = compound(tag(LIST, "block_indices", layers),
                          tag(LIST, "entities", sequence(COMPOUND, [])),
                          tag(COMPOUND, "palette", compound(tag(COMPOUND, "default", palette))))
     return tag(COMPOUND, "", compound(integer("format_version", 1),
-                                      tag(LIST, "size", numbers(2, 1, 2)),
+                                      tag(LIST, "size", numbers(*size)),
                                       tag(COMPOUND, "structure", structure),
                                       tag(LIST, "structure_world_origin", numbers(0, 0, 0))))
