@@ -238,9 +238,7 @@ async function dungeonSite(player, dimension, floor) {
     await system.waitTicks(240);
     const manager = world.tickingAreaManager;
     const id = "sq_bds_throne";
-    await manager.createTickingArea(id, mode==="diagnostics" && structure==="village" ? {
-                dimension, from:{x:-43,y:197,z:0}, to:{x:43,y:239,z:90}
-            } : {
+    await manager.createTickingArea(id, {
         dimension, from: { x: -18, y: floor, z: 50 }, to: { x: 22, y: floor+40, z: 100 }
     });
     try {

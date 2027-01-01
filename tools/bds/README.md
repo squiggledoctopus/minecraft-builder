@@ -2,6 +2,8 @@
 
 Choose **diagnostics** to check a single structure for drops and errors, **rollercoaster**, **ufo**, **ladders**, **dungeon** or **volcano** for focused regressions, **player** for house placement or **replay** for the original playerless experiment. See [running instructions](#running-it).
 
+For Lantern Hollow, use **diagnostics** with **village**. The probe keeps the site loaded, counts residents, samples the crops and workshops, then walks from the gate to the clock lookout and up the inn stairs in Survival.
+
 ## Original feasibility run
 **Confirmed on GitHub Actions Ubuntu 24.04 with official BDS 1.26.71.1.**
 The [first successful run](https://github.com/squiggledoctopus/minecraft-builder/actions/runs/51784719893)

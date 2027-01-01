@@ -117,13 +117,16 @@ def streets(p):
         p.box(a,-1,31,a,-1,55,"polished_andesite")
     for c in range(32,56,5):
         p.box(-15,-1,c,15,-1,c,"polished_andesite")
+    for x,start,end in ((-24,9,33),(25,12,35),(-26,40,44),(27,37,62),(24,62,69)):
+        p.box(x-2,-1,start,x+2,-1,end,"gravel")
+    p.box(-3,-1,53,3,-1,60,"stone_bricks")
     for a,c in ((-6,5),(6,5),(-6,20),(9,23),(-9,33),(10,32),
                 (-9,54),(9,54),(-15,65),(14,64),(-36,38),(36,36),
                 (-36,68),(35,61),(-12,83),(12,83)):
         p.lamp(a,c)
     for i,(x,z) in enumerate(((-16,6),(17,6),(-39,13),(39,21),(-39,31),
                               (40,44),(-12,25),(13,28),(-39,55),(38,56),
-                              (-38,77),(-13,70),(37,76),(-30,86),(-18,87),
+                              (-38,77),(37,76),(-30,86),(-18,87),
                               (16,87),(31,86),(-4,86),(6,86))):
         p.tree(x,z,5+i%3)
 
@@ -137,19 +140,23 @@ def gateway(p):
             p.put(x,2,z,"chiseled_stone_bricks")
         p.box(x-1,10,12,x+1,10,17,"dark_oak_planks")
         p.box(x,11,13,x,13,16,"spruce_log")
-        p.put(x,14,13,"lantern")
+
         p.box(x,3,14,x,8,15,"cyan_wool")
         for i in range(3):
             a=side*(6-i)
             p.box(a,5+i,13,a,8,16,"spruce_planks")
             p.put(a,4+i,13,LIGHT)
-        for z in (13,16):
-            p.box(side*5,8,z,side*5,11,z,"oak_log")
+
     p.box(-7,8,13,7,9,16,"dark_oak_planks")
     for i in range(4):
         for z in (11+i,18-i):
             p.box(-9,9+i,z,9,9+i,z,"dark_prismarine")
     p.box(-9,13,14,9,13,15,"spruce_log")
+    for side in (-1,1):
+        p.box(7*side,10,13,7*side,14,13,"oak_log")
+        p.put(7*side,15,13,"lantern")
+        p.box(8*side,5,12,8*side,8,12,"red_wool")
+        p.put(8*side,6,12,"gold_block")
     for z in (12,17):
         p.box(-2,8,z,2,10,z,"stripped_spruce_log")
         p.put(0,9,z,"ochre_froglight")
@@ -174,9 +181,10 @@ def market(p):
         p.box(x+1,0,z+2,x+4,0,z+2,"spruce_planks")
         p.stock(x+1,0,z+2,goods,3)
         p.load("pot_poppy",x+4,1,z+2)
-    for x in (-8,6):
-        for z in (36,51):
-            p.box(x,0,z,x+2,0,z,stair(3 if z==36 else 2))
+    for x in (-12,12):
+        p.box(x,0,44,x,0,46,stair(int(x<0)))
+        p.box(x,0,43,x,0,43,LEAVES)
+        p.box(x,0,47,x,0,47,LEAVES)
 
 
 def inn(p):
@@ -282,9 +290,9 @@ def clock(p):
             p.put(a,y+1,z+2,"lantern")
     for x,top in ((-6,6),(6,18)):
         p.box(x,0,67,x,top-1,72,"stone_bricks")
-    for x in (-6,6):
+    for x in (-8,8):
         for y in (4,10,16):
-            p.put(x,y,65,"ochre_froglight")
+            p.put(x, y, 65, "ochre_froglight")
             p.put(x,y,75,"ochre_froglight")
     p.box(-10,17,59,10,17,80,"spruce_planks")
     p.air(3,17,67,5,17,71)
@@ -301,7 +309,17 @@ def clock(p):
             p.box(x,18,z,x,28,z,"oak_log")
             p.box(x-1,18,z-1,x+1,18,z+1,"stone_bricks")
             p.put(x,19,z-1,"lantern")
-    # Four illuminated clock faces, a copper spire and pennant.
+    # Corbels anchor the balcony. The narrower top stage leaves a clear sightline.
+    for side in (-1,1):
+        for z in (63,69,76):
+            p.box(9*side,14,z,9*side,16,z,"spruce_log")
+            p.put(10*side,16,z,stair(int(side>0),"dark_oak",True))
+        for x in (4*side,7*side):
+            p.box(x,14,60,x,16,60,"spruce_log")
+            p.put(x,16,59,stair(2,"dark_oak",True))
+        p.box(side*6,7,60,side*6,12,60,"cyan_wool")
+        p.put(side*6,8,60,"gold_block")
+    # Four illuminated clock faces.
     p.box(-8,24,61,8,32,78,"dark_oak_planks")
     for i,w in enumerate((1,2,3,3,3,2,1)):
         for z in (60,79):
