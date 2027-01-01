@@ -136,28 +136,31 @@ async function checkMaze(player, dim) {
 }
 
 // Observe drops at spawn, before pickup, merging or falling off the elevated site.
-async function checkVillage(player, dimension) {
-    const at = (x,y,z) => dimension.getBlock({x,y:200+y,z});
-    const residents = () => dimension.getEntities({tags:["sq_hollow"],location:{x:0,y:200,z:45},maxDistance:66});
+async function checkVillage(player, dimension, floor) {
+    const at = (x,y,z) => dimension.getBlock({x,y:floor+y,z});
+    const residents = () => dimension.getEntities({tags:["sq_hollow"],location:{x:0,y:floor,z:45},maxDistance:66});
     async function build() {
         player.runCommand("function village");
         for (let i=0;i<100 && !residents().length;i++) await system.waitTicks(5);
         await system.waitTicks(12);
-        console.warn("SQ_BDS_TOWN",residents().length,[[0,39,69],[-26,7,42],[25,-1,25],[31,0,47],[36,5,76],[0,2,43],[-31,0,69],[-18,0,78]].map(pos=>at(...pos)?.typeId).join(","));
+        console.warn("SQ_BDS_TOWN",floor,residents().length,"residents");
         if (residents().length!==6) throw Error("Residents "+residents().length);
         for (const [x,y,z,id] of [[-31,0,69,"wheat"],[-18,0,78,"carrots"],[-34,8,47,"bed"],
             [26,0,20,"smithing_table"],[31,0,47,"smoker"],[20,0,75,"lectern"],[0,39,69,"gold_block"]]) {
             if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id);
         }
     }
+    player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
+    await system.waitTicks(4);
     await build();
-    const drops = dimension.getEntities({type:"minecraft:item",location:{x:0,y:200,z:45},maxDistance:70});
+    const drops = dimension.getEntities({type:"minecraft:item",location:{x:0,y:floor,z:45},maxDistance:70});
     console.warn("SQ_BDS_VILLAGE",drops.map(e=>e.getComponent("item").itemStack.typeId).join(",") || "no drops");
+    if (floor!==200) return;
     player.setGameMode(GameMode.Survival);
-    const start = (x,z) => player.teleport({x:x+.5,y:200,z:z+.5},{rotation:{x:0,y:0}});
+    const start = (x,z) => player.teleport({x:x+.5,y:floor,z:z+.5},{rotation:{x:0,y:0}});
     async function walk(route) {
         for (const [x,y,z] of route) {
-            const target = {x:x+.5,y:200+y,z:z+.5};
+            const target = {x:x+.5,y:floor+y,z:z+.5};
             player.moveToLocation(target);
             const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
             for (let i=0;i<120 && distance()>.35;i++) await system.waitTicks(1);
@@ -177,8 +180,13 @@ async function checkVillage(player, dimension) {
         player.interactWithBlock(at(x,0,45).location);
         await system.waitTicks(5);
     }
-    await walk([[-26,0,47],[-20,0,47],[-20,8,58],[-25,8,58],[-25,8,46]]);
-    console.warn("SQ_BDS_OBSERVED village inn and tower");
+    await walk([[-26,0,47],[-20,0,47],[-20,8,58],[-25,8,58],[-29,8,58],[-25,8,58],[-25,8,46]]);
+    for (const x of [-26,-25]) {
+        player.interactWithBlock(at(x,8,44).location);
+        await system.waitTicks(5);
+    }
+    await walk([[-25,8,42]]);
+    console.warn("SQ_BDS_OBSERVED village inn, suite, balcony and tower");
 }
 
 async function diagnose(player, dimension) {
@@ -627,7 +635,7 @@ world.afterEvents.worldLoad.subscribe(() => {
         let player;
         try {
             await manager.createTickingArea(id, mode==="diagnostics" && structure==="village" ? {
-                dimension, from:{x:-43,y:197,z:0}, to:{x:43,y:239,z:90}
+                dimension, from:{x:-43,y:-64,z:0}, to:{x:43,y:239,z:90}
             } : {
                 dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 222, z: 42 }
             });
@@ -644,7 +652,10 @@ world.afterEvents.worldLoad.subscribe(() => {
             console.warn("SQ_BDS_PLAYER", player.typeId, String(player.getRotation().y));
             if (mode === "diagnostics") {
                 if (structure === "village") {
-                    await checkVillage(player,dimension);
+                    const ground = Math.max(64,dimension.getTopmostBlock({x:0,z:0},150).location.y+1);
+                    dimension.getBlock({x:0,y:ground-1,z:0}).setType("minecraft:stone");
+                    await checkVillage(player,dimension,ground);
+                    await checkVillage(player,dimension,200);
                     return;
                 }
                 await diagnose(player, dimension);

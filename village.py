@@ -33,6 +33,8 @@ class Town(Plan):
 
     def gable(self, x, z, r, back, base, tile):
         """Project the eaves two blocks past the end trusses."""
+        for a in (x-r,x+r):
+            self.box(a,base,z,a,base,back,"spruce_log")
         for dx in range(-r-1,r+2):
             a = x+dx
             y = base+r+1-abs(dx)
@@ -55,6 +57,12 @@ class Town(Plan):
             for dx in (-2,2):
                 self.box(x+dx,base+1,end,x+dx,base+3,end,"glass")
             self.put(x,base+3,end,"ochre_froglight")
+            # Tie beams and braces break up the plaster above the windows.
+            self.box(x-r+2,base+4,end,x+r-2,base+4,end,BEAM)
+            for sign in (-1,1):
+                for i in range(3):
+                    self.put(x+sign*(r-1-i),base+1+i,end,"spruce_log")
+                self.put(x+sign*3,base+2,end,"oak_log")
         for end in (z-3,back+3):
             self.put(x,base+r+2,end,"oak_log")
             self.put(x,base+r+1,end,LIGHT)
@@ -74,9 +82,19 @@ class Town(Plan):
                 self.box(a,floor,end,b,floor,end,"stone_bricks")
         for a in (x-r,x+r):
             self.box(a,floor,z+1,a,top-1,back-1,plaster)
+            outside = a+1 if a>x else a-1
             for c in range(z+2,back-2,5):
                 self.box(a,floor+1,c,a,top-3,c+2,"glass")
                 self.box(a,floor,c-1,a,top-1,c-1,"oak_log")
+                if floor:
+                    self.box(outside,floor,c,outside,floor,c+2,"spruce_planks")
+                    self.load("pot_poppy",outside,floor+1,c)
+                    self.load("pot_cornflower",outside,floor+1,c+2)
+                    self.put(outside,top-2,c-1,stair(int(a>x),"spruce",True))
+                elif not (a==31 and z==70):
+                    self.box(outside,0,c,outside,0,c+2,LEAVES)
+                    self.put(outside,top-2,c-1,"oak_log")
+                    self.put(outside,top-3,c-1,LIGHT)
         for c in (z+3,back-3):
             self.box(x-r+1,top-1,c,x+r-1,top-1,c,BEAM)
             for a in (x-r+3,x+r-3):
@@ -170,6 +188,9 @@ def market(p):
         if abs(dz)<4:
             p.box(1-w,0,43+dz,w-1,0,43+dz,"water")
     p.box(-1,0,42,1,1,44,"dark_prismarine")
+    for x in (-2,2):
+        for z in (41,45):
+            p.put(x,-1,z,"sea_lantern")
     p.box(0,2,43,0,4,43,"chiseled_stone_bricks")
     p.box(-1,4,42,1,4,44,"prismarine_bricks")
     p.put(0,5,43,"water")
@@ -183,8 +204,8 @@ def market(p):
         p.load("pot_poppy",x+4,1,z+2)
     for x in (-12,12):
         p.box(x,0,44,x,0,46,stair(int(x<0)))
-        p.box(x,0,43,x,0,43,LEAVES)
-        p.box(x,0,47,x,0,47,LEAVES)
+        p.put(x,0,43,LEAVES)
+        p.put(x,0,47,LEAVES)
 
 
 def inn(p):
@@ -226,7 +247,7 @@ def inn(p):
         p.put(-30,1,z,"cake")
     p.box(-27,0,49,-25,0,59,"red_carpet")
     p.box(-26,0,49,-26,0,59,"orange_carpet")
-    p.box(-26,6,52,-26,6,52,"dark_oak_fence")
+    p.put(-26,6,52,"dark_oak_fence")
     for x in range(-28,-23):
         p.put(x,5,52,"spruce_fence")
         if x%2==0:
@@ -234,6 +255,15 @@ def inn(p):
     p.box(-26,0,61,-20,0,61,"spruce_planks")
     p.stock(-23,0,61,"bread",5)
     p.put(-25,0,61,"smoker")
+    # Oak braces under the overhanging gallery and a hanging inn sign.
+    for a in (-34,-30,-22,-18):
+        for dx in (-1,1):
+            p.put(a+dx,6,41,stair(int(dx>0),"spruce",True))
+    p.box(-22,6,38,-22,6,41,"spruce_log")
+    p.box(-22,4,38,-22,5,39,"red_wool")
+    p.put(-22,3,38,LIGHT)
+    for x in (-34,-21):
+        p.box(x,8,43,x+2,8,43,LEAVES)
     # Two suites off a wide gallery.
     p.box(-27,8,45,-27,12,63,"spruce_planks")
     p.box(-35,8,54,-28,12,54,"white_terracotta")
@@ -319,6 +349,12 @@ def clock(p):
             p.put(x,16,59,stair(2,"dark_oak",True))
         p.box(side*6,7,60,side*6,12,60,"cyan_wool")
         p.put(side*6,8,60,"gold_block")
+    for z in (62,77):
+        p.box(-7,23,z,7,23,z,BEAM)
+        for x in (-6,6):
+            p.put(x,22,z,stair(int(x>0),"spruce",True))
+        for x in (-4,4):
+            p.put(x,22,z,LIGHT)
     # Four illuminated clock faces.
     p.box(-8,24,61,8,32,78,"dark_oak_planks")
     for i,w in enumerate((1,2,3,3,3,2,1)):
@@ -351,6 +387,9 @@ def farm(p):
     p.box(-22,0,20,-21,0,22,"green_carpet")
     p.box(-18,0,18,-18,0,20,stair(0))
     p.box(-30,0,29,-27,1,30,"hay_block")
+    p.canopy(-31,11,6,3,5,"green_wool")
+    p.stock(-29,0,12,"wheat_seeds",8)
+    p.put(-28,0,12,"composter")
     # Orchard trail and irrigated allotments behind the inn.
     p.box(-16,-1,28,-12,-1,80,"gravel")
     p.box(-33,-1,69,-12,-1,73,"gravel")
@@ -391,6 +430,13 @@ def forge(p):
     p.put(18,0,22,"grindstone")
     p.put(19,0,24,"cauldron")
     p.stock(19,0,21,"iron_ingot",3)
+    # Street-facing hoist and an iron-bound coal bin.
+    p.box(17,5,22,17,5,26,"spruce_log")
+    p.box(15,5,24,17,5,24,BEAM)
+    p.box(15,3,24,15,4,24,"iron_bars")
+    p.put(15,2,24,LIGHT)
+    p.box(21,0,29,23,0,30,"coal_block")
+    p.box(21,0,28,23,0,28,"iron_bars")
     p.box(24,7,18,24,7,30,"spruce_log")
     for z in (21,27):
         p.put(24,6,z,LIGHT)
