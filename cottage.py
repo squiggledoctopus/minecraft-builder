@@ -148,7 +148,7 @@ def generate():
         put(x,5,2,"lantern")
 
     # Hanging greenery and carved knee braces beneath the eaves.
-    for x,z in ((-3,2),(8,2),(9,5),(17,5)):
+    for x,z in ((-3,2),(8,2),(8,5),(17,5)):
         put(x,7,z,"oak_log")
         put(x,6,z,stair(2,"spruce",True))
         put(x,5,z,LEAVES)

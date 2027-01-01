@@ -593,6 +593,8 @@ class StructureTests(unittest.TestCase):
         house = blocks("house")
         w = {(x-10,y,z-16): block for (x,y,z),block in house.items()}
         self.assertNotIn("sea_lantern",w.values())
+        pots = sum(line.startswith("structure load squiggle:pot_") for line in cottage.generate())
+        self.assertEqual(list(w.values()).count("flower_pot"), pots)
         self.assertEqual(w[4,0,13],"campfire")
         for x,z in [(3,13),(5,13),(4,14),(4,12)]:
             self.assertIn(w[x,0,z],("brick_block","iron_bars"))
