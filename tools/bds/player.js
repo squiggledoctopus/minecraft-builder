@@ -143,6 +143,7 @@ async function checkVillage(player, dimension) {
         player.runCommand("function village");
         for (let i=0;i<100 && !residents().length;i++) await system.waitTicks(5);
         await system.waitTicks(12);
+        console.warn("SQ_BDS_TOWN",residents().length,[[0,39,69],[-26,7,42],[25,-1,25],[31,0,47],[36,5,76],[0,2,43],[-31,0,69],[-18,0,78]].map(pos=>at(...pos)?.typeId).join(","));
         if (residents().length!==6) throw Error("Residents "+residents().length);
         for (const [x,y,z,id] of [[-31,0,69,"wheat"],[-18,0,78,"carrots"],[-34,8,47,"bed"],
             [26,0,20,"smithing_table"],[31,0,47,"smoker"],[20,0,75,"lectern"],[0,39,69,"gold_block"]]) {

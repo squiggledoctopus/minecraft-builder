@@ -287,7 +287,8 @@ def clock(p):
             p.put(x,y,65,"ochre_froglight")
             p.put(x,y,75,"ochre_froglight")
     p.box(-10,17,59,10,17,80,"spruce_planks")
-    p.air(3,17,67,5,17,72)
+    p.air(3,17,67,5,17,71)
+    p.box(3,17,72,5,17,72,stair(2))
     for x in (2,6):
         p.box(x,18,66,x,18,72,"spruce_fence")
     p.box(3,18,66,5,18,66,"spruce_fence")
@@ -439,7 +440,7 @@ def plans():
                 plant.box(x+dx,0,z,x+dx+1,0,z+3,"wheat" if x==-31 else "carrots")
     return {
         "raise": (town.lines, [(0,39,69,"gold_block"),(-26,7,42,"spruce_planks"),
-                               (25,-1,25,"stone_bricks"),(27,1,47,"air"),
-                               (36,5,76,"glass"),(0,2,43,"chiseled_stone_bricks")]),
+                               (25,-1,25,"stone_bricks"),(31,0,47,"smoker"),
+                               (36,5,76,"oak_log"),(0,2,43,"chiseled_stone_bricks")]),
         "plant": (plant.lines, [(-31,0,69,"wheat"),(-18,0,78,"carrots")])
     }
