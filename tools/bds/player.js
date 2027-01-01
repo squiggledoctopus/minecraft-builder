@@ -11,18 +11,18 @@ async function checkCottage(player, dimension, floor) {
     player.runCommand("function house");
     await system.waitTicks(40);
     for (const [x,y,z,id] of [[4,0,13,"campfire"],[4,0,12,"iron_bars"],[1,0,15,"crafting_table"],
-        [10,0,13,"spruce_slab"],[9,2,8,"lantern"],[14,4,14,"enchanting_table"],[4,4,6,"bed"],[5,4,6,"bed"],[10,1,2,"carrots"],[11,1,3,"wheat"],[6,5,14,"flower_pot"]]) {
+        [10,0,13,"spruce_slab"],[9,2,7,"lantern"],[14,6,14,"enchanting_table"],[4,6,6,"bed"],[5,6,6,"bed"],[10,1,2,"carrots"],[11,1,3,"wheat"],[6,7,16,"flower_pot"]]) {
         if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
     }
-    for (const pos of [[2,0,15],[0,0,15],[12,4,13]]) {
+    for (const pos of [[2,0,15],[0,0,15],[12,6,15]]) {
         const bag = at(...pos).getComponent("minecraft:inventory")?.container;
         if (!bag?.size) throw Error("Missing storage "+pos);
     }
     player.teleport({x:.5,y:floor,z:16.5});
     player.setGameMode(GameMode.Survival);
-    for (const [x,y,z] of [[7,0,7],[10,0,7],[10,4,12],[7,4,12],[7,4,9],
-                            [7,4,12],[11,4,12],[11,0,7],[7,0,7],[7,0,11],[4,0,11],
-                            [1,0,11],[1,0,14]]) {
+    for (const [x,y,z] of [[7,0,6],[10,0,6],[10,6,13],[7,6,13],[7,6,9],
+                            [7,6,13],[11,6,13],[11,0,6],[7,0,6],[7,0,11],[4,0,11],
+                            [-1,0,11],[-1,0,7],[-1,0,14],[1,0,14]]) {
         const target = {x:x-6.5,y:floor+y,z:z+16.5};
         player.moveToLocation(target);
         const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
@@ -557,10 +557,10 @@ world.afterEvents.worldLoad.subscribe(() => {
         let player;
         try {
             await manager.createTickingArea(id, {
-                dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 220, z: 36 }
+                dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 222, z: 36 }
             });
             dimension.getBlock({ x: 0, y: 199, z: 0 }).setType("minecraft:stone");
-            const read = () => [[-6,204,16], [0,199,25], [-3,204,22]].map(
+            const read = () => [[-6,206,16], [0,199,25], [-3,206,22]].map(
                 ([x,y,z]) => dimension.getBlock({ x,y,z }).typeId).join(",");
             if (world.getAllPlayers().length || read() !== "minecraft:air,minecraft:air,minecraft:air") {
                 throw Error("Expected empty site and no players");

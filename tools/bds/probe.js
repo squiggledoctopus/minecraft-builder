@@ -11,12 +11,12 @@ world.afterEvents.worldLoad.subscribe(() => {
         const id = "sq_bds_probe";
         try {
             await manager.createTickingArea(id, {
-                dimension, from: { x: -16, y: 197, z: 0 }, to: { x: 16, y: 220, z: 36 }
+                dimension, from: { x: -16, y: 197, z: 0 }, to: { x: 16, y: 222, z: 36 }
             });
             const samples = [
-                [{ x: -6, y: 204, z: 16 }, "minecraft:spruce_log"],
+                [{ x: -6, y: 206, z: 16 }, "minecraft:spruce_log"],
                 [{ x: 0, y: 199, z: 25 }, "minecraft:oak_planks"],
-                [{ x: -3, y: 204, z: 22 }, "minecraft:bed"]
+                [{ x: -3, y: 206, z: 22 }, "minecraft:bed"]
             ];
             const read = () => samples.map(([pos]) => dimension.getBlock(pos).typeId);
             const before = read();

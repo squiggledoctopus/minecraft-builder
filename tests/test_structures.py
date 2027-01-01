@@ -24,7 +24,7 @@ BOUNDS = {
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
     "parkour": ((3, 35), (-2, 23), (-5, 41)),
     "treehouse": ((-28, 28), (-2, 48), (3, 59)),
-    "house": ((1, 33), (-3, 20), (3, 36)),
+    "house": ((1, 33), (-3, 22), (3, 36)),
     "village": ((3, 43), (-2, 15), (3, 40)),
 }
 
@@ -612,20 +612,27 @@ class StructureTests(unittest.TestCase):
         for x in range(10,13):
             self.assertEqual(w[x,0,13],"spruce_slab")
         for x in (9,12):
-            self.assertEqual(w[x,2,8],"lantern")
-            self.assertEqual(w[x,2,9],"dark_oak_fence")
+            self.assertEqual(w[x,2,7],"lantern")
+            self.assertEqual(w[x,2,8],"dark_oak_fence")
+        for x,z in product((-2,-1,0),range(7,15)):
+            self.assertTrue(all(w[x,y,z]=="air" for y in range(4)))
+        for x,z in product((8,13),range(7,13)):
+            self.assertEqual(w[x,6,z],"spruce_fence")
+        self.assertEqual(w[7,5,9],"spruce_planks")
         # Treat rugs as walkable and the landing rail as impassable.
-        walk = reachable({p:"air" if b.endswith("_carpet") else b for p,b in w.items()}, (7,-1,0))
+        walk = reachable({p:"air" if b.endswith("_carpet") else "oak_fence" if b.endswith("_fence") else b for p,b in w.items()}, (7,-1,0))
         for x,block in [(0,"furnace"),(1,"crafting_table"),(2,"chest")]:
             self.assertEqual(w[x,0,15],block)
             self.assertIn((x,-1,14),walk)
+        for i in range(6):
+            self.assertIn((19,i,i-4),walk)
         for x in (10,11):
-            for i in range(4):
-                self.assertIn((x,i,8+i),walk)
+            for i in range(6):
+                self.assertIn((x,i,7+i),walk)
                 # Moving uphill needs clearance above the trailing edge too.
-                self.assertEqual(w[x,i+3,8+i],"air")
-            self.assertIn((x,3,12),walk)
-        for pos in [(1,3,1),(13,3,4),(19,3,2),(14,3,8),(4,3,8),(5,3,8),(11,3,13),(7,-1,13),(4,-1,10)]:
+                self.assertEqual(w[x,i+3,7+i],"air")
+            self.assertIn((x,5,13),walk)
+        for pos in [(1,5,1),(13,5,4),(19,5,2),(14,5,8),(4,5,8),(5,5,8),(11,5,13),(14,5,6),(7,-1,13),(4,-1,10)]:
             self.assertIn(pos,walk)
 
     def test_cottage_shell_and_stairs(self):
@@ -680,7 +687,7 @@ class StructureTests(unittest.TestCase):
     def test_bed_pairs_and_access(self):
         # Left pillow in each template, including all four cottage offsets.
         rooms = {
-            "house": [(14, 4, 22)],
+            "house": [(14, 6, 22)],
             "village": [(7, 4, 11), (33, 4, 11), (7, 4, 30), (33, 4, 30)],
             "skyscraper": [(8, 36, 8), (8, 42, 8)],
             "treehouse": [(-21,9,29),(19,18,29),(-1,27,9)],

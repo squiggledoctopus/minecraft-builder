@@ -26,52 +26,58 @@ def generate():
     def flower(x, y, z, plant="poppy"):
         lines.append(f"structure load squiggle:pot_{plant} {point(x,y,z)}")
 
-    fill(-9,0,-13,23,20,20,"air")
+    fill(-9,0,-13,23,22,20,"air")
     fill(-9,-1,-13,23,-1,20,"grass_block")
-    fill(-2,-3,5,15,2,16,"stone_bricks")
-    fill(-1,-1,6,14,-1,15,"oak_planks")
-    fill(-1,0,6,14,2,15,"air")
-    for x in (-2,2,6,8,12,15):
+    fill(-4,-3,5,15,4,16,"stone_bricks")
+    fill(-3,-1,6,14,-1,15,"oak_planks")
+    fill(-3,0,6,14,4,15,"air")
+    for x in (-4,2,6,8,12,15):
         for z in (5,16):
-            fill(x,0,z,x,2,z,"spruce_log")
+            fill(x,0,z,x,4,z,"spruce_log")
             put(x,0,z,"chiseled_stone_bricks")
-    for x in (-1,3,9,13):
+    for x in (-2,3,9,13):
         for z in (5,16):
-            fill(x,1,z,x+1,2,z,"glass")
-    for x in (-2,15):
+            fill(x,1,z,x+1,4,z,"glass")
+    for x in (-4,15):
         for z in (7,11,14):
-            fill(x,1,z,x,2,z+1,"glass")
+            fill(x,1,z,x,4,z+1,"glass")
             put(x,0,z,"mossy_stone_bricks")
-    fill(7,0,5,7,2,5,"air")
+    fill(7,0,5,7,3,5,"air")
+
+    fill(6,4,5,8,4,5,BEAM)
 
     # Jettied sleeping wing and recessed library. The gallery joins both.
     for left,right,front in ((-3,8,3),(8,17,6)):
-        fill(left,3,front,right,3,17,"spruce_planks")
-        fill(left,4,front,right,8,17,"white_terracotta")
-        fill(left+1,4,front+1,right-1,8,16,"air")
+        fill(left,5,front,right,5,17,"spruce_planks")
+        fill(left,6,front,right,10,17,"white_terracotta")
+        fill(left+1,6,front+1,right-1,10,16,"air")
         for z in (front,17):
-            fill(left,3,z,right,3,z,BEAM)
-            fill(left,8,z,right,8,z,BEAM)
+            fill(left,5,z,right,5,z,BEAM)
+            fill(left,10,z,right,10,z,BEAM)
             for x in (left,left+4,right-4,right):
-                fill(x,4,z,x,7,z,"oak_log")
+                fill(x,6,z,x,9,z,"oak_log")
             for x in (left+1,right-3):
-                fill(x,5,z,x+2,6,z,"glass")
+                fill(x,7,z,x+2,8,z,"glass")
+                if z == 6 and x == 14:  # Double doorway to the terrace.
+                    continue
                 outside = z-1 if z == front else z+1
-                fill(x,4,outside,x+2,4,outside,"spruce_planks")
-                flower(x,5,outside)
-                flower(x+2,5,outside,"cornflower")
-    fill(8,4,8,8,7,15,"air")
+                fill(x,6,outside,x+2,6,outside,"spruce_planks")
+                flower(x,7,outside)
+                flower(x+2,7,outside,"cornflower")
+    fill(8,6,8,8,9,15,"air")
+    fill(-5,5,5,-4,5,16,"spruce_planks")
     for x in (-3,17):
         for z in (8,13):
-            fill(x,4,z,x,7,z,"oak_log")
-            fill(x,5,z+1,x,6,z+3,"glass")
+            fill(x,6,z,x,9,z,"oak_log")
+            fill(x,7,z+1,x,8,z+3,"glass")
         for z in (7,12,16):
-            outside = x+1 if x>0 else x-1
-            fill(outside,-2,z,outside,1,z,"stone_bricks")
-            put(outside,2,z,stair(1 if x>0 else 0,"stone_brick",True))
-            put(outside,3,z,"oak_log")
+            outside = x+1 if x>0 else x-2
+            fill(outside,-2,z,outside,3,z,"stone_bricks")
+            put(outside,4,z,stair(1 if x>0 else 0,"stone_brick",True))
+            put(outside,5,z,"oak_log")
+
     # Steep tiled roofs with swept wooden verges and projecting finials.
-    for centre,radius,start,base in ((2,6,1,9),(13,5,4,8)):
+    for centre,radius,start,base in ((2,6,1,11),(13,5,4,10)):
         for side in (-1,1):
             for d in range(1,radius+1):
                 x = centre+side*d
@@ -80,8 +86,8 @@ def generate():
                 fill(x,y-1,start,x,y-1,19,"deepslate_tiles")
                 fill(x,y,start,x,y,19,stair(uphill,"dark_oak"))
                 for z,wall in ((start,start+2),(19,17)):
-                    if y>10:
-                        fill(x,9,wall,x,y-2,wall,"white_terracotta")
+                    if y>12:
+                        fill(x,11,wall,x,y-2,wall,"white_terracotta")
                     put(x,y,z,stair(uphill))
                     put(x,y-1,z,stair(uphill,"spruce",True))
                     put(x,y-1,wall,"spruce_log")
@@ -91,36 +97,36 @@ def generate():
         peak = base+radius
         fill(centre,peak,start-1,centre,peak,20,"dark_oak_planks")
         for z,wall in ((start-1,start+2),(20,17)):
-            fill(centre,8,wall,centre,peak-1,wall,"spruce_log")
+            fill(centre,10,wall,centre,peak-1,wall,"spruce_log")
             fill(centre,peak+1,z,centre,peak+2,z,"spruce_fence")
             put(centre,peak-1,z,LIGHT)
             for x in (centre-1,centre+1):
-                fill(x,9,wall,x,10,wall,"glass")
-            fill(centre-2,8,wall,centre+2,8,wall,BEAM)
+                fill(x,11,wall,x,12,wall,"glass")
+            fill(centre-2,10,wall,centre+2,10,wall,BEAM)
     # Cross gable over the valley prevents a slot between the two roofs.
     for d in range(-4,5):
-        y = 13-abs(d)
-        fill(6,8,12+d,10,y,12+d,"deepslate_tiles")
-    fill(7,8,9,9,9,15,"air")
-    fill(8,8,8,8,8,8,"spruce_log")
-    fill(8,8,16,8,8,17,"spruce_log")
+        y = 15-abs(d)
+        fill(6,10,12+d,10,y,12+d,"deepslate_tiles")
+    fill(7,10,9,9,11,15,"air")
+    fill(8,10,8,8,10,8,"spruce_log")
+    fill(8,10,16,8,10,17,"spruce_log")
 
     # Wrap the front gallery around a colonnaded porch.
-    fill(-3,3,0,8,3,2,"spruce_planks")
-    fill(-3,4,0,8,4,0,"spruce_fence")
+    fill(-3,5,0,8,5,2,"spruce_planks")
+    fill(-3,6,0,8,6,0,"spruce_fence")
     for x in (-3,1,5,8):
         fill(x,-2,0,x,0,0,"stone_bricks")
-        fill(x,1,0,x,3,0,"oak_log")
-        put(x,4,0,"spruce_log")
-        put(x,5,0,"lantern")
+        fill(x,1,0,x,5,0,"oak_log")
+        put(x,6,0,"spruce_log")
+        put(x,7,0,"lantern")
         for dx in (-1,1):
-            put(x+dx,2,0,stair(int(dx>0),"spruce",True))
+            put(x+dx,4,0,stair(int(dx>0),"spruce",True))
     for x in (-3,8):
-        fill(x,4,1,x,4,2,"spruce_fence")
-    fill(1,4,3,2,6,3,"air")
+        fill(x,6,1,x,6,2,"spruce_fence")
+    fill(1,6,3,2,8,3,"air")
     for x in (6,8):
-        fill(x,0,4,x,2,4,"oak_log")
-        put(x,2,3,LIGHT)
+        fill(x,0,4,x,4,4,"oak_log")
+        put(x,4,3,LIGHT)
     fill(6,-1,-13,8,-1,5,"cobblestone")
     fill(7,-1,-13,7,-1,5,"andesite")
     fill(-3,-1,0,5,-1,4,"spruce_planks")
@@ -128,42 +134,42 @@ def generate():
     put(2,0,3,"barrel")
     flower(2,1,3)
     # Raised east terrace with its own stair and a sheltered return to the hall.
-    fill(13,-2,2,21,2,5,"stone_bricks")
-    fill(13,3,2,21,3,5,"oak_planks")
-    fill(13,4,2,17,4,2,"spruce_fence")
-    fill(12,3,2,12,3,5,"spruce_planks")
-    put(12,4,2,"spruce_fence")
-    fill(12,4,3,12,4,5,"spruce_fence")
-    fill(21,4,2,21,4,5,"spruce_fence")
-    fill(18,4,5,20,4,5,"spruce_fence")
-    fill(13,4,6,13,6,6,"air")
-    for i in range(4):
-        fill(18,-1,i-2,20,i-1,i-2,"stone_bricks")
-        fill(18,i,i-2,20,i,i-2,stair(2,"stone_brick"))
+    fill(13,-2,2,21,4,5,"stone_bricks")
+    fill(13,5,2,21,5,5,"oak_planks")
+    fill(13,6,2,17,6,2,"spruce_fence")
+    fill(12,5,2,12,5,5,"spruce_planks")
+    put(12,6,2,"spruce_fence")
+    fill(12,6,3,12,6,5,"spruce_fence")
+    fill(21,6,2,21,6,5,"spruce_fence")
+    fill(18,6,5,20,6,5,"spruce_fence")
+    fill(14,6,6,15,8,6,"air")
+    for i in range(6):
+        fill(18,-1,i-4,20,i-1,i-4,"stone_bricks")
+        fill(18,i,i-4,20,i,i-4,stair(2,"stone_brick"))
         for x in (17,21):
-            fill(x,-1,i-2,x,i,i-2,"stone_bricks")
-            put(x,i+1,i-2,"spruce_fence")
+            fill(x,-1,i-4,x,i,i-4,"stone_bricks")
+            put(x,i+1,i-4,"spruce_fence")
     for x in (13,17,21):
-        put(x,4,2,"oak_log")
-        put(x,5,2,"lantern")
+        put(x,6,2,"oak_log")
+        put(x,7,2,"lantern")
 
     # Hanging greenery and carved knee braces beneath the eaves.
     for x,z in ((-3,2),(8,2),(8,5),(17,5)):
-        put(x,7,z,"oak_log")
-        put(x,6,z,stair(2,"spruce",True))
-        put(x,5,z,LEAVES)
+        put(x,9,z,"oak_log")
+        put(x,8,z,stair(2,"spruce",True))
+        put(x,7,z,LEAVES)
     for x in (-2,5,15):
-        put(x,8,2 if x<8 else 5,BEAM)
+        put(x,10,2 if x<8 else 5,BEAM)
     for x,z in ((-3,4),(14,1),(15,1),(16,1),(-1,17),(14,17)):
         put(x,0,z,LEAVES)
     fill(14,1,1,15,1,1,LEAVES)
     for x in (14,16,20):
-        fill(x,0,2,x,2,2,"chiseled_stone_bricks")
+        fill(x,0,2,x,4,2,"chiseled_stone_bricks")
 
     # Open the stair hall through both storeys. Dark strings frame pale treads.
-    fill(9,3,8,12,3,11,"air")
-    for i in range(4):
-        z = 8+i
+    fill(9,5,7,12,5,12,"air")
+    for i in range(6):
+        z = 7+i
         fill(10,i,z,11,i,z,stair(2))
         if i:
             fill(10,i-1,z,11,i-1,z,stair(3,"dark_oak",True))
@@ -173,40 +179,41 @@ def generate():
                 put(x,i-1,z,stair(3,"dark_oak",True))
             put(x,i+1,z,"dark_oak_fence")
     for x in (9,12):
-        for y,z in ((0,8),(3,11)):
+        for y,z in ((0,7),(5,12)):
             fill(x,y,z,x,y+1,z,"stripped_spruce_log")
             put(x,y+2,z,"lantern")
     for x in (8,13):
-        fill(x,4,8,x,4,11,"spruce_fence")
-    fill(9,4,7,12,4,7,"spruce_fence")
+        fill(x,6,7,x,6,12,"spruce_fence")
+
 
     # A suspended brass lantern wheel visible from the vestibule and landing.
     for z in (7,12,16):
-        fill(-3,8,z,17,8,z,BEAM)
-    fill(10,8,7,10,8,12,"spruce_log")
-    put(10,7,9,"ochre_froglight")
+        fill(-3,10,z,17,10,z,BEAM)
+    fill(10,10,7,10,10,12,"spruce_log")
+    put(10,9,9,"ochre_froglight")
     for x,z in ((9,9),(11,9),(10,8),(10,10)):
-        put(x,7,z,"dark_oak_fence")
-        put(x,6,z,LIGHT)
+        put(x,9,z,"dark_oak_fence")
+        put(x,8,z,LIGHT)
     for x,z in ((0,7),(0,12),(6,12),(14,7),(14,12)):
-        put(x,7,z,"spruce_fence")
-        put(x,6,z,LIGHT)
+        put(x,9,z,"spruce_fence")
+        put(x,8,z,LIGHT)
     for x,z in ((0,8),(0,14),(6,8),(6,14),(13,8),(10,13),(12,13)):
-        put(x,2,z,LIGHT)
+        put(x,4,z,LIGHT)
 
     # Brick chimney, limestone belts, corbelled crown and two chimney pots.
-    fill(3,0,13,5,3,14,"brick_block")
-    fill(4,4,13,5,17,14,"brick_block")
-    for y in (4,8,14,17):
+    fill(3,0,13,5,5,14,"brick_block")
+    fill(4,6,13,5,19,14,"brick_block")
+    for y in (6,10,16,19):
         fill(4,y,13,5,y,14,"stone_bricks")
-    fill(3,18,12,6,18,15,"stone_bricks")
+    fill(3,20,12,6,20,15,"stone_bricks")
     for x in (4,5):
-        put(x,19,13,"campfire")
-        put(x,20,13,"stone_brick_slab")
+        put(x,21,13,"campfire")
+        put(x,22,13,"stone_brick_slab")
     fill(4,0,13,4,1,13,"air")
     put(4,-1,13,"stone_bricks")
     put(4,0,13,"campfire")
     fill(4,0,12,4,1,12,"iron_bars")
+
     # A carved mantel with stone jambs. Keep the screen and flue continuous.
     for x in (3,5):
         put(x,0,12,"chiseled_stone_bricks")
@@ -217,24 +224,24 @@ def generate():
         put(x,0,13,"bookshelf")
         flower(x,1,13)
     # Scullery with a tiled floor, copper backsplash and a serving counter.
-    fill(-1,-1,11,1,-1,15,"polished_andesite")
-    for x in range(-1,2):
-        for z in range(11,16):
+    fill(-3,-1,7,1,-1,15,"polished_andesite")
+    for x in range(-3,2):
+        for z in range(7,16):
             if (x+z)%2:
                 put(x,-1,z,"smooth_stone")
-    fill(-1,0,7,-1,0,15,"spruce_planks")
-    fill(0,0,15,2,0,15,"spruce_planks")
-    put(-1,0,11,"smoker")
-    put(-1,0,9,"barrel")
-    put(-1,0,13,"cauldron")
+    fill(-3,0,7,-3,0,15,"spruce_planks")
+    fill(-2,0,15,2,0,15,"spruce_planks")
+    put(-3,0,11,"smoker")
+    put(-3,0,9,"barrel")
+    put(-3,0,13,"cauldron")
     put(0,0,15,"furnace"+NORTH)
     put(1,0,15,"crafting_table")
     put(2,0,15,"chest"+NORTH)
     put(0,1,15,"cut_copper")
     put(0,2,15,stair(2,"stone_brick",True))
-    flower(-1,1,7)
-    flower(-1,1,14,"cornflower")
-    put(-1,1,10,"cake")
+    flower(-3,1,7)
+    flower(-3,1,14,"cornflower")
+    put(-3,1,10,"cake")
 
     # Fireside seating and woven diamond rug.
     for x in range(2,7):
@@ -272,60 +279,59 @@ def generate():
 
     # Four-poster suite. A fine border around the fabric canopy, hanging
     # bedside lamps and a pair of pierced timber screens frame the bed.
-    fill(4,4,5,5,5,5,"stripped_spruce_log")
+    fill(4,6,5,5,7,5,"stripped_spruce_log")
     for x in (3,6):
-        fill(x,4,5,x,6,5,"oak_log")
-        fill(x,4,7,x,6,7,"dark_oak_fence")
-        fill(x,7,5,x,7,7,"dark_oak_slab")
-    fill(4,7,5,5,7,7,"red_wool")
+        fill(x,6,5,x,8,5,"oak_log")
+        fill(x,6,7,x,8,7,"dark_oak_fence")
+        fill(x,9,5,x,9,7,"dark_oak_slab")
+    fill(4,9,5,5,9,7,"red_wool")
     for x in (2,7):
-        put(x,4,6,"barrel")
-        put(x,5,6,"lantern")
-    lines.append("structure load squiggle:beds_north "+point(4,4,6))
+        put(x,6,6,"barrel")
+        put(x,7,6,"lantern")
+    lines.append("structure load squiggle:beds_north "+point(4,6,6))
     for x in range(2,7):
         for z in range(9,12):
             if (x,z)==(6,10):
                 continue
-            put(x,4,z,"orange_carpet" if x==4 or z==10 else "red_carpet")
+            put(x,6,z,"orange_carpet" if x==4 or z==10 else "red_carpet")
     for x in (1,6):
-        fill(x,4,10,x,5,10,"bookshelf")
-        put(x,6,10,"spruce_fence")
-        put(x,7,10,"spruce_log")
-    fill(1,8,10,6,8,10,BEAM)
-    fill(-2,4,8,-2,4,11,stair(1))
-    put(-2,4,12,"jukebox")
+        fill(x,6,10,x,7,10,"bookshelf")
+        put(x,8,10,"spruce_fence")
+        put(x,9,10,"spruce_log")
+    fill(1,10,10,6,10,10,BEAM)
+    fill(-2,6,8,-2,6,11,stair(1))
+    put(-2,6,12,"jukebox")
     # Garden conservatory beneath the high gable.
     for x in (-2,2):
-        put(x,4,15,"barrel")
-        fill(x,5,15,x,6,15,LEAVES)
-        put(x,8,15,"spruce_log")
-        put(x,7,15,'cave_vines_head_with_berries ["growing_plant_age"=25]')
-    fill(-1,4,16,1,4,16,stair(2))
-    fill(-1,4,14,1,4,14,"spruce_slab")
-    fill(6,4,14,7,4,14,"spruce_planks")
-    flower(6,5,14,"cornflower")
-    put(7,4,15,"bookshelf")
-    put(7,4,16,stair(2))
+        put(x,6,15,"barrel")
+        fill(x,7,15,x,8,15,LEAVES)
+        put(x,10,15,"spruce_log")
+        put(x,9,15,'cave_vines_head_with_berries ["growing_plant_age"=25]')
+    fill(-1,6,16,1,6,16,stair(2))
+    fill(-1,6,14,1,6,14,"spruce_slab")
+    fill(6,6,16,7,6,16,"spruce_planks")
+    flower(6,7,16,"cornflower")
+    put(7,6,15,stair(3))
 
     # Moon library. A luminous crescent in a lapis field over the book stacks
     # is the first thing visible as the player comes up through the stairwell.
-    put(12,4,13,"barrel")
-    fill(9,4,16,16,5,16,"bookshelf")
+    put(12,6,15,"barrel")
+    fill(9,6,16,16,7,16,"bookshelf")
     for x in (9,16):
-        fill(x,6,16,x,7,16,"bookshelf")
-        fill(x,4,14,x,5,15,"bookshelf")
-        put(x,6,14,"lantern")
-    for y,row in enumerate(("..oo..",".oo..*",".o....",".oo..*","..oo.."),5):
+        fill(x,8,16,x,9,16,"bookshelf")
+        fill(x,6,15,x,7,15,"bookshelf")
+        put(x,8,15,"lantern")
+    for y,row in enumerate(("..oo..",".oo..*",".o....",".oo..*","..oo.."),7):
         for x,symbol in enumerate(row,10):
-            if (x,y)==(10,9):  # Leave the roof lining intact.
+            if (x,y)==(10,11):  # Leave the roof lining intact.
                 continue
             put(x,y,16,{".":"blue_terracotta","o":"pearlescent_froglight",
                          "*":"ochre_froglight"}[symbol])
-    fill(12,10,16,14,10,16,BEAM)
-    fill(13,4,9,15,4,12,"cyan_carpet")
-    fill(16,4,9,16,4,12,stair(0))
-    put(14,4,14,"enchanting_table")
-    put(14,4,11,"lectern")
+    fill(12,12,16,14,12,16,BEAM)
+    fill(14,6,9,15,6,12,"cyan_carpet")
+    fill(16,6,9,16,6,12,stair(0))
+    put(14,6,14,"enchanting_table")
+    put(15,6,11,"lectern")
 
 
     # Hedged kitchen garden, flowering orchard and approach lamps.
@@ -335,13 +341,13 @@ def generate():
     fill(10,1,2,10,1,3,"carrots")
     fill(11,1,3,12,1,3,"wheat")
     put(12,1,2,"carrots")
-    for x,z in ((-5,-4),(16,-8),(-6,13),(20,15)):
+    for x,z in ((-5,-4),(16,-8),(-7,13),(20,15)):
         fill(x,0,z,x,4,z,"oak_log")
         fill(x-2,3,z-1,x+2,4,z+1,LEAVES)
         fill(x-1,3,z-2,x+1,4,z+2,LEAVES)
         fill(x-1,5,z-1,x+1,5,z+1,LEAVES)
         put(x,6,z,LEAVES)
-    for x,z in ((1,-3),(12,-4),(-5,5),(21,10),(4,-10),(10,-11),(-1,19)):
+    for x,z in ((1,-3),(12,-4),(-7,5),(21,10),(4,-10),(10,-11),(-1,19)):
         fill(x-2,0,z,x+1,0,z,LEAVES)
         put(x,1,z,LEAVES)
         for dx,plant in enumerate(("poppy","oxeye_daisy","cornflower")):
