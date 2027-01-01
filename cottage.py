@@ -320,6 +320,7 @@ def generate():
     fill(1,10,10,6,10,10,BEAM)
     fill(-2,6,8,-2,6,11,stair(1))
     put(-2,6,12,"jukebox")
+    put(-2,6,13,"barrel")
     # Garden conservatory beneath the high gable.
     for x in (-2,2):
         put(x,6,21,"barrel")
@@ -376,4 +377,22 @@ def generate():
             put(x,0,z,"stone_bricks")
             put(x,1,z,"spruce_fence")
             put(x,2,z,"lantern")
+    # Stock once at construction. Keep most slots available for the player.
+    supplies = {
+        (2,0,3): (("iron_hoe",1), ("wheat_seeds",8), ("bone_meal",6)),
+        (-3,0,9): (("potato",4), ("carrot",4)),
+        (-1,0,21): (("bread",4), ("apple",3), ("honey_bottle",2)),
+        (1,0,11): (("coal",6), ("torch",8)),
+        (8,0,21): (("pumpkin_pie",2),),
+        (14,0,21): (("cookie",6),),
+        (2,6,6): (("compass",1), ("clock",1)),
+        (7,6,6): (("spyglass",1), ("emerald",3)),
+        (-2,6,13): (("music_disc_cat",1), ("music_disc_blocks",1)),
+        (-2,6,21): (("shears",1), ("flower_pot",2)),
+        (2,6,21): (("golden_apple",1),),
+        (12,6,21): (("book",3), ("lapis_lazuli",9), ("experience_bottle",3)),
+    }
+    for position, items in supplies.items():
+        for slot, (item, count) in enumerate(items, start=12):
+            lines.append(f"replaceitem block {point(*position)} slot.container {slot} minecraft:{item} {count}")
     return lines

@@ -15,10 +15,22 @@ async function checkCottage(player, dimension, floor) {
         [10,1,2,"carrots"],[11,1,3,"wheat"],[6,7,22,"flower_pot"]]) {
         if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
     }
-    for (const pos of [[-1,0,21],[0,0,21],[12,6,21]]) {
-        const bag = at(...pos).getComponent("minecraft:inventory")?.container;
-        if (!bag?.size) throw Error("Missing storage "+pos);
+    for (const [x,y,z,items] of [
+        [2,0,3,["iron_hoe","wheat_seeds","bone_meal"]],[-3,0,9,["potato","carrot"]],
+        [-1,0,21,["bread","apple","honey_bottle"]],[1,0,11,["coal","torch"]],
+        [8,0,21,["pumpkin_pie"]],[14,0,21,["cookie"]],[2,6,6,["compass","clock"]],
+        [7,6,6,["spyglass","emerald"]],[-2,6,13,["music_disc_cat","music_disc_blocks"]],
+        [-2,6,21,["shears","flower_pot"]],[2,6,21,["golden_apple"]],
+        [12,6,21,["book","lapis_lazuli","experience_bottle"]]
+    ]) {
+        const bag = at(x,y,z).getComponent("minecraft:inventory")?.container;
+        for (const [index,item] of items.entries()) {
+            if (bag?.getItem(12+index)?.typeId !== "minecraft:"+item)
+                throw Error("Missing cottage supply "+item+" at "+[x,y,z]);
+        }
     }
+    if (!at(0,0,21).getComponent("minecraft:inventory")?.container?.size) throw Error("Missing furnace");
+    console.warn("SQ_BDS_STOCK",floor,"all cottage supplies present");
     player.setGameMode(GameMode.Survival);
     for (const [left,y,z] of [[1,6,3],[14,6,6],[7,0,5]]) {
         player.teleport({x:left-6,y:floor+y,z:z+14.5},{rotation:{x:0,y:0}});

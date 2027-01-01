@@ -69,6 +69,10 @@ def blocks(name, origin=(0, 0, 0), source=None):
                 raise ValueError(line)
             world.update(blocks(parts[7], point(parts[2:5])))
             continue
+        if parts[:2] == ["replaceitem", "block"]:
+            if world.get(point(parts[2:5])) not in ("barrel", "chest"):
+                raise ValueError(line)
+            continue
         if parts[0] not in ("fill", "setblock"):
             raise ValueError(line)
         start = point(parts[1:4])
@@ -590,6 +594,27 @@ class StructureTests(unittest.TestCase):
                 for pos in destinations:
                     self.assertIn(pos, visited, f"{name} cannot reach {pos}")
         self.assertEqual(list(blocks("village").values()).count("crafting_table"), 4)
+
+    def test_cottage_supplies_rotate_with_storage(self):
+        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
+            lines = pack.read("functions/house.mcfunction").decode().splitlines()
+        for yaw, dx, dz in ((0,0,1),(90,-1,0),(180,0,-1),(-90,1,0)):
+            selected = dispatch(lines, yaw)
+            world = blocks("house", source="\n".join(selected))
+            stock = {}
+            for line in selected:
+                if not line.startswith("replaceitem "):
+                    continue
+                args = line.split()
+                x,y,z = (int(v[1:] or 0) for v in args[2:5])
+                key = (x*dz-z*dx,y,x*dx+z*dz,int(args[6]))
+                self.assertNotIn(key,stock)
+                stock[key] = args[7:]
+            self.assertEqual(len({k[:3] for k in stock}),
+                             sum(b in ("barrel","chest") for b in world.values()))
+            if yaw == 0:
+                reference = stock
+            self.assertEqual(stock,reference)
 
     def test_public_house_rooms(self):
         house = blocks("house")

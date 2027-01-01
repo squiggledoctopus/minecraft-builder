@@ -76,6 +76,8 @@ def parse_commands(path, lines, offset=(0, 0, 0)):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
         elif len(parts) == 6 and parts[:2] == ["structure", "load"] and (parts[2] == "squiggle:beds_north" or parts[2] in POTS or parts[2] in DOORS):
             yield parts, offset
+        elif len(parts) == 9 and parts[:2] == ["replaceitem", "block"] and parts[5] == "slot.container":
+            yield parts, offset
         elif parts[0] in ("fill", "setblock"):
             yield parts, offset
         else:
@@ -168,6 +170,9 @@ def oriented(name, command, direction):
             raise ValueError(f"{name} crosses the player's position")
         return dx * forward + dz * left, y + oy, dz * forward - dx * left
 
+    if parts[0] == "replaceitem":
+        pos = transform(parts[2:5])
+        return " ".join([*parts[:2], *(f"~{n}" for n in pos), *parts[5:]])
     if parts[0] == "structure":
         if parts[2] in DOORS:
             pos = " ".join(f"~{n}" for n in transform(parts[3:]))
