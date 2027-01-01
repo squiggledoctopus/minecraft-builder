@@ -136,6 +136,10 @@ class BuilderTests(unittest.TestCase):
 
     def test_release_gallery(self):
         expected = {
+            "rollercoaster": ["rollercoaster-entrance", "rollercoaster-overview"],
+            "ufo": ["ufo-crash", "ufo-mothership"],
+            "volcano": ["volcano-night", "volcano-crater"],
+            "bridge": ["bridge"],
             "arena": ["arena-exterior"], "maze": ["maze-overview"],
             "dungeon": ["dungeon-prison", "dungeon-guardian"],
             "atlantis": ["atlantis-exterior", "atlantis-interior"],
