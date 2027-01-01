@@ -53,20 +53,34 @@ async function checkMaze(player, dim) {
     player.runCommand("function maze");
     await system.waitTicks(160);
     const at = (x,y,z) => dim.getBlock({x,y:200+y,z})?.typeId;
+    const results=[];
     for (const [sign,z] of [[-1,12],[1,12],[-1,74],[1,74]]) {
         player.teleport({x:sign*26+.5,y:204,z:z-1.5});
         await system.waitTicks(30);
         const x = sign*(at(sign*31,1,z)==="minecraft:lever" ? 31 : 21);
         player.teleport({x:x+2*sign+.5,y:200,z:z-.5});
         await system.waitTicks(90);
-        const read = () => [-6,-3,3,6].map(i=>at(i,2,50)?.slice(10)??"missing").join(",");
-        console.warn("SQ_BDS_BEFORE",x,z,at(x,1,z),at(x,2,z+1),read());
-        const ok = player.interactWithBlock({x,y:201,z});
+        const chunks = () => [-6,0,6].map(a=>+dim.isChunkLoaded({x:a,y:202,z:50})).join("");
+        const lever = {x,y:201,z};
+        const before = chunks();
+        const ok = player.interactWithBlock(lever);
         await system.waitTicks(12);
-        console.warn("SQ_BDS_AFTER",ok,at(x,2,z+1),read());
+        const first = at(x,2,z+1);
+        let retry = "-";
+        if (first!=="minecraft:sea_lantern") {
+            const manager = world.tickingAreaManager;
+            await manager.createTickingArea("gate",{dimension:dim,from:{x:-6,y:200,z:41},to:{x:6,y:206,z:51}});
+            await system.waitTicks(10);
+            player.interactWithBlock(lever);
+            await system.waitTicks(12);
+            retry = chunks()+" "+at(x,2,z+1);
+            manager.removeTickingArea("gate");
+        }
+        results.push([x,z,before,ok,first,retry]);
     }
     player.teleport({x:.5,y:200,z:48.5});
     await system.waitTicks(20);
+    for(const result of results) console.warn("SQ_BDS_COMPARE",...result);
     console.warn("SQ_BDS_GATE",at(0,1,51));
 }
 
