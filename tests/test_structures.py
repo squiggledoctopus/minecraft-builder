@@ -625,6 +625,9 @@ class StructureTests(unittest.TestCase):
         for x,z in product((8,13),range(11,18)):
             self.assertEqual(w[x,6,z],"spruce_fence")
         self.assertEqual(w[7,5,9],"spruce_planks")
+        for x,y,z in ((6,4,3),(9,4,3),(1,2,17),(7,2,17)):
+            self.assertEqual(w[x,y,z],"lantern")
+            self.assertIn(w[x,y+1,z],("oak_log","dark_oak_planks"))
         # Treat rugs as walkable and the landing rail as impassable.
         walk = reachable({p:"air" if b=="spruce_door" or b.endswith("_carpet") else "oak_fence" if b.endswith("_fence") else b for p,b in w.items()}, (7,-1,0))
         for x,block in [(0,"furnace"),(1,"crafting_table"),(-1,"chest")]:

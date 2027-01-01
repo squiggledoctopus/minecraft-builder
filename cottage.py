@@ -126,6 +126,7 @@ def generate():
     for x in (-3,8):
         fill(x,6,1,x,6,2,"spruce_fence")
     fill(1,6,3,2,8,3,"air")
+    fill(9,5,3,9,5,6,"oak_log")
     for x in (6,9):
         fill(x,0,4,x,4,4,"oak_log")
         put(x,4,3,LIGHT)
@@ -228,7 +229,7 @@ def generate():
         put(x,2,18,stair(int(x==2),"stone_brick",True))
         put(x,4,17,stair(int(x==6),"stone_brick"))
     for x in (1,7):
-        put(x,3,17,stair(int(x==7),"dark_oak",True))
+        put(x,3,17,"dark_oak_planks")
         put(x,2,17,LIGHT)
         put(x,0,19,"bookshelf")
         flower(x,1,19)

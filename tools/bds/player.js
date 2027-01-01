@@ -15,7 +15,7 @@ async function checkCottage(player, dimension, floor) {
         [10,1,2,"carrots"],[11,1,3,"wheat"],[6,7,22,"flower_pot"]]) {
         if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
     }
-    for (const pos of [[ -1,0,21],[0,0,21],[12,6,21]]) {
+    for (const pos of [[-1,0,21],[0,0,21],[12,6,21]]) {
         const bag = at(...pos).getComponent("minecraft:inventory")?.container;
         if (!bag?.size) throw Error("Missing storage "+pos);
     }
@@ -598,7 +598,10 @@ world.afterEvents.worldLoad.subscribe(() => {
                 await checkLadders(player, dimension);
                 return;
             }
-            const ground = dimension.getTopmostBlock({x:0,z:0},190).location.y+1;
+            // The cottage requires a dry site. Ocean seeds can return the seabed.
+            const surface = dimension.getTopmostBlock({x:0,z:0},190).location.y+1;
+            const ground = Math.max(64, surface);
+            console.warn("SQ_BDS_SITE",surface,ground);
             dimension.getBlock({x:0,y:ground-1,z:0}).setType("minecraft:stone");
             await checkCottage(player,dimension,ground);
             dimension.runCommand("fill -16 199 0 16 199 42 grass_block");
