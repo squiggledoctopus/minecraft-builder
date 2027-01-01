@@ -162,6 +162,11 @@ export function construction(system, world) {
                 stage = "furnishing";
                 spec.furnish(site.at, plan);
             }
+            if (spec.arrivalPitch !== undefined && Math.floor(player.location.x) === site.origin[0] &&
+                Math.floor(player.location.z) === site.origin[2]) {
+                const yaw = ["south","west","north","east"].indexOf(site.heading)*90;
+                player.setRotation({x:spec.arrivalPitch,y:yaw});
+            }
             player.sendMessage("Squiggle Builds: " + spec.name + " complete! " + spec.hint);
             debug("Function returned after " + (system.currentTick-start) + " ticks");
         } catch (error) {

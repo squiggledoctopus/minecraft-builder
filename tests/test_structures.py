@@ -10,6 +10,7 @@ from bed_reader import expand_beds
 import bridge
 import cottage
 import village
+import castle
 import pyramid
 import treehouse
 import arena
@@ -19,7 +20,7 @@ FUNCTIONS = Path(__file__).resolve().parents[1] / "squiggle-builds/functions"
 # The two terrain-dependent bunker layouts have their own bounds and rotation suite.
 BOUNDS = {
     "arena": ((-42,42), (-1,26), (3,71)),
-    "castle": ((3, 41), (-1, 23), (3, 41)),
+    "castle": ((-30,30), (-4,44), (3,89)),
     "pyramid": ((4, 64), (-1, 37), (3, 63)),
     "bridge": ((3, 27), (-5, 9), (2, 8)),
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
@@ -51,6 +52,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
     world = {}
     if source is None:
         source = (FUNCTIONS / f"{name}.mcfunction").read_text()
+        if name == "castle":
+            source = "\n".join(castle.plans()["raise"][0])
         if name == "village":
             source = "\n".join(line for lines,_ in village.plans().values() for line in lines)
         if name == "house":
@@ -109,7 +112,7 @@ def blocks(name, origin=(0, 0, 0), source=None):
             if len(mode) != 1 or not re.fullmatch(r'\["facing_direction"=[2-5]\]', mode[0]):
                 raise ValueError(line)
             mode = []
-        if block in ("dark_oak_stairs", "spruce_stairs", "sandstone_stairs", "stone_brick_stairs"):
+        if block in ("dark_prismarine_stairs", "dark_oak_stairs", "spruce_stairs", "sandstone_stairs", "stone_brick_stairs"):
             if len(mode) != 1 or not re.fullmatch(
                     r'\["weirdo_direction"=[0-3],"upside_down_bit"=(?:true|false)\]', mode[0]):
                 raise ValueError(line)
@@ -328,80 +331,6 @@ class StructureTests(unittest.TestCase):
             signs = [line.split()[-1] for line in selected if "wall_sign" in line]
             self.assertEqual(signs, [f'["facing_direction"={sign}]'])
             self.assertIn("soul_sand", selected[-2])
-
-    def test_castle_gate_and_courtyard(self):
-        world = blocks("castle")
-        walk = reachable(world, (22, -1, 3))
-        for z in range(3, 18):
-            for x in range(20, 25):
-                self.assertIn((x, -1, z), walk)
-                for y in range(3):
-                    self.assertEqual(world[x, y, z], "air")
-        self.assertEqual(world[22, 3, 5], "iron_bars")
-        for x in (18, 26):
-            for z in range(17, 26):
-                self.assertIn((x, -1, z), walk)
-        for z in range(25, 30):
-            self.assertEqual(world[22, -1, z], "red_wool")
-            self.assertIn((22, 0 if z == 29 else -1, z), walk)
-        self.assertIn((22, 1, 30), walk)
-        self.assertEqual(world[22, 1, 30], "spruce_stairs")
-        self.assertEqual(world[22, 4, 31], "gold_block")
-        # Close only the gateway. No second route through the outer curtain.
-        for x, y in product(range(19, 26), range(6)):
-            world[x, y, 5] = "stone_bricks"
-        outside = reachable(world, (22, -1, 3))
-        self.assertNotIn((22, -1, 14), outside)
-
-    def test_castle_circuit(self):
-        world = blocks("castle")
-        walk = reachable(world, (22, -1, 3))
-        for x in (12, 13, 31, 32):
-            for h in range(7):
-                self.assertEqual(world[x, h, 22-h], "spruce_stairs")
-                self.assertIn((x, h, 22-h), walk)
-                for clearance in range(1, 4):
-                    self.assertEqual(world[x, h+clearance, 22-h], "air")
-        for x, z in product((9, 35), repeat=2):
-            for y in (-1, 6):
-                self.assertIn((x, y, z), walk)
-            self.assertIn((x+1, -1, z+2), walk)
-            self.assertEqual(world[x+2, 0, z+2], "crafting_table")
-            self.assertEqual(world[x, 9, z+(-4 if z == 9 else 4)], "glass")
-        for i in range(9, 36):
-            for side in (9, 35):
-                self.assertIn((side, 6, i), walk)
-                self.assertIn((i, 6, side), walk)
-        for i in range(14, 31):
-            for edge in (7, 11, 33, 37):
-                self.assertNotEqual(world[i, 7, edge], "air")
-                if i != 15 or edge not in (11, 33):  # Stair landings
-                    self.assertNotEqual(world[edge, 7, i], "air")
-
-    def test_castle_spires_and_basin(self):
-        world = blocks("castle")
-        for x, z in product((9, 35), repeat=2):
-            for y, radius in enumerate((6, 5, 4, 4, 3, 2, 2, 1, 1), 13):
-                for i in range(-radius, radius+1):
-                    for pos in [(x+i, y, z), (x, y, z+i)]:
-                        self.assertIn(world[pos], {"dark_prismarine", "warped_planks"})
-                self.assertEqual(world[x+radius, y, z+radius], "air" if radius > 1 else "dark_prismarine")
-            self.assertEqual(world[x, 23, z], "gold_block")
-        water = {pos for pos, block in world.items() if block == "water"}
-        self.assertEqual(water, set(product(range(20, 25), [0], range(19, 24))) - {(22, 0, 21)})
-        for x, y, z in water:
-            self.assertEqual(world[x, -1, z], "stone_bricks")
-            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                self.assertIn(world[x+dx, y, z+dz], {"water", "deepslate_bricks", "chiseled_stone_bricks"})
-
-    def test_castle_stair_rotation(self):
-        with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
-            lines = pack.read("functions/castle.mcfunction").decode().splitlines()
-        for yaw, up, left, right, seat in [(0, 3, 0, 1, 2), (90, 0, 2, 3, 1),
-                                           (180, 2, 1, 0, 3), (-90, 1, 3, 2, 0)]:
-            slopes = [int(re.search(r'weirdo_direction"=(\d)', line)[1])
-                      for line in dispatch(lines, yaw) if "_stairs " in line]
-            self.assertEqual(slopes, [up]*14 + [left, right]*7 + [seat])
 
     def test_parkour_jumps(self):
         world = blocks("parkour")
@@ -717,6 +646,7 @@ class StructureTests(unittest.TestCase):
         # Left pillow in each template, including all four cottage offsets.
         rooms = {
             "house": [(14, 6, 22)],
+            "castle": [(-26,0,80),(22,0,80)],
             "village": [(-34,8,47),(-34,8,56),(-30,0,16),(18,0,80),(29,0,80)],
             "skyscraper": [(8, 36, 8), (8, 42, 8)],
             "treehouse": [(-21,9,29),(19,18,29),(-1,27,9)],
@@ -725,7 +655,7 @@ class StructureTests(unittest.TestCase):
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name, pillows in rooms.items():
                 lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
-                if name in ("treehouse", "arena", "village"):
+                if name in ("treehouse", "arena", "village", "castle"):
                     lines = phased_lines(pack, name)
                 source = blocks(name)
                 for x, y, z in pillows:
@@ -741,6 +671,8 @@ class StructureTests(unittest.TestCase):
                             self.assertEqual(len(doors),6 if name=="house" else 14)
                             self.assertTrue(all(line.endswith(f" {90*turn}_degrees") for line in doors))
                             world = {p:"air" if b=="spruce_door" else b for p,b in world.items()}
+                        if name=="castle":
+                            world = {p:"air" if b=="dark_oak_fence_gate" else b for p,b in world.items()}
                         if name=="village":
                             world = {p:"air" if b.endswith("_carpet") else b for p,b in world.items()}
                         walk = reachable(world, (3*dx, -1, 3*dz))
@@ -790,7 +722,7 @@ class StructureTests(unittest.TestCase):
             for name in BOUNDS:
                 with self.subTest(name=name):
                     lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
-                    if name in ("treehouse", "arena", "village"):
+                    if name in ("treehouse", "arena", "village", "castle"):
                         lines = phased_lines(pack, name)
                     if name == "pyramid":
                         lines = pyramid_lines(pack)
@@ -805,13 +737,13 @@ class StructureTests(unittest.TestCase):
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
-        entrances = dict(castle=22, pyramid=34, skyscraper=13,
+        entrances = dict(castle=0, pyramid=34, skyscraper=13,
                          treehouse=0, arena=0, village=0, house=17)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
                 source = blocks(name)
                 lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
-                if name in ("treehouse", "arena", "village"):
+                if name in ("treehouse", "arena", "village", "castle"):
                     lines = phased_lines(pack, name)
                 if name == "pyramid":
                     lines = pyramid_lines(pack)
@@ -820,6 +752,8 @@ class StructureTests(unittest.TestCase):
                         selected = dispatch(lines, yaw)
                         if name == "treehouse":
                             self.assertEqual(len(selected), len(treehouse.plans()["grow"][0]))
+                        elif name == "castle":
+                            self.assertEqual(len(selected),len(castle.plans()["raise"][0]))
                         elif name == "village":
                             self.assertEqual(len(selected),sum(len(cmds) for cmds,_ in village.plans().values()))
                         elif name == "arena":
@@ -884,9 +818,9 @@ def replay_phase(lines, name, phase, heading, dx, dz, plan):
 
 
 def phased_lines(pack, name):
-    if name == "village":
-        lines = pack.read("functions/village.mcfunction").decode().splitlines()
-        plans = village.plans()
+    if name in ("village","castle"):
+        lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
+        plans = castle.plans() if name=="castle" else village.plans()
         assert len(lines) == 1+4*sum(len(cmds)+1 for cmds,_ in plans.values()) < 10000
         result = {}
         for yaw,heading,dx,dz in [(0,"south",0,1),(90,"west",-1,0),(180,"north",0,-1),(-90,"east",1,0)]:

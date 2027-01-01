@@ -105,6 +105,13 @@ const volcano = {
     hint: "The mine awaits!"
 };
 
+const castle = {
+    name: "castle", side: [-30,30], forward: [3,89], height: [-4,44],
+    arrivalPitch: -21,
+    plan: () => ({ floor: 0, phases: ["raise"] }),
+    hint: "Open the oak gates and claim your throne!"
+};
+
 const village = {
     name: "village", side: [-43,43], forward: [3,90], height: [-2,39],
     plan: () => ({ floor: 0, phases: ["raise", "plant"] }),
@@ -126,7 +133,7 @@ const village = {
 };
 
 const builds = new Map(
-    [village, rollercoaster, ufo, volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
+    [castle, village, rollercoaster, ufo, volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
 );
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
@@ -136,7 +143,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 
 // A disconnect can leave a player tag behind before placement is acknowledged.
 // Clear only our dispatch tags on join, never during an in-session respawn.
-const placementTag = /^sq_(?:village_(?:raise|plant)|pyramid|rollercoaster_ride|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
+const placementTag = /^sq_(?:castle_raise|village_(?:raise|plant)|pyramid|rollercoaster_ride|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     if (!initialSpawn) return;
     for (const tag of player.getTags()) {
