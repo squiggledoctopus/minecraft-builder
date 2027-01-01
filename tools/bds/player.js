@@ -238,7 +238,9 @@ async function dungeonSite(player, dimension, floor) {
     await system.waitTicks(240);
     const manager = world.tickingAreaManager;
     const id = "sq_bds_throne";
-    await manager.createTickingArea(id, {
+    await manager.createTickingArea(id, mode==="diagnostics" && structure==="village" ? {
+                dimension, from:{x:-43,y:197,z:0}, to:{x:43,y:239,z:90}
+            } : {
         dimension, from: { x: -18, y: floor, z: 50 }, to: { x: 22, y: floor+40, z: 100 }
     });
     try {
@@ -626,7 +628,9 @@ world.afterEvents.worldLoad.subscribe(() => {
         const id = "sq_bds_player";
         let player;
         try {
-            await manager.createTickingArea(id, {
+            await manager.createTickingArea(id, mode==="diagnostics" && structure==="village" ? {
+                dimension, from:{x:-43,y:197,z:0}, to:{x:43,y:239,z:90}
+            } : {
                 dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 222, z: 42 }
             });
             dimension.getBlock({ x: 0, y: 199, z: 0 }).setType("minecraft:stone");

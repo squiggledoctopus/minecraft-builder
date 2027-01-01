@@ -114,7 +114,7 @@ const village = {
         const residents = centre.dimension.getEntities({
             tags: ["sq_hollow"], location: centre.center(), maxDistance: 66
         });
-        const homes = [[-22,20], [24,22], [28,48], [-24,53], [26,76], [7,43]];
+        const homes = [[-24,20], [24,22], [28,48], [-24,53], [27,76], [7,43]];
         for (const [x,z] of homes.slice(residents.length)) {
             const spot = at(x,0,z);
             if (!spot.isAir || !at(x,1,z).isAir || at(x,-1,z).isAir) continue;
