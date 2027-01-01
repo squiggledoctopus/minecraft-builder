@@ -147,6 +147,7 @@ class BuilderTests(unittest.TestCase):
             "pyramid": ["pyramid-exterior", "pyramid-interior"],
             "bunker": ["bunker-entrance", "bunker-interior"],
             "castle": ["castle"], "house": ["cottage", "cottage-interior"], "skyscraper": ["tower"],
+            "village": ["village-gate", "village-market"],
         }
         for place in self.page.locator("#guide .place").all():
             command = place.locator("code").inner_text().split()[-1]

@@ -42,10 +42,10 @@ The arrows to Pages and CurseForge show where the same tested file goes. Running
 
 Run `python build_pack.py` from the repository root. [build_pack.py](build_pack.py) combines two ways of describing a structure.
 
-- **Handwritten templates.** [house.mcfunction](squiggle-builds/functions/house.mcfunction) positions a call to [internal/house.mcfunction](squiggle-builds/functions/internal/house.mcfunction) and gives the completion message. The village reuses the cottage at different offsets. The packager expands these calls so players never see the helpers in autocomplete.
-- **Generated plans.** [rollercoaster.py](rollercoaster.py), [ufo.py](ufo.py), [arena.py](arena.py), [atlantis.py](atlantis.py), [bunker.py](bunker.py), [dungeon.py](dungeon.py), [maze.py](maze.py), [pyramid.py](pyramid.py), [treehouse.py](treehouse.py) and [volcano.py](volcano.py) describe larger builds. They use [structure_plan.py](structure_plan.py) to turn individual blocks, boxes and clearings into ordered commands relative to the build floor. A box must fit Bedrock's 32,768-block fill limit.
+- **Handwritten templates.** The skyscraper calls internal tower and stair templates. The packager expands these calls to keep helpers out of autocomplete.
+- **Generated plans.** [village.py](village.py), [rollercoaster.py](rollercoaster.py), [ufo.py](ufo.py), [arena.py](arena.py), [atlantis.py](atlantis.py), [bunker.py](bunker.py), [dungeon.py](dungeon.py), [maze.py](maze.py), [pyramid.py](pyramid.py), [treehouse.py](treehouse.py) and [volcano.py](volcano.py) describe larger builds. They use [structure_plan.py](structure_plan.py) to turn individual blocks, boxes and clearings into ordered commands relative to the build floor. A box must fit Bedrock's 32,768-block fill limit.
 
-The packager generates four compass orientations. It rotates both coordinates and directional block states so stairs, pistons and furnishings face the intended way. [bed_structure.py](bed_structure.py) writes paired beds as directional `.mcstructure` files.
+The packager generates four compass orientations. It rotates both coordinates and directional block states so stairs, pistons and furnishings face the intended way. [bed_structure.py](bed_structure.py) writes beds, doors and planted pots as `.mcstructure` files.
 
 The result is a ZIP-format `.mcpack` containing the manifest, public functions (one per build plus help), runtime scripts and bed structures. The header version supplies the in-game display name and help label. Stable file ordering and fixed archive metadata make byte-for-byte regeneration possible. Edit the sources and commit the regenerated download together.
 
@@ -53,9 +53,9 @@ The result is a ZIP-format `.mcpack` containing the manifest, public functions (
 
 Both paths use the invoking player. Facing determines the nearest compass heading. A server console alone has no player position or heading.
 
-**Direct path.** Castle, house, village, bridge, skyscraper and parkour use conditions in the generated function to select the matching orientation. For example, `/function house` already contains the rotated cottage placements. The player's client never runs the Python generator.
+**Direct path.** Castle, house, bridge, skyscraper and parkour use conditions in the generated function to select the matching orientation. For example, `/function house` already contains the rotated cottage placements. The player's client never runs the Python generator.
 
-**Shared construction path.** The eight generated builds use [main.js](squiggle-builds/scripts/main.js) and [construction.js](squiggle-builds/scripts/construction.js). Follow `/function atlantis` through the system:
+**Shared construction path.** The larger builds, including Lantern Hollow, use [main.js](squiggle-builds/scripts/main.js) and [construction.js](squiggle-builds/scripts/construction.js). Follow `/function atlantis` through the system:
 
 1. The [public function](squiggle-builds/functions/atlantis.mcfunction) sends a script event. The handler in `main.js` selects the Atlantis build specification.
 2. The loader captures the player's original position, dimension and heading. Atlantis samples the water column at that position to choose a floor for the base and dock. The loader checks height and available loading capacity.

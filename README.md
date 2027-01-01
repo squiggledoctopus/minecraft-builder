@@ -68,10 +68,10 @@ Your starting column is never targeted.
 | `/function volcano` | 81 × 51 × 81 | −40…40 | −1…49 | 3…83 |
 | `/function arena` | 85 × 28 × 69 | −42…42 | −1…26 | 3…71 |
 | `/function house` | 33 × 26 × 40 | −16…16 | −3…22 | 3…42 |
-| `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
+| `/function village` | 87 × 42 × 88 | −43…43 | −2…39 | 3…90 |
 
 Most builds are centred. For parkour, reserve **10 blocks left and 36 right**.
-Rollercoaster, UFO, volcano, arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
+Village, rollercoaster, UFO, volcano, arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
 
 <details>
 <summary>Build guides and puzzle hints (spoilers)</summary>
@@ -232,14 +232,18 @@ ground-floor workshops. The two broad courtyard stairways take you to the
 crenellated wall walk. Follow it through the gatehouse and all four lookouts.
 Blue wool and gold form the heraldry. The iron gate is decorative.
 
-### Lantern Cottage · `/function house` and `/function village`
+### Lantern Cottage · `/function house`
 
-Use level, dry land with 23 clear blocks above ground for the cottage. Its stone foundations reach three layers down. The village needs 41 × 38 and the well and irrigation reach two layers down.
+Use level, dry land with 23 clear blocks above ground for the cottage. Its stone foundations reach three layers down.
 Builds overwrite terrain and existing structures without checking for obstacles.
 
-Rest by the fire, browse the upstairs library or step onto a balcony above the garden. Take the indoor staircase to the canopy beds or climb the outside steps to the terrace. In the village,
-follow the two cross streets to the four
-porches. The central paths run beside the well and irrigated wheat beds.
+Rest by the fire, browse the upstairs library or step onto a balcony above the garden. Take the indoor staircase to the canopy beds or climb the outside steps to the terrace.
+
+### Lantern Hollow · `/function village`
+
+Choose a broad, dry, level site. The town replaces two ground layers and needs 40 clear blocks above ground. Keep everyone outside the site until the welcome message.
+
+Browse the market stalls, stay at the inn or climb the clock tower for a view over the rooftops.
 
 ### Sky Circuit · `/function parkour`
 
