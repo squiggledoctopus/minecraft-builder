@@ -17,10 +17,11 @@ import bridge
 import cottage
 import ufo
 import volcano
-from bed_structure import bed_structure, flower_structure
+from bed_structure import bed_structure, flower_structure, door_structure
 from pyramid import generate as pyramid_commands, shrine_commands
 
 POTS = {"squiggle:pot_" + plant: plant for plant in ("poppy", "cornflower")}
+DOORS = ("squiggle:door_left", "squiggle:door_right")
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "squiggle-builds"
@@ -73,7 +74,7 @@ def parse_commands(path, lines, offset=(0, 0, 0)):
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
               and len(parts) == 8 and parts[7] in ("internal/house", "internal/tower", "internal/flight")):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
-        elif len(parts) == 6 and parts[:2] == ["structure", "load"] and (parts[2] == "squiggle:beds_north" or parts[2] in POTS):
+        elif len(parts) == 6 and parts[:2] == ["structure", "load"] and (parts[2] == "squiggle:beds_north" or parts[2] in POTS or parts[2] in DOORS):
             yield parts, offset
         elif parts[0] in ("fill", "setblock"):
             yield parts, offset
@@ -168,6 +169,9 @@ def oriented(name, command, direction):
         return dx * forward + dz * left, y + oy, dz * forward - dx * left
 
     if parts[0] == "structure":
+        if parts[2] in DOORS:
+            pos = " ".join(f"~{n}" for n in transform(parts[3:]))
+            return f"structure load {parts[2]} {pos} {90*VECTORS.index(direction)}_degrees"
         if parts[2] in POTS:
             return " ".join([*parts[:3], *(f"~{n}" for n in transform(parts[3:]))])
         # Load from the minimum corner even when a quarter turn reverses an axis.
@@ -289,6 +293,10 @@ def build_pack():
         paths = list(volcano.channels())
         archive.writestr(ZipInfo("scripts/volcanoPaths.js"),
                          "export const channels = " + json.dumps(paths) + ";\n")
+        for hinge, name in enumerate(DOORS):
+            entry = ZipInfo("structures/" + name.replace(":", "/") + ".mcstructure")
+            entry.create_system = 3
+            archive.writestr(entry, door_structure(hinge))
         for name, plant in POTS.items():
             entry = ZipInfo("structures/" + name.replace(":", "/") + ".mcstructure")
             entry.create_system = 3

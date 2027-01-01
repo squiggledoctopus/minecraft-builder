@@ -42,9 +42,19 @@ def expand_beds(line):
         yield line
         return
     _, _, name, *coords = line.split()
-    x, y, z = (int(value[1:] or 0) for value in coords)
+    x, y, z = (int(value[1:] or 0) for value in coords[:3])
     with ZipFile(Path(__file__).resolve().parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
         root = decode(pack.read("structures/" + name.replace(":", "/") + ".mcstructure"))
+    if name.startswith("squiggle:door_"):
+        assert root["size"] == [1,2,1]
+        data = root["structure"]
+        for dy,index in enumerate(data["block_indices"][0]):
+            leaf = data["palette"]["default"]["block_palette"][index]
+            assert leaf["name"] == "minecraft:spruce_door"
+            assert leaf["states"]["upper_block_bit"] == dy
+            assert leaf["states"]["door_hinge_bit"] == name.endswith("right")
+            yield f"setblock ~{x} ~{y+dy} ~{z} minecraft:spruce_door"
+        return
     if name.startswith("squiggle:pot_"):
         assert root["size"] == [1,1,1]
         data = root["structure"]["palette"]["default"]["block_position_data"]["0"]

@@ -11,7 +11,7 @@ world.afterEvents.worldLoad.subscribe(() => {
         const id = "sq_bds_probe";
         try {
             await manager.createTickingArea(id, {
-                dimension, from: { x: -16, y: 197, z: 0 }, to: { x: 16, y: 222, z: 36 }
+                dimension, from: { x: -16, y: 197, z: 0 }, to: { x: 16, y: 222, z: 42 }
             });
             const samples = [
                 [{ x: -6, y: 206, z: 16 }, "minecraft:spruce_log"],

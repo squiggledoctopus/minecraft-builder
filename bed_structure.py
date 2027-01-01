@@ -81,3 +81,17 @@ def structure(size, indices, blocks, positions):
                                       tag(LIST, "size", numbers(*size)),
                                       tag(COMPOUND, "structure", structure),
                                       tag(LIST, "structure_world_origin", numbers(0, 0, 0))))
+
+
+def door_structure(right_hinge):
+    """Load both halves atomically so neither drops during construction."""
+    blocks = []
+    for upper in (0, 1):
+        states = compound(integer("direction", 1),  # South in the 1.20 palette
+                          tag(BYTE, "upper_block_bit", bytes([upper])),
+                          tag(BYTE, "door_hinge_bit", bytes([right_hinge])),
+                          tag(BYTE, "open_bit", b"\0"))
+        blocks.append(compound(tag(STRING, "name", string("minecraft:spruce_door")),
+                               tag(COMPOUND, "states", states),
+                               integer("version", 0x01140A01)))
+    return structure((1,2,1), [0,1], blocks, [])

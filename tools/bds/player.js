@@ -10,23 +10,36 @@ async function checkCottage(player, dimension, floor) {
     await system.waitTicks(4);
     player.runCommand("function house");
     await system.waitTicks(40);
-    for (const [x,y,z,id] of [[4,0,13,"campfire"],[4,0,12,"iron_bars"],[1,0,15,"crafting_table"],
-        [10,0,13,"spruce_slab"],[9,2,7,"lantern"],[14,6,14,"enchanting_table"],[4,6,6,"bed"],[5,6,6,"bed"],[10,1,2,"carrots"],[11,1,3,"wheat"],[6,7,16,"flower_pot"]]) {
+    for (const [x,y,z,id] of [[4,0,19,"campfire"],[4,0,18,"iron_bars"],[1,0,21,"crafting_table"],
+        [10,0,19,"spruce_slab"],[9,2,12,"lantern"],[14,6,20,"enchanting_table"],[4,6,6,"bed"],[5,6,6,"bed"],
+        [10,1,2,"carrots"],[11,1,3,"wheat"],[6,7,22,"flower_pot"]]) {
         if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
     }
-    for (const pos of [[2,0,15],[0,0,15],[12,6,15]]) {
+    for (const pos of [[ -1,0,21],[0,0,21],[12,6,21]]) {
         const bag = at(...pos).getComponent("minecraft:inventory")?.container;
         if (!bag?.size) throw Error("Missing storage "+pos);
     }
-    player.teleport({x:.5,y:floor,z:16.5});
     player.setGameMode(GameMode.Survival);
-    for (const [x,y,z] of [[7,0,6],[10,0,6],[10,6,13],[7,6,13],[7,6,9],
-                            [7,6,13],[11,6,13],[11,0,6],[7,0,6],[7,0,11],[4,0,11],
-                            [-1,0,11],[-1,0,7],[-1,0,14],[1,0,14]]) {
+    for (const [left,y,z] of [[1,6,3],[14,6,6],[7,0,5]]) {
+        player.teleport({x:left-6,y:floor+y,z:z+14.5},{rotation:{x:0,y:0}});
+        await system.waitTicks(4);
+        for (const x of [left,left+1]) {
+            const door = at(x,y,z);
+            if (door.typeId!=="minecraft:spruce_door" || at(x,y+1,z).typeId!==door.typeId)
+                throw Error("Incomplete door "+x);
+            player.interactWithBlock(door.location);
+            await system.waitTicks(5);
+            if (!door.permutation.getState("open_bit")) throw Error("Door failed to open "+x);
+        }
+    }
+    console.warn("SQ_BDS_DOORS",floor,"opened all six leaves");
+    for (const [x,y,z] of [[7,0,9],[10,0,9],[10,6,18],[7,6,18],[7,6,9],
+                            [7,6,18],[11,6,18],[11,0,9],[7,0,9],[7,0,16],[4,0,16],
+                            [-1,0,16],[-1,0,7],[-1,0,20],[1,0,20]]) {
         const target = {x:x-6.5,y:floor+y,z:z+16.5};
         player.moveToLocation(target);
         const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
-        for (let t=0;t<60 && distance()>.35;t++) await system.waitTicks(1);
+        for (let t=0;t<100 && distance()>.35;t++) await system.waitTicks(1);
         player.stopMoving();
         await system.waitTicks(3);
         if (distance()>.85 || Math.abs(player.location.y-target.y)>.35)
@@ -557,7 +570,7 @@ world.afterEvents.worldLoad.subscribe(() => {
         let player;
         try {
             await manager.createTickingArea(id, {
-                dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 222, z: 36 }
+                dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 222, z: 42 }
             });
             dimension.getBlock({ x: 0, y: 199, z: 0 }).setType("minecraft:stone");
             const read = () => [[-6,206,16], [0,199,25], [-3,206,22]].map(
@@ -588,7 +601,7 @@ world.afterEvents.worldLoad.subscribe(() => {
             const ground = dimension.getTopmostBlock({x:0,z:0},190).location.y+1;
             dimension.getBlock({x:0,y:ground-1,z:0}).setType("minecraft:stone");
             await checkCottage(player,dimension,ground);
-            dimension.runCommand("fill -16 199 0 16 199 36 grass_block");
+            dimension.runCommand("fill -16 199 0 16 199 42 grass_block");
             await checkCottage(player,dimension,200);
             const blocks = read();
             console.warn("SQ_BDS_SAMPLES", blocks);

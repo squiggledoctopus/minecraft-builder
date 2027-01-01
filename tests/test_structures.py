@@ -24,7 +24,7 @@ BOUNDS = {
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
     "parkour": ((3, 35), (-2, 23), (-5, 41)),
     "treehouse": ((-28, 28), (-2, 48), (3, 59)),
-    "house": ((1, 33), (-3, 22), (3, 36)),
+    "house": ((1, 33), (-3, 22), (3, 42)),
     "village": ((3, 43), (-2, 15), (3, 40)),
 }
 
@@ -597,42 +597,48 @@ class StructureTests(unittest.TestCase):
         self.assertNotIn("sea_lantern",w.values())
         pots = sum(line.startswith("structure load squiggle:pot_") for line in cottage.generate())
         self.assertEqual(list(w.values()).count("flower_pot"), pots)
-        self.assertEqual(w[4,0,13],"campfire")
-        for x,z in [(3,13),(5,13),(4,14),(4,12)]:
-            self.assertIn(w[x,0,z],("brick_block","iron_bars"))
-        self.assertEqual(w[2,1,15],"air")
+        for x in range(3,6):
+            self.assertEqual(w[x,0,19],"campfire")
+            self.assertEqual(w[x,0,18],"iron_bars")
+            self.assertEqual(w[x,0,20],"brick_block")
+        for x,z in product(range(7,13),range(6,12)):
+            self.assertEqual(w[x,0,z],"air")
+        for x,y,z in ((7,0,5),(1,6,3),(14,6,6)):
+            for dx,dy in product(range(2),repeat=2):
+                self.assertEqual(w[x+dx,y+dy,z],"spruce_door")
+        self.assertEqual(w[-1,1,21],"air")
         self.assertEqual(w[11,0,2],"water")
         for x,z in [(10,2),(12,2),(10,3),(11,3),(12,3)]:
             self.assertEqual(w[x,0,z],"farmland")
             self.assertIn(w[x,1,z],("wheat","carrots"))
         for x in (9,11,13):
-            self.assertEqual(w[x,0,15],"dark_oak_stairs")
-            self.assertEqual(w[x,0,14],"green_carpet")
-            self.assertEqual(w[x,1,14],"air")
+            self.assertEqual(w[x,0,21],"dark_oak_stairs")
+            self.assertEqual(w[x,0,20],"green_carpet")
+            self.assertEqual(w[x,1,20],"air")
         for x in range(10,13):
-            self.assertEqual(w[x,0,13],"spruce_slab")
+            self.assertEqual(w[x,0,19],"spruce_slab")
         for x in (9,12):
-            self.assertEqual(w[x,2,7],"lantern")
-            self.assertEqual(w[x,2,8],"dark_oak_fence")
+            self.assertEqual(w[x,2,12],"lantern")
+            self.assertEqual(w[x,2,13],"dark_oak_fence")
         for x,z in product((-2,-1,0),range(7,15)):
             self.assertTrue(all(w[x,y,z]=="air" for y in range(4)))
-        for x,z in product((8,13),range(7,13)):
+        for x,z in product((8,13),range(11,18)):
             self.assertEqual(w[x,6,z],"spruce_fence")
         self.assertEqual(w[7,5,9],"spruce_planks")
         # Treat rugs as walkable and the landing rail as impassable.
-        walk = reachable({p:"air" if b.endswith("_carpet") else "oak_fence" if b.endswith("_fence") else b for p,b in w.items()}, (7,-1,0))
-        for x,block in [(0,"furnace"),(1,"crafting_table"),(2,"chest")]:
-            self.assertEqual(w[x,0,15],block)
-            self.assertIn((x,-1,14),walk)
+        walk = reachable({p:"air" if b=="spruce_door" or b.endswith("_carpet") else "oak_fence" if b.endswith("_fence") else b for p,b in w.items()}, (7,-1,0))
+        for x,block in [(0,"furnace"),(1,"crafting_table"),(-1,"chest")]:
+            self.assertEqual(w[x,0,21],block)
+            self.assertIn((x,-1,20),walk)
         for i in range(6):
             self.assertIn((19,i,i-4),walk)
         for x in (10,11):
             for i in range(6):
-                self.assertIn((x,i,7+i),walk)
+                self.assertIn((x,i,12+i),walk)
                 # Moving uphill needs clearance above the trailing edge too.
-                self.assertEqual(w[x,i+3,7+i],"air")
-            self.assertIn((x,5,13),walk)
-        for pos in [(1,5,1),(13,5,4),(19,5,2),(14,5,8),(4,5,8),(5,5,8),(11,5,13),(14,5,6),(7,-1,13),(4,-1,10)]:
+                self.assertEqual(w[x,i+3,12+i],"air")
+            self.assertIn((x,5,18),walk)
+        for pos in [(1,5,1),(13,5,4),(19,5,2),(14,5,8),(4,5,8),(5,5,8),(11,5,18),(14,5,6),(7,-1,13),(4,-1,16)]:
             self.assertIn(pos,walk)
 
     def test_cottage_shell_and_stairs(self):
@@ -707,6 +713,11 @@ class StructureTests(unittest.TestCase):
                         selected = dispatch(lines, yaw)
                         world = blocks(name, source="\n".join(selected))
                         dx, dz = vectors[turn]
+                        if name == "house":
+                            doors = [line for line in selected if "squiggle:door_" in line]
+                            self.assertEqual(len(doors),6)
+                            self.assertTrue(all(line.endswith(f" {90*turn}_degrees") for line in doors))
+                            world = {p:"air" if b=="spruce_door" else b for p,b in world.items()}
                         walk = reachable(world, (3*dx, -1, 3*dz))
                         beds = {}
                         loads = [line for line in selected if line.startswith("structure load squiggle:beds_")]

@@ -67,7 +67,7 @@ Your starting column is never targeted.
 | `/function ufo` | 65 × 127 × 83 | −32…32 | −2…124 or −2…72 | 3…85 |
 | `/function volcano` | 81 × 51 × 81 | −40…40 | −1…49 | 3…83 |
 | `/function arena` | 85 × 28 × 69 | −42…42 | −1…26 | 3…71 |
-| `/function house` | 33 × 26 × 34 | −16…16 | −3…22 | 3…36 |
+| `/function house` | 33 × 26 × 40 | −16…16 | −3…22 | 3…42 |
 | `/function village` | 41 × 18 × 38 | −20…20 | −2…15 | 3…40 |
 
 Most builds are centred. For parkour, reserve **10 blocks left and 36 right**.
