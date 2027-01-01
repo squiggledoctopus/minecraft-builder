@@ -672,6 +672,12 @@ class StructureTests(unittest.TestCase):
 
     def test_lantern_hollow(self):
         w = blocks("village")
+        # From each viewing direction the hour hand must point left.
+        for x,z,dx,dz in ((0,60,0,1),(0,79,0,-1),(-9,69,1,0),(9,69,-1,0)):
+            for d in (1,2):
+                self.assertEqual(w[x+d*dz,28,z-d*dx], "black_concrete")
+                self.assertEqual(w[x-d*dz,28,z+d*dx], "ochre_froglight")
+                self.assertEqual(w[x,28+d,z], "black_concrete")
         # Only doors and rugs become passable. No jumping onto furniture.
         clear = {"air","spruce_door"}
         def passable(x,y,z):

@@ -362,12 +362,13 @@ def clock(p):
             p.box(-w,25+i,z,w,25+i,z,"ochre_froglight")
         for x in (-9,9):
             p.box(x,25+i,69-w,x,25+i,69+w,"ochre_froglight")
-    for z in (60,79):
+    # Nine o’clock from outside each wall.
+    for z,start in ((60,1),(79,-2)):
         p.box(0,28,z,0,30,z,"black_concrete")
-        p.box(1,28,z,2,28,z,"black_concrete")
-    for x in (-9,9):
+        p.box(start,28,z,start+1,28,z,"black_concrete")
+    for x,start in ((-9,67),(9,70)):
         p.box(x,28,69,x,30,69,"black_concrete")
-        p.box(x,28,70,x,28,71,"black_concrete")
+        p.box(x,28,start,x,28,start+1,"black_concrete")
     for i,r in enumerate((10,8,6,4,3,2,1)):
         p.box(-r,32+i,69-r,r,32+i,70+r,"dark_prismarine" if i%2==0 else "warped_planks")
     p.put(0,39,69,"gold_block")
