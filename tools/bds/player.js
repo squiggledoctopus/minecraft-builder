@@ -4,6 +4,64 @@ import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 import { mode, structure, channels } from "./mode.js";
 
+async function checkCottage(player, dimension, floor) {
+    const at = (x,y,z) => dimension.getBlock({x:x-7,y:floor+y,z:z+16});
+    player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
+    await system.waitTicks(4);
+    player.runCommand("function house");
+    await system.waitTicks(40);
+    for (const [x,y,z,id] of [[4,0,19,"campfire"],[4,0,18,"iron_bars"],[1,0,21,"crafting_table"],
+        [10,0,19,"spruce_slab"],[9,2,12,"lantern"],[14,6,20,"enchanting_table"],[4,6,6,"bed"],[5,6,6,"bed"],
+        [10,1,2,"carrots"],[11,1,3,"wheat"],[6,7,22,"flower_pot"]]) {
+        if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
+    }
+    for (const [x,y,z,items] of [
+        [2,0,3,["iron_hoe","wheat_seeds","bone_meal"]],[-3,0,9,["potato","carrot"]],
+        [-1,0,21,["bread","apple","honey_bottle"]],[1,0,11,["coal","torch"]],
+        [8,0,21,["pumpkin_pie"]],[14,0,21,["cookie"]],[2,6,6,["compass","clock"]],
+        [7,6,6,["spyglass","emerald"]],[-2,6,13,["music_disc_cat","music_disc_blocks"]],
+        [-2,6,21,["shears","flower_pot"]],[2,6,21,["golden_apple"]],
+        [12,6,21,["book","lapis_lazuli","experience_bottle"]]
+    ]) {
+        const bag = at(x,y,z).getComponent("minecraft:inventory")?.container;
+        for (const [index,item] of items.entries()) {
+            if (bag?.getItem(12+index)?.typeId !== "minecraft:"+item)
+                throw Error("Missing cottage supply "+item+" at "+[x,y,z]);
+        }
+    }
+    if (!at(0,0,21).getComponent("minecraft:inventory")?.container?.size) throw Error("Missing furnace");
+    console.warn("SQ_BDS_STOCK",floor,"all cottage supplies present");
+    player.setGameMode(GameMode.Survival);
+    for (const [left,y,z] of [[1,6,3],[14,6,6],[7,0,5]]) {
+        player.teleport({x:left-6,y:floor+y,z:z+14.5},{rotation:{x:0,y:0}});
+        await system.waitTicks(4);
+        for (const x of [left,left+1]) {
+            const door = at(x,y,z);
+            if (door.typeId!=="minecraft:spruce_door" || at(x,y+1,z).typeId!==door.typeId)
+                throw Error("Incomplete door "+x);
+            player.interactWithBlock(door.location);
+            await system.waitTicks(5);
+            if (!door.permutation.getState("open_bit")) throw Error("Door failed to open "+x);
+        }
+    }
+    console.warn("SQ_BDS_DOORS",floor,"opened all six leaves");
+    for (const [x,y,z] of [[7,0,9],[10,0,9],[10,6,18],[7,6,18],[7,6,9],
+                            [7,6,18],[11,6,18],[11,0,9],[7,0,9],[7,0,16],[4,0,16],
+                            [-1,0,16],[-1,0,7],[-1,0,20],[1,0,20]]) {
+        const target = {x:x-6.5,y:floor+y,z:z+16.5};
+        player.moveToLocation(target);
+        const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
+        for (let t=0;t<100 && distance()>.35;t++) await system.waitTicks(1);
+        player.stopMoving();
+        await system.waitTicks(3);
+        if (distance()>.85 || Math.abs(player.location.y-target.y)>.35)
+            throw Error("Blocked route "+[x,y,z]+" "+JSON.stringify(player.location));
+    }
+    if (player.getComponent("minecraft:health").currentValue<20) throw Error("Hearth damage");
+    console.warn("SQ_BDS_COTTAGE",floor,"kitchen, stairs, beds, loft and hearth");
+    player.setGameMode(GameMode.Creative);
+}
+
 // Two level banks, five blocks of water, and a dry crossing alongside.
 async function checkBridge(player, dimension) {
     for (const x of [0,12]) {
@@ -523,12 +581,11 @@ world.afterEvents.worldLoad.subscribe(() => {
         const id = "sq_bds_player";
         let player;
         try {
-            const bridgeTest = mode==="diagnostics" && structure==="bridge";
             await manager.createTickingArea(id, {
-                dimension, from: { x: -7, y: 199, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: bridgeTest ? 17 : 7, y: 215, z: bridgeTest ? 27 : 19 }
+                dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 222, z: 42 }
             });
             dimension.getBlock({ x: 0, y: 199, z: 0 }).setType("minecraft:stone");
-            const read = () => [[-6,200,8], [0,199,12], [-3,204,9]].map(
+            const read = () => [[-6,206,16], [0,199,25], [-3,206,22]].map(
                 ([x,y,z]) => dimension.getBlock({ x,y,z }).typeId).join(",");
             if (world.getAllPlayers().length || read() !== "minecraft:air,minecraft:air,minecraft:air") {
                 throw Error("Expected empty site and no players");
@@ -553,8 +610,14 @@ world.afterEvents.worldLoad.subscribe(() => {
                 await checkLadders(player, dimension);
                 return;
             }
-            player.runCommand("function house");
-            await system.waitTicks(20);
+            // The cottage requires a dry site. Ocean seeds can return the seabed.
+            const surface = dimension.getTopmostBlock({x:0,z:0},190).location.y+1;
+            const ground = Math.max(64, surface);
+            console.warn("SQ_BDS_SITE",surface,ground);
+            dimension.getBlock({x:0,y:ground-1,z:0}).setType("minecraft:stone");
+            await checkCottage(player,dimension,ground);
+            dimension.runCommand("fill -16 199 0 16 199 42 grass_block");
+            await checkCottage(player,dimension,200);
             const blocks = read();
             console.warn("SQ_BDS_SAMPLES", blocks);
             if (blocks !== "minecraft:spruce_log,minecraft:oak_planks,minecraft:bed") {

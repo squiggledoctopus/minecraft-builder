@@ -54,7 +54,11 @@ length and exact default experiments compound before writing. A changed
 format stops the probe. Never point it at a saved player world.
 
 The companion calls the standalone `spawnSimulatedPlayer`, sets the heading
-and runs `player.runCommand("function house")` once. Look for
+and runs `/function house` on generated terrain (at least Y64) and a flat platform. A
+Survival player opens all six door leaves and walks from the porch up to the beds, down the opposite
+side of the stairs, past the hearth and along the kitchen aisle. The probe checks the garden,
+furniture and contents of every cottage chest and barrel on both sites. Look for two
+`SQ_BDS_COTTAGE` markers alongside
 `SQ_BDS_PLAYER_MODULE`, `SQ_BDS_PLAYER`, `SQ_BDS_SAMPLES` and
 `SQ_BDS_PLACED house`. No client connects. This checks player selectors and
 sampled placements. It does not exercise chat input, other headings, or
