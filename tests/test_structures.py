@@ -622,6 +622,8 @@ class StructureTests(unittest.TestCase):
         for x in (10,11):
             for i in range(4):
                 self.assertIn((x,i,8+i),walk)
+                # Moving uphill needs clearance above the trailing edge too.
+                self.assertEqual(w[x,i+3,8+i],"air")
             self.assertIn((x,3,12),walk)
         for pos in [(1,3,1),(13,3,4),(19,3,2),(14,3,8),(4,3,8),(5,3,8),(11,3,13),(7,-1,13),(4,-1,10)]:
             self.assertIn(pos,walk)

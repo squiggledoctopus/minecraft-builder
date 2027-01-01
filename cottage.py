@@ -184,11 +184,10 @@ def generate():
     for z in (7,12,16):
         fill(-3,8,z,17,8,z,BEAM)
     fill(10,8,7,10,8,12,"spruce_log")
-    put(10,7,9,"dark_oak_fence")
-    put(10,6,9,"ochre_froglight")
+    put(10,7,9,"ochre_froglight")
     for x,z in ((9,9),(11,9),(10,8),(10,10)):
-        put(x,6,z,"dark_oak_fence")
-        put(x,5,z,LIGHT)
+        put(x,7,z,"dark_oak_fence")
+        put(x,6,z,LIGHT)
     for x,z in ((0,7),(0,12),(6,12),(14,7),(14,12)):
         put(x,7,z,"spruce_fence")
         put(x,6,z,LIGHT)
