@@ -465,6 +465,7 @@ function sanctuary(dx, dz, offset, blocks = new Map(), near = false) {
     const dimension = {
         id: "minecraft:overworld",
         playSound(...args) { sounds.push(args); },
+        isChunkLoaded: () => true,
         getBlock(location) {
             const key = [location.x,location.y,location.z].join();
             if (!blocks.has(key)) blocks.set(key, {
@@ -503,6 +504,46 @@ function sanctuary(dx, dz, offset, blocks = new Map(), near = false) {
     }
     return { at, use, sounds };
 }
+
+test("a missing sanctuary chunk loads before the first flick and releases on every exit", async () => {
+    for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {
+        for (const outcome of ["success","disconnect","damage","unloaded","rejected"]) {
+            const f = fixture();
+            const site = sanctuary(dx,dz,-17);
+            const gate = site.at(6,2,50);
+            const dim = gate.dimension;
+            const chunk = p => [Math.floor(p.x/16),Math.floor(p.z/16)].join();
+            dim.isChunkLoaded = p => chunk(p)!==chunk(gate.location);
+            const messages = site.use(f,0);
+            assert.equal(messages.length,0);
+            assert.equal(site.at(-31,2,13).typeId,"minecraft:redstone_lamp");
+            const [load] = f.requests;
+            const {from,to} = load.bounds;
+            for (const x of [-6,6]) for (const z of [41,51]) {
+                const p = site.at(x,0,z).location;
+                assert.ok(from.x<=p.x && p.x<=to.x && from.z<=p.z && p.z<=to.z);
+            }
+            if (outcome==="disconnect") f.player.isValid = false;
+            if (outcome==="damage") site.at(-6,1,50).typeId = "minecraft:air";
+            if (outcome==="rejected") load.reject(Error("capacity"));
+            else {
+                if (outcome!=="unloaded") dim.isChunkLoaded = () => true;
+                load.ready();
+            }
+            await setImmediate();
+            f.clean();
+            if (outcome==="success") {
+                assert.match(messages[0],/1\/4/);
+                assert.equal(site.at(-6,2,50).typeId,"minecraft:sea_lantern");
+                assert.match(site.use(f,0)[0],/1\/4/);
+                assert.equal(f.requests.length,1);
+            } else {
+                assert.equal(site.at(-6,2,50).typeId,"minecraft:redstone_lamp");
+                assert.equal(f.player.messages.length,outcome==="disconnect" ? 0 : 1);
+            }
+        }
+    }
+});
 
 test("alternate shrine sockets reach the same gate after reload in every heading", () => {
     for (const [dx,dz] of [[0,1],[-1,0],[0,-1],[1,0]]) {

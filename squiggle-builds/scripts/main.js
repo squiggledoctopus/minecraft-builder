@@ -152,12 +152,10 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
         return;
     }
     if (base === "minecraft:lodestone") {
-        try {
-            activateSeal(system, player, block);
-        } catch (error) {
+        activateSeal(system, player, block).catch(error => {
             report("labyrinth seal", error);
             if (player.isValid) player.sendMessage("Check the sanctuary gate and try the seal again.");
-        }
+        });
         return;
     }
     if (base !== "minecraft:amethyst_block") return;

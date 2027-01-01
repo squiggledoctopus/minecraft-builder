@@ -105,7 +105,11 @@ leaves three blocks of headroom. There are no clocks or background scripts.
 The lever event recognises the shrine's lodestone, buried gem and matching
 forward marker. The block beneath the marker distinguishes two possible
 shrine positions. The script reconstructs the local gate position and checks the
-keystone and indicator signatures. Each seal changes a physical lamp to a
+keystone and indicator signatures. If any sanctuary chunk is unloaded, a
+temporary ticking area covers the gate and lamps for that interaction only.
+Run Bedrock diagnostics with `maze` to check all four first attempts. A
+positive `unloaded visits` count exercises the distant-switch fix.
+Each seal changes a physical lamp to a
 sea lantern. Both lever edges are safe to repeat. The four lit blocks
 persist progress without a registry. All four are required for the light
 sequence, iron gate opening and six-note chime. Rebuilding or manually

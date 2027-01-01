@@ -48,6 +48,35 @@ async function checkBridge(player, dimension) {
     }
 }
 
+// Approach each shrine from outside the maze centre. Depending on the
+// random sockets, the far gate lamps may no longer be loaded.
+async function checkMaze(player, dim) {
+    player.runCommand("function maze");
+    await system.waitTicks(160);
+    const at = (x,y,z) => dim.getBlock({x,y:200+y,z})?.typeId;
+    let distant = 0;
+    for (const [sign,z] of [[-1,12],[1,12],[-1,74],[1,74]]) {
+        player.teleport({x:sign*26+.5,y:204,z:z-1.5});
+        await system.waitTicks(30);
+        const x = sign*(at(sign*31,1,z)==="minecraft:lever" ? 31 : 21);
+        player.teleport({x:x+2*sign+.5,y:200,z:z-.5});
+        await system.waitTicks(90);
+        if ([-6,6].some(a=>!dim.isChunkLoaded({x:a,y:202,z:50}))) distant++;
+        if (!player.interactWithBlock({x,y:201,z})) throw Error("Missed maze lever");
+        await system.waitTicks(20);
+        if (at(x,2,z+1)!=="minecraft:sea_lantern") throw Error("Seal failed "+[x,z]);
+    }
+    player.teleport({x:.5,y:200,z:48.5});
+    await system.waitTicks(20);
+    for (const x of [-6,-3,3,6]) {
+        if (at(x,2,50)!=="minecraft:sea_lantern") throw Error("Missing sanctuary light");
+    }
+    for (let x=-1;x<=1;x++) for (let y=0;y<5;y++) {
+        if (at(x,y,51)!=="minecraft:air") throw Error("Closed sanctuary");
+    }
+    console.warn("SQ_BDS_MAZE four switches, gate open, unloaded visits="+distant);
+}
+
 // Observe drops at spawn, before pickup, merging or falling off the elevated site.
 async function diagnose(player, dimension) {
     // A dispatch can succeed without placing anything. Sample the loaded
@@ -74,6 +103,7 @@ async function diagnose(player, dimension) {
     world.afterEvents.entitySpawn.subscribe(observe);
     try {
         if (structure==="bridge") await checkBridge(player,dimension);
+        else if (structure==="maze") await checkMaze(player,dimension);
         else player.runCommand("function " + structure);
         await system.waitTicks(260);
     } finally {
