@@ -94,7 +94,7 @@ class PackTests(unittest.TestCase):
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for script in (SOURCE / "scripts").glob("*.js"):
                 self.assertEqual(archive.read("scripts/" + script.name), script.read_bytes())
-            for name in BUILDS - {"dungeon", "pyramid", "bunker", "atlantis", "maze", "treehouse", "rollercoaster", "ufo", "volcano", "arena"}:
+            for name in BUILDS - {"dungeon", "pyramid", "bunker", "atlantis", "maze", "treehouse", "rollercoaster", "ufo", "volcano", "arena", "village"}:
                 self.assertIn(f"say Squiggle Builds: {name} complete!".encode(),
                               archive.read(f"functions/{name}.mcfunction"))
             for path in archive.namelist():

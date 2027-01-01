@@ -136,6 +136,50 @@ async function checkMaze(player, dim) {
 }
 
 // Observe drops at spawn, before pickup, merging or falling off the elevated site.
+async function checkVillage(player, dimension) {
+    const at = (x,y,z) => dimension.getBlock({x,y:200+y,z});
+    const residents = () => dimension.getEntities({tags:["sq_hollow"],location:{x:0,y:200,z:45},maxDistance:66});
+    async function build() {
+        player.runCommand("function village");
+        for (let i=0;i<100 && !residents().length;i++) await system.waitTicks(5);
+        await system.waitTicks(12);
+        if (residents().length!==6) throw Error("Residents "+residents().length);
+        for (const [x,y,z,id] of [[-31,0,69,"wheat"],[-18,0,78,"carrots"],[-34,8,47,"bed"],
+            [26,0,20,"smithing_table"],[31,0,47,"smoker"],[20,0,75,"lectern"],[0,39,69,"gold_block"]]) {
+            if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id);
+        }
+    }
+    await build();
+    const drops = dimension.getEntities({type:"minecraft:item",location:{x:0,y:200,z:45},maxDistance:70});
+    console.warn("SQ_BDS_VILLAGE",drops.map(e=>e.getComponent("item").itemStack.typeId).join(",") || "no drops");
+    player.setGameMode(GameMode.Survival);
+    const start = (x,z) => player.teleport({x:x+.5,y:200,z:z+.5},{rotation:{x:0,y:0}});
+    async function walk(route) {
+        for (const [x,y,z] of route) {
+            const target = {x:x+.5,y:200+y,z:z+.5};
+            player.moveToLocation(target);
+            const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
+            for (let i=0;i<120 && distance()>.35;i++) await system.waitTicks(1);
+            player.stopMoving();
+            await system.waitTicks(3);
+            if (distance()>.85 || Math.abs(player.location.y-target.y)>.35)
+                throw Error("Blocked "+[x,y,z]+" "+JSON.stringify(player.location));
+        }
+    }
+    start(0,4);
+    await walk([[0,0,19],[5,0,29],[6,0,42],[6,0,53],[0,0,57],[0,0,64],
+                [-4,0,64],[-4,6,74],[0,6,74],[0,12,65],[4,12,65],[4,18,74],[0,18,74],[0,18,60]]);
+    console.warn("SQ_BDS_LOOKOUT reached from gateway");
+    start(-26,43);
+    await system.waitTicks(6);
+    for (const x of [-26,-25]) {
+        player.interactWithBlock(at(x,0,45).location);
+        await system.waitTicks(5);
+    }
+    await walk([[-26,0,47],[-20,0,47],[-20,8,58],[-25,8,58],[-25,8,46]]);
+    console.warn("SQ_BDS_OBSERVED village inn and tower");
+}
+
 async function diagnose(player, dimension) {
     // A dispatch can succeed without placing anything. Sample the loaded
     // approach, independently of any structure's materials or blueprint.
@@ -596,6 +640,10 @@ world.afterEvents.worldLoad.subscribe(() => {
             player.teleport(origin, { rotation: { x: 0, y: 0 } });
             console.warn("SQ_BDS_PLAYER", player.typeId, String(player.getRotation().y));
             if (mode === "diagnostics") {
+                if (structure === "village") {
+                    await checkVillage(player,dimension);
+                    return;
+                }
                 await diagnose(player, dimension);
                 return;
             }

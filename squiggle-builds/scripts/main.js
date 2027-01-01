@@ -105,8 +105,28 @@ const volcano = {
     hint: "The mine awaits!"
 };
 
+const village = {
+    name: "village", side: [-43,43], forward: [3,90], height: [-2,39],
+    plan: () => ({ floor: 0, phases: ["raise", "plant"] }),
+    furnish(at) {
+        const centre = at(0,0,45);
+        const type = "minecraft:villager_v2";
+        const residents = centre.dimension.getEntities({
+            tags: ["sq_hollow"], location: centre.center(), maxDistance: 66
+        });
+        const homes = [[-22,20], [24,22], [28,48], [-24,53], [26,76], [7,43]];
+        for (const [x,z] of homes.slice(residents.length)) {
+            const spot = at(x,0,z);
+            if (!spot.isAir || !at(x,1,z).isAir || at(x,-1,z).isAir) continue;
+            const resident = centre.dimension.spawnEntity(type,spot.bottomCenter());
+            resident.addTag("sq_hollow");
+        }
+    },
+    hint: "Welcome to Lantern Hollow!"
+};
+
 const builds = new Map(
-    [rollercoaster, ufo, volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
+    [village, rollercoaster, ufo, volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
 );
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
@@ -116,7 +136,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 
 // A disconnect can leave a player tag behind before placement is acknowledged.
 // Clear only our dispatch tags on join, never during an in-session respawn.
-const placementTag = /^sq_(?:pyramid|rollercoaster_ride|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
+const placementTag = /^sq_(?:village_(?:raise|plant)|pyramid|rollercoaster_ride|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     if (!initialSpawn) return;
     for (const tag of player.getTags()) {

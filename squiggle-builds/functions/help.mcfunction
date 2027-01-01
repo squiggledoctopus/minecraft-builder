@@ -11,7 +11,7 @@ tellraw @s {"rawtext":[{"text":"/function arena - Step into the Grand Colosseum.
 tellraw @s {"rawtext":[{"text":"/function pyramid - Uncover an ancient mystery."}]}
 tellraw @s {"rawtext":[{"text":"/function bunker - Find shelter underground."}]}
 tellraw @s {"rawtext":[{"text":"/function castle - Rule from Crownwater Castle."}]}
-tellraw @s {"rawtext":[{"text":"/function village - Explore a farming village."}]}
+tellraw @s {"rawtext":[{"text":"/function village - Wander the lanes of Lantern Hollow."}]}
 tellraw @s {"rawtext":[{"text":"/function house - Settle into a cosy cottage."}]}
 tellraw @s {"rawtext":[{"text":"/function skyscraper - Swim above the skyline."}]}
 tellraw @s {"rawtext":[{"text":"/function parkour - Leap across a sky course."}]}
