@@ -10,7 +10,7 @@ tellraw @s {"rawtext":[{"text":"/function treehouse - Wander among the treetops.
 tellraw @s {"rawtext":[{"text":"/function arena - Step into the Grand Colosseum."}]}
 tellraw @s {"rawtext":[{"text":"/function pyramid - Uncover an ancient mystery."}]}
 tellraw @s {"rawtext":[{"text":"/function bunker - Find shelter underground."}]}
-tellraw @s {"rawtext":[{"text":"/function castle - Defend Crownwater Castle. Allow 61 x 87 blocks."}]}
+tellraw @s {"rawtext":[{"text":"/function castle - Defend Crownwater Castle on broad, level land."}]}
 tellraw @s {"rawtext":[{"text":"/function village - Wander the lanes of Lantern Hollow."}]}
 tellraw @s {"rawtext":[{"text":"/function house - Settle into a cosy cottage."}]}
 tellraw @s {"rawtext":[{"text":"/function skyscraper - Swim above the skyline."}]}

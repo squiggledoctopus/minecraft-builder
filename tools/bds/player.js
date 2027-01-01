@@ -69,12 +69,12 @@ async function checkCastle(player, dimension, floor) {
     await walk(0,0,59);
     await walk(5,0,59);
     await walk(5,0,45);
+    const water = (x,y,z) => ["minecraft:water","minecraft:flowing_water"].includes(at(x,y,z).typeId);
     for (let x=-4;x<=4;x++) for (let z=49;z<=57;z++) {
-        if ((Math.abs(x)>=3 || Math.abs(z-53)>=3) && at(x,0,z).typeId==="minecraft:water")
-            throw Error("Fountain leak");
+        if (Math.abs(x)<3 && Math.abs(z-53)<3) continue;
+        for (let y=0;y<=3;y++) if (water(x,y,z)) throw Error("Fountain leak "+[x,y,z]);
     }
-    if (at(2,0,53).typeId!=="minecraft:flowing_water" && at(2,0,53).typeId!=="minecraft:water")
-        throw Error("Dry fountain");
+    if (!water(2,0,53) || !water(0,3,53)) throw Error("Dry fountain");
     await walk(18,0,45);
     await walk(18,0,39);
     await walk(24,0,39);

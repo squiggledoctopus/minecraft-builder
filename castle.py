@@ -56,15 +56,15 @@ def grounds(p):
                 p.put(s*x,-1,z,LIGHT)
     # A low, lined basin with four blocks of promenade on either side.
     p.box(-3,0,50,3,0,56,"quartz_block")
-    p.air(-2,0,51,2,0,55)
+    p.box(-2,0,51,2,0,55,"water")
     for s in (-1,1):
         for d in (-1,1):
             p.put(3*s,0,53+3*d,LIGHT)
             p.put(3*s,1,53+3*d,"stone_brick_wall")
-    # Four small spillways. Falling water spreads only on the recessed floor.
+    # A raised cross spills into a prefilled pool even on slow fluid ticks.
     for a,b in ((1,0),(-1,0),(0,1),(0,-1)):
         p.put(a,2,53+b,"quartz_block")
-    p.box(0,0,53,0,2,53,TEAL)
+    p.box(0,0,53,0,1,53,TEAL)
     p.put(0,2,53,LIGHT)
     p.put(0,3,53,"water")
 
