@@ -121,15 +121,19 @@ export async function activateSeal(system, player, block) {
     // The entire sanctuary fits within 13 by 11 blocks, so its four corners
     // cover every intersected chunk, even across a negative chunk boundary.
     const corners = [-6,6].flatMap(x => [41,51].map(z => point(x,0,z)));
-    if (corners.every(p => dimension.isChunkLoaded(p))) return apply();
+    const ready = () => corners.every(p => dimension.isChunkLoaded(p));
+    if (ready()) return apply();
 
     const manager = world.tickingAreaManager;
     const id = "sq_seal_" + (++sealSequence);
-    const from = { x:Math.min(...corners.map(p=>p.x)), y:location.y-1, z:Math.min(...corners.map(p=>p.z)) };
-    const to = { x:from.x+ (dx ? 10 : 12), y:from.y+6, z:from.z+ (dx ? 12 : 10) };
+    const xs = corners.map(p => p.x), zs = corners.map(p => p.z);
+    const from = { x: Math.min(...xs), y: location.y-1, z: Math.min(...zs) };
+    const to = { x: Math.max(...xs), y: location.y+5, z: Math.max(...zs) };
     await manager.createTickingArea(id,{dimension,from,to});
     try {
-        if (player.isValid && player.dimension.id===dimension.id) apply();
+        if (!player.isValid || player.dimension.id !== dimension.id) return;
+        if (!ready()) throw Error("Sanctuary unavailable");
+        apply();
     } finally {
         manager.removeTickingArea(id);
     }
