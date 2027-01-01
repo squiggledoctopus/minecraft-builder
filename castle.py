@@ -162,9 +162,10 @@ def tower(p,x,z,rear):
         p.put(x-3,0,z+2,"crafting_table")
     else:
         p.put(x-3,0,z-2,"smithing_table")
-        p.put(x-3,0,z,"anvil")
-        p.put(x+3,0,z,"blast_furnace")
+        p.put(x-3,0,z+2,"anvil")
+        p.put(x+3,0,z+2,"blast_furnace")
         p.put(x+3,0,z-2,"crafting_table")
+        p.put(x+3,0,z+3,"furnace")
         stock = (("bow",1),("arrow",24),("shield",1),("stone_sword",1),
                  ("bread",6),("torch",12),("iron_chestplate" if x>0 else "iron_helmet",1))
         chest(p,x,0,z-3,*stock)
