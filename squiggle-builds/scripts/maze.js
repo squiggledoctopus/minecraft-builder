@@ -1,5 +1,5 @@
 import { report } from "./construction.js";
-import { BlockVolume, ItemStack, MolangVariableMap } from "@minecraft/server";
+import { world, BlockVolume, ItemStack, MolangVariableMap } from "@minecraft/server";
 import { caches, generateMaze, passages, realms } from "./labyrinth.js";
 
 function mazePlan() {
@@ -97,9 +97,11 @@ function celebrate(system, player, dimension, location) {
     }
 }
 
+let sealSequence = 0;
+
 // One-way latches. The four physical lamps at this gate are the entire save
 // state. Use either lever edge, so a second player can retry an interrupted seal.
-export function activateSeal(system, player, block) {
+export async function activateSeal(system, player, block) {
     const { dimension, location } = block;
     const r = realms.find(realm => block.below(2)?.typeId === "minecraft:" + realm.gem);
     if (!r) return;
@@ -109,10 +111,31 @@ export function activateSeal(system, player, block) {
     const [dx,dz] = facing;
     const marker = dimension.getBlock({ x: location.x+dx, y: location.y-1, z: location.z+dz });
     const side = (marker?.typeId === "minecraft:chiseled_stone_bricks" ? 21 : 31)*r.x;
-    function at(x,y,z) {
+    function point(x,y,z) {
         const s = x-side, f = z-43-31*r.z;
-        return dimension.getBlock({ x: location.x+dz*s+dx*f, y: location.y+y-1, z: location.z+dz*f-dx*s });
+        return { x: location.x+dz*s+dx*f, y: location.y+y-1, z: location.z+dz*f-dx*s };
     }
+    const at = (...args) => dimension.getBlock(point(...args));
+    const apply = () => recordSeal(system,player,dimension,at,r,side);
+
+    // The entire sanctuary fits within 13 by 11 blocks, so its four corners
+    // cover every intersected chunk, even across a negative chunk boundary.
+    const corners = [-6,6].flatMap(x => [41,51].map(z => point(x,0,z)));
+    if (corners.every(p => dimension.isChunkLoaded(p))) return apply();
+
+    const manager = world.tickingAreaManager;
+    const id = "sq_seal_" + (++sealSequence);
+    const from = { x:Math.min(...corners.map(p=>p.x)), y:location.y-1, z:Math.min(...corners.map(p=>p.z)) };
+    const to = { x:from.x+ (dx ? 10 : 12), y:from.y+6, z:from.z+ (dx ? 12 : 10) };
+    await manager.createTickingArea(id,{dimension,from,to});
+    try {
+        if (player.isValid && player.dimension.id===dimension.id) apply();
+    } finally {
+        manager.removeTickingArea(id);
+    }
+}
+
+function recordSeal(system, player, dimension, at, r, side) {
     if (at(0,5,51)?.typeId !== "minecraft:lodestone") return;
     const lamps = realms.map(realm => {
         if (at(realm.indicator,1,50)?.typeId !== "minecraft:" + realm.gem) throw Error("Missing seal");

@@ -465,6 +465,7 @@ function sanctuary(dx, dz, offset, blocks = new Map(), near = false) {
     const dimension = {
         id: "minecraft:overworld",
         playSound(...args) { sounds.push(args); },
+        isChunkLoaded: () => true,
         getBlock(location) {
             const key = [location.x,location.y,location.z].join();
             if (!blocks.has(key)) blocks.set(key, {
