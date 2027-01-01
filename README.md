@@ -239,9 +239,9 @@ bring the 13 × 11 house to 15 × 17. It replaces the ground layer. The village
 needs 41 × 38 and the well and irrigation reach two layers down.
 Builds overwrite terrain and existing structures without checking for obstacles.
 
-Follow the flowers through the lantern porch and open doorway. The kitchen
-has a furnace, crafting table and chest. Take the wide spruce staircase
-up to the reading loft. Two beds sit between the lamps. In the village,
+Lantern Cottage has a vegetable patch, a screened hearth and a dining nook
+by the rear windows. Cook and craft downstairs, then take the spruce stairs
+to the reading loft and twin beds. In the village,
 follow the two cross streets to the four
 porches. The central paths run beside the well and irrigated wheat beds.
 

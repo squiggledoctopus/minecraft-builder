@@ -17,9 +17,9 @@ import bridge
 import ufo
 import volcano
 from bed_structure import bed_structure, flower_structure
-
-POTS = {"squiggle:pot_"+plant: plant for plant in ("poppy", "cornflower")}
 from pyramid import generate as pyramid_commands, shrine_commands
+
+POTS = {"squiggle:pot_" + plant: plant for plant in ("poppy", "cornflower")}
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "squiggle-builds"

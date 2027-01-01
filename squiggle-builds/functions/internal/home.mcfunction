@@ -50,16 +50,15 @@ setblock ~4 ~0 ~13 minecraft:campfire
 fill ~4 ~0 ~12 ~4 ~1 ~12 minecraft:iron_bars
 fill ~3 ~2 ~12 ~5 ~2 ~12 minecraft:stone_bricks
 setblock ~3 ~1 ~12 minecraft:lantern
-fill ~4 ~12 ~13 ~4 ~14 ~13 minecraft:brick_block
-setblock ~4 ~13 ~13 minecraft:stone_bricks
-setblock ~4 ~15 ~13 minecraft:campfire
+fill ~3 ~13 ~13 ~5 ~13 ~13 minecraft:stone_bricks
+setblock ~4 ~14 ~13 minecraft:campfire
+setblock ~4 ~15 ~13 minecraft:stone_brick_slab
 # Kitchen counter wraps around the window. Keep the lid of the chest free.
 setblock ~2 ~0 ~12 minecraft:furnace ["minecraft:cardinal_direction"="north"]
 setblock ~2 ~0 ~10 minecraft:smoker ["minecraft:cardinal_direction"="east"]
 setblock ~2 ~0 ~9 minecraft:barrel
 structure load squiggle:pot_cornflower ~2 ~1 ~9
 setblock ~2 ~1 ~7 minecraft:bookshelf
-fill ~7 ~3 ~8 ~7 ~3 ~13 minecraft:oak_planks
 fill ~2 ~3 ~8 ~9 ~3 ~8 minecraft:oak_log ["pillar_axis"="x"]
 fill ~2 ~3 ~13 ~12 ~3 ~13 minecraft:oak_log ["pillar_axis"="x"]
 setblock ~6 ~2 ~8 minecraft:lantern ["hanging"=true]
@@ -79,7 +78,7 @@ setblock ~11 ~0 ~13 minecraft:spruce_stairs ["weirdo_direction"=0,"upside_down_b
 setblock ~9 ~2 ~13 minecraft:lantern ["hanging"=true]
 setblock ~12 ~0 ~14 minecraft:barrel
 structure load squiggle:pot_poppy ~12 ~1 ~14
-fill ~9 ~0 ~10 ~9 ~1 ~11 minecraft:bookshelf
+fill ~9 ~0 ~10 ~9 ~0 ~11 minecraft:bookshelf
 # Loft trusses and suspended lighting clear of the stair opening.
 fill ~2 ~7 ~7 ~12 ~7 ~7 minecraft:oak_log ["pillar_axis"="x"]
 fill ~2 ~7 ~12 ~12 ~7 ~12 minecraft:oak_log ["pillar_axis"="x"]
@@ -104,3 +103,9 @@ setblock ~7 ~5 ~14 minecraft:bookshelf
 setblock ~7 ~4 ~13 minecraft:spruce_stairs ["weirdo_direction"=3,"upside_down_bit"=false]
 fill ~12 ~4 ~13 ~12 ~5 ~14 minecraft:barrel
 structure load squiggle:pot_poppy ~12 ~6 ~14
+# Framed sunset over the hills, inset in the rear gable above the desk.
+fill ~5 ~7 ~14 ~9 ~10 ~14 minecraft:dark_oak_planks
+fill ~6 ~8 ~14 ~8 ~9 ~14 minecraft:orange_terracotta
+setblock ~7 ~9 ~14 minecraft:ochre_froglight
+setblock ~6 ~8 ~14 minecraft:green_terracotta
+setblock ~8 ~8 ~14 minecraft:green_terracotta

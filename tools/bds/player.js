@@ -4,7 +4,6 @@ import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 import { mode, structure, channels } from "./mode.js";
 
-// Two level banks, five blocks of water, and a dry crossing alongside.
 async function checkCottage(player, dimension, floor) {
     const at = (x,y,z) => dimension.getBlock({x:x-7,y:floor+y,z:z+3});
     player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
@@ -37,6 +36,7 @@ async function checkCottage(player, dimension, floor) {
     player.setGameMode(GameMode.Creative);
 }
 
+// Two level banks, five blocks of water, and a dry crossing alongside.
 async function checkBridge(player, dimension) {
     for (const x of [0,12]) {
         dimension.runCommand(`fill ${x-5} 194 -1 ${x+5} 199 27 stone`);
@@ -586,6 +586,7 @@ world.afterEvents.worldLoad.subscribe(() => {
                 return;
             }
             const ground = dimension.getTopmostBlock({x:0,z:0},190).location.y+1;
+            dimension.getBlock({x:0,y:ground-1,z:0}).setType("minecraft:stone");
             await checkCottage(player,dimension,ground);
             dimension.runCommand("fill -7 199 0 7 199 19 grass_block");
             await checkCottage(player,dimension,200);
