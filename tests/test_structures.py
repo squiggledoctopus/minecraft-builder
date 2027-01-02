@@ -163,6 +163,60 @@ def reachable(world, start):
 
 
 class StructureTests(unittest.TestCase):
+    def test_sky_trials_landings(self):
+        w = blocks("parkour")
+        for x,y,z,b in parkour.plans()["raise"][1]:
+            self.assertEqual(w[x,y,z],b)
+        for n in range(4):
+            def at(u,y,v):
+                return w[(-1)**n*u,10*n+y,28+20*n+v]
+            run = list(parkour.route(n))
+            self.assertEqual(len(run),11)
+            for i,((a,b,c,d,h),(start,end,left,right,rise)) in enumerate(zip(run,run[1:])):
+                gap = start-b-1
+                self.assertIn(gap,(1,2))
+                self.assertIn(rise-h,(0,1))
+                if gap==2:
+                    self.assertEqual(h,rise)
+                self.assertLessEqual(max(c,left),min(d,right))
+                for v in range(max(c,left),min(d,right)+1):
+                    for u in range(b,start+1):
+                        for y in range(rise,rise+4):
+                            self.assertEqual(at(u,y,v),"air",(n,i,u,y,v))
+                    for u in range(b+1,start):
+                        self.assertEqual(at(u,-2,v),"water")
+                if i:
+                    for u in range(a,b+1):
+                        for v in range(c,d+1):
+                            self.assertNotIn(at(u,h-1,v),("water","air","lava"))
+                            self.assertEqual([at(u,y,v) for y in range(h,h+4)],["air"]*4)
+            for u in range(-17,19):
+                self.assertEqual(at(u,-2,-6),"water")
+                self.assertEqual(at(u,-3,-6),"sea_lantern")
+                self.assertEqual(at(u,-1,-6),"air")
+            for u,y in [(-18,-2),(-19,-1)]:
+                self.assertEqual(at(u,y,-6),"stone_brick_stairs")
+            if n<3:
+                for v in range(7,12):
+                    for u in range(21,26):
+                        self.assertEqual(at(u,v-2,v),"stone_brick_stairs")
+                        self.assertEqual([at(u,v+k,v) for k in (-1,0,1)],["air"]*3)
+
+    def test_sky_trials_safety(self):
+        w = blocks("parkour")
+        self.assertIn("lava",w.values())
+        for (x,y,z),b in w.items():
+            if b=="lava":
+                for dx,dy,dz in ((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)):
+                    self.assertIn(w[x+dx,y+dy,z+dz],{"basalt","lava","orange_stained_glass"})
+        for pt,b in w.items():
+            if b in ("stone_brick_wall","lava"):
+                w[pt] = "oak_fence"
+        walk = reachable(w,(0,-1,3))
+        for pos in [(-22,-1,28),(-32,9,48),(-32,19,68),(-32,29,88),(-32,32,94)]:
+            self.assertIn(pos,walk)
+        self.assertNotIn((-23,34,93),walk)
+
     def test_castle_perimeter_and_routes(self):
         w = blocks("castle")
         for x in (-1,0,1):

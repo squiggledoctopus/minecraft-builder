@@ -55,7 +55,7 @@ def terrace(p,n):
         box(-18,-2,v-1,-18,-2,v+1,up)
         box(-19,-1,v-1,-19,-1,v+1,up)
         box(-20,-1,v-1,-20,-1,v+1,"emerald_block")
-        box(-17,-3,v,17,-3,v,LIGHT)
+        box(-17,-3,v,18,-3,v,LIGHT)
     for u in (-27,27):
         top = 5 if u>0 else 0
         box(u,top,-7,u,top+1,7,RAIL)
@@ -80,6 +80,8 @@ def terrace(p,n):
             box(a,-2,c,b,h-1,d,MOSS)
             box(a,h-1,c,b,h-1,d,"chiseled_stone_bricks")
             box(a+1,-2,c,a+1,h-2,c,"moss_block")
+            box(a+1,-2,d,a+1,h-2,d,"jungle_log")
+            box(a,h-1,mid,a,h-1,mid,"moss_block")
         elif n==1:
             box(a,-2,c,b,h-1,d,"packed_ice")
             box(a,-2,mid,a,h-1,mid,ICE)
@@ -91,10 +93,12 @@ def terrace(p,n):
             box(a,-2,c,b,h-1,d,"basalt")
             box(a,h-2,c,b,h-2,d,"shroomlight")
             box(a,h-1,c,b,h-1,d,trim)
+            box(a,-2,mid,a,h-1,mid,"polished_blackstone_bricks")
         else:
             box(a,h-1,c,b,h-1,d,MARBLE)
             box(a,h-2,c,b,h-2,d,"purpur_block")
             box(a+1,h-3,mid,a+1,h-3,mid,GOLD)
+            box(a,h-1,mid,b,h-1,mid,"smooth_quartz")
         # Mark the departure lip. Leave ice uninterrupted along its middle.
         box(b,h-1,c,b,h-1,c,LIGHT)
         if c!=d:
@@ -132,6 +136,9 @@ def scenery(box,n):
             box(u+3,0,7,u+3,8,7,"air")
             box(u+3,8,7,u+3,8,7,"water")
             box(u+4,6,5,u+4,9,5,LEAF)
+            box(u+2,8,5,u+2,10,5,LEAF)
+            box(u+3,9,5,u+3,9,5,GOLD)
+            box(u+2,10,6,u+4,11,7,LEAF)
     elif n==1:
         for i,u in enumerate((-16,-10,-5,2,9,15)):
             height = (12,8,16,11,9,15)[i]
@@ -170,18 +177,23 @@ def approach(p):
     p.box(-25,-1,14,-21,-1,19,"emerald_block")
     p.box(-26,0,20,-19,1,20,"air")
     p.box(-26,-1,20,-19,-1,20,STONE)
-    for x in (-5,5):
-        p.box(x-2,0,7,x+2,1,11,MOSS)
-        p.box(x-1,2,8,x+1,9,10,"chiseled_stone_bricks")
-        p.box(x,3,8,x,8,8,"emerald_block")
-        p.put(x,5,8,SUN)
-        p.box(x-2,10,7,x+2,11,11,MOSS)
-        p.box(x-1,12,8,x+1,13,10,LEAF)
-        p.put(x,14,9,GOLD)
-    p.box(-5,9,9,5,10,10,MOSS)
+    # A two-storey arch high enough to frame the sun over the last kingdom.
+    for x in (-7,7):
+        p.box(x-2,0,10,x+2,1,13,MOSS)
+        p.box(x-1,2,11,x+1,9,13,"chiseled_stone_bricks")
+        p.box(x,3,11,x,8,11,"emerald_block")
+        p.put(x,5,11,SUN)
+        p.box(x-2,10,10,x+2,11,13,MOSS)
+        p.box(x-1,12,11,x+1,13,13,LEAF)
+        p.put(x,14,12,GOLD)
+        side = 1 if x>0 else -1
+        for i in range(3):
+            p.box(x-side*(i+2),7+i,11,x-side*(i+2),10,13,MOSS)
+        p.box(x+2*side,6,10,x+2*side,11,10,LEAF)
+    p.box(-5,10,11,5,11,13,MOSS)
     for x,b in zip((-3,-1,1,3),("emerald_block",ICE,"shroomlight",GOLD)):
-        p.put(x,10,8,b)
-        p.put(x,9,8,LIGHT)
+        p.put(x,11,10,b)
+        p.put(x,10,10,LIGHT)
     for x in (-31,-15,12,20,30):
         p.box(x,0,7,x,6,7,"jungle_log")
         p.box(x-2,5,5,x+2,7,9,LEAF)
@@ -243,9 +255,42 @@ def summit(p):
     p.lines.append("replaceitem block ~-25 ~35 ~98 slot.container 0 minecraft:golden_apple 1")
 
 
+def skyline(p):
+    # The exposed flank has an outcrop for each level, with smaller offshoots.
+    for n,(z,h) in enumerate(((26,18),(46,33),(66,41),(86,47))):
+        for dx,dz,rise in ((0,0,h),(3,5,h-6),(-1,-5,h-9)):
+            x = 30+dx
+            for i,r in enumerate((2,1,0)):
+                top = rise-(2-i)*3
+                p.box(x-r,0,z+dz-r,x+r,top,z+dz+r,BASES[n])
+                p.box(x-r,top-2,z+dz-r,x+r,top-2,z+dz+r,TRIM[n])
+                p.put(x,top-1,z+dz-r,LIGHT)
+            p.put(x,rise+1,z+dz,GOLD if n==3 else SUN)
+    # A pierced solar halo held up by paired ribs above the final arcade.
+    for x in (-5,5):
+        p.box(x-1,30,98,x+1,41,100,MARBLE)
+        p.box(x,32,97,x,40,97,GOLD)
+    for x in range(-8,9):
+        for y in range(-8,9):
+            d = x*x+y*y
+            if 49<=d<=78:
+                p.box(x,47+y,98,x,47+y,99,GOLD if d>57 else SUN)
+            elif d<=85 and (x==0 or y==0 or abs(x)==abs(y)):
+                p.put(x,47+y,98,GOLD)
+            elif d<13:
+                p.put(x,47+y,98,SUN)
+    for x in (-15,-10,10,15):
+        p.box(x-2,38,100,x+2,39,102,MARBLE)
+        p.box(x-1,37,100,x+1,37,102,GOLD)
+        p.box(x,40,101,x,44,101,"quartz_pillar")
+        p.put(x,45,101,SUN)
+
+
 def plans():
     p = Plan()
-    p.air(-35,-2,3,35,-1,102)
+    p.box(-35,-3,3,35,-1,102,STONE)
+    p.box(-35,-1,3,35,-1,102,"grass_block")
+    p.air(-18,-1,21,18,-1,35)
     for y in range(0,56,4):
         p.air(-35,y,3,35,y+3,102)
     for n in range(4):
@@ -253,6 +298,7 @@ def plans():
     approach(p)
     gallery(p)
     summit(p)
+    skyline(p)
     return {"raise":(p.lines, [(0,-1,3,"emerald_block"),(-23,37,94,"lever"),
                                (-23,53,93,SUN),(-23,19,68,"emerald_block"),
                                (-32,32,94,STONE)])}

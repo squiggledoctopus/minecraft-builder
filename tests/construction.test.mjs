@@ -1112,3 +1112,32 @@ test("castle frames the original heading only while the builder stays at the app
         clean();
     }
 });
+
+test("Sky Trials summit identifies the local plinth and celebrates only the lever user", () => {
+    for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const {player,Player,events,dimension,tick,clean} = fixture();
+        const guest = new Player();
+        let titles = 0, bursts = 0, marker = false;
+        player.onScreenDisplay = {setTitle(name) { assert.equal(name,"Sky Trials"); titles++; }};
+        guest.onScreenDisplay = {setTitle() { assert.fail("spectator title"); }};
+        const block = {dimension,location:{x:10,y:120,z:30},
+            below: (d=1) => ({typeId:"minecraft:"+["","lapis_block","diamond_block","gold_block"][d]})};
+        dimension.getBlock = ({x,y,z}) => marker && x===10+dx && z===30+dz && y===118
+            ? {typeId:"minecraft:chiseled_stone_bricks"} : undefined;
+        dimension.playSound = () => {};
+        dimension.spawnParticle = (id,pos) => {
+            assert.equal((pos.x-10.5)*dx+(pos.z-30.5)*dz,10);
+            if (id==="minecraft:totem_particle") bursts++;
+        };
+        events.leverAction({block,player});
+        assert.equal(titles,0);
+        marker = true;
+        for (let i=1;i<=2;i++) {
+            events.leverAction({block,player});
+            for (let t=0;t<120;t++) tick(t);
+            assert.equal(titles,i);
+            assert.equal(bursts,7*i);
+            clean();
+        }
+    }
+});
