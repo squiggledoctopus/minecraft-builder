@@ -256,7 +256,9 @@ first and keep everyone clear until construction finishes. Check the pool for ic
 
 Follow green to the starting island. Turn at each emerald island to keep
 the mountain on your right as you climb 36 blocks in 48 jumps. Aim for the
-lit edges, jump manually across the 12 level gaps and slow down on the ice. Follow cyan around the lake to watch from the open decks.
+lit edges and slow down on the ice. Sprint across the three-block gaps in
+Inferno and on both final jumps into the temple. Follow cyan around the lake
+to watch from the open decks.
 
 Walk over the wooden plates on the green route to join. If you land in
 the lake, you’ll automatically return to the start facing the next jump.
@@ -265,8 +267,8 @@ Only your last save counts. Saves are personal and reset when the world
 reloads, the course is rebuilt or you claim victory.
 
 At the temple, flip the victory lever for fireworks. Follow the gold path
-behind it and dive straight off the end into the lake to return to the start.
-That ends your run so you can swim freely. Death also stops automatic recovery
+behind it and dive straight off the end into the lake for a swim.
+Victory stops automatic recovery immediately. Death also stops automatic recovery
 but keeps your save for this session. Cross the start plates to join again.
 Your normal Survival respawn point stays unchanged.
 
