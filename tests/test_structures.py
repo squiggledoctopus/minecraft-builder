@@ -167,40 +167,35 @@ class StructureTests(unittest.TestCase):
         w = blocks("parkour")
         for x,y,z,b in parkour.plans()["raise"][1]:
             self.assertEqual(w[x,y,z],b)
+        previous = None
         for n in range(4):
-            def at(u,y,v):
-                return w[(-1)**n*u,10*n+y,28+20*n+v]
             run = list(parkour.route(n))
             self.assertEqual(len(run),11)
-            for i,((a,b,c,d,h),(start,end,left,right,rise)) in enumerate(zip(run,run[1:])):
-                gap = start-b-1
+            if previous:
+                self.assertEqual(run[0],previous)
+            previous = run[-1]
+            for i,((a,b,c,d,h),(A,B,C,D,H)) in enumerate(zip(run,run[1:])):
+                dx = int(A>b)-int(B<a)
+                dz = int(C>d)-int(D<c)
+                self.assertEqual(abs(dx)+abs(dz),1)
+                gap = max(A-b,a-B,C-d,c-D)-1
                 self.assertIn(gap,(1,2))
-                self.assertIn(rise-h,(0,1))
+                self.assertIn(H-h,(0,1))
                 if gap==2:
-                    self.assertEqual(h,rise)
-                self.assertLessEqual(max(c,left),min(d,right))
-                for v in range(max(c,left),min(d,right)+1):
-                    for u in range(b,start+1):
-                        for y in range(rise,rise+4):
-                            self.assertEqual(at(u,y,v),"air",(n,i,u,y,v))
-                    for u in range(b+1,start):
-                        self.assertEqual(at(u,-2,v),"water")
+                    self.assertEqual(h,H)
+                for x in range(min(b,B) if dx else max(a,A),max(a,A)+1 if dx else min(b,B)+1):
+                    for z in range(min(d,D) if dz else max(c,C),max(c,C)+1 if dz else min(d,D)+1):
+                        for y in range(H,H+4):
+                            self.assertEqual(w[x,y,z],"air",(n,i,x,y,z))
+                        if not (a<=x<=b and c<=z<=d or A<=x<=B and C<=z<=D):
+                            self.assertEqual(w[x,-1,z],"water",(n,i,x,z))
+                            for y in range(H):
+                                self.assertEqual(w[x,y,z],"air",(n,i,x,y,z))
                 if i:
-                    for u in range(a,b+1):
-                        for v in range(c,d+1):
-                            self.assertNotIn(at(u,h-1,v),("water","air","lava"))
-                            self.assertEqual([at(u,y,v) for y in range(h,h+4)],["air"]*4)
-            for u in range(-17,19):
-                self.assertEqual(at(u,-2,-6),"water")
-                self.assertEqual(at(u,-3,-6),"sea_lantern")
-                self.assertEqual(at(u,-1,-6),"air")
-            for u,y in [(-18,-2),(-19,-1)]:
-                self.assertEqual(at(u,y,-6),"stone_brick_stairs")
-            if n<3:
-                for v in range(7,12):
-                    for u in range(21,26):
-                        self.assertEqual(at(u,v-2,v),"stone_brick_stairs")
-                        self.assertEqual([at(u,v+k,v) for k in (-1,0,1)],["air"]*3)
+                    for x,z in product(range(a,b+1),range(c,d+1)):
+                        self.assertNotIn(w[x,h-1,z],("water","air","lava"))
+                        self.assertEqual([w[x,y,z] for y in range(h,h+4)],["air"]*4)
+        self.assertEqual(previous[-1],36)
 
     def test_sky_trials_safety(self):
         w = blocks("parkour")
@@ -213,9 +208,9 @@ class StructureTests(unittest.TestCase):
             if b in ("stone_brick_wall","lava"):
                 w[pt] = "oak_fence"
         walk = reachable(w,(0,-1,3))
-        for pos in [(-22,-1,28),(-32,7,28),(-32,17,48),(-32,27,68),(-32,37,85),(-32,32,94)]:
+        for pos in [(-22,-1,34),(-32,7,28),(-32,17,48),(-32,27,68),(-32,37,85),(-32,32,94)]:
             self.assertIn(pos,walk)
-        self.assertNotIn((-23,34,93),walk)
+        self.assertNotIn((0,35,53),walk)
 
     def test_castle_perimeter_and_routes(self):
         w = blocks("castle")

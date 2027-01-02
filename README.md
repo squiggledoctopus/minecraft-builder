@@ -252,19 +252,20 @@ Browse the market stalls, stay at the inn or climb the clock tower for a view ov
 Face a broad, dry, level site in the Overworld. Allow 35 blocks either side,
 from 3 to 102 ahead. The build replaces three ground layers and clears 56
 above ground. Avoid freezing biomes, overhangs and nearby fluids. Back up
-first and keep everyone clear until construction finishes. Check all four
-pools for ice or missing water before jumping.
+first and keep everyone clear until construction finishes. Check the pool for ice or missing water before jumping.
 
-Follow green to the starting deck. Jump between the lit edges, aiming for
-gold at the far end of each crossing. Turn up the steps to the next green deck.
-The 40 jumps climb 35 blocks through mossy jungle ruins, slippery glacial
-ledges, basalt above the Inferno pools and the broken bridges of the sky temple.
-Line up a short run before a wide gap and slow down on the ice.
+Follow green to the starting island. Turn at each emerald island to keep
+the mountain on your left as you climb 36 blocks in 40 jumps. Aim for the
+lit edges and slow down on the ice. Follow cyan to watch from the gallery.
 
-Fell in? Wade along the open side of the pool to the emerald steps. Each
-stage has its own return. Follow cyan from the entrance to watch the climb
-without jumping. At the summit, flip the blue pedestal lever for fireworks
-and follow cyan down to the start.
+A miss can send you all the way back to the lake. Swim back to the green
+causeway and start again. For an optional checkpoint, flip the blue switch
+on a floating island. The switch at the start then returns you to that island.
+Only your last save counts. Saves are personal and reset when the world
+reloads, the course is rebuilt or you use the summit return.
+
+At the temple, use the tall central lever for fireworks and the lever on
+the cyan tiles to return to the start.
 
 </details>
 

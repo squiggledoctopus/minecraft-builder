@@ -14,5 +14,5 @@ tellraw @s {"rawtext":[{"text":"/function castle - Defend Crownwater Castle on b
 tellraw @s {"rawtext":[{"text":"/function village - Wander the lanes of Lantern Hollow."}]}
 tellraw @s {"rawtext":[{"text":"/function house - Settle into a cosy cottage."}]}
 tellraw @s {"rawtext":[{"text":"/function skyscraper - Swim above the skyline."}]}
-tellraw @s {"rawtext":[{"text":"/function parkour - Climb Sky Trials. Check the pools first."}]}
+tellraw @s {"rawtext":[{"text":"/function parkour - Climb Sky Trials. Check the pool first."}]}
 tellraw @s {"rawtext":[{"text":"/function bridge - Stone arches. Stand on the bank and face across."}]}

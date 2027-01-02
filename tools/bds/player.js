@@ -50,7 +50,7 @@ async function checkTrials(player, dimension, floor) {
             const advance = () => (player.location.x-x-.5)*dx+(player.location.z-z-.5)*dz;
             await walk(x-dx,y,z-dz);
             player.moveToLocation(point(x+dx*(gap+1),rise,z+dz*(gap+1)));
-            for (let t=0;t<20 && advance()<.21;t++) await system.waitTicks(1);
+            for (let t=0;t<20 && advance()<(gap===3 ? .46 : .21);t++) await system.waitTicks(1);
             player.jump();
             for (let t=0;t<18 && advance()<gap+.2;t++) await system.waitTicks(1);
             player.stopMoving();
@@ -76,8 +76,8 @@ async function checkTrials(player, dimension, floor) {
     bag.setItem(0,new ItemStack("minecraft:bread",3));
     // Walk off the high west lip over the gap before the temple.
     await walk(-12,36,53);
-    await walk(-12,36,44);
-    player.moveToLocation(point(-17,36,44));
+    await walk(-12,36,50);
+    player.moveToLocation(point(-17,36,50));
     for (let t=0;t<45 && player.location.x>-15.4 && player.location.y>floor+34;t++) await system.waitTicks(1);
     player.stopMoving();
     await system.waitTicks(55);

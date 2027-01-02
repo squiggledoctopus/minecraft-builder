@@ -159,6 +159,7 @@ def summit(p):
     p.put(0,37,55,"lapis_block")
     p.put(0,38,55,'lever ["lever_direction"="up_north_south","open_bit"=false]')
     p.put(0,36,56,"chiseled_stone_bricks")
+    p.box(6,35,49,8,35,52,"cyan_concrete")
     pedestal(p,7,36,51,"redstone_block")
     p.put(-7,36,51,"chest")
     p.lines.append("replaceitem block ~-7 ~36 ~51 slot.container 0 minecraft:golden_apple 1")
@@ -177,7 +178,7 @@ def approach(p):
     p.box(-25,-1,14,-21,-1,19,"emerald_block")
     p.box(-26,0,20,-19,1,20,"air")
     p.box(-26,-1,20,-19,-1,20,STONE)
-    # A two-storey arch high enough to frame the sun over the last kingdom.
+    # Split the arch to keep the entire golden roof visible on arrival.
     for x in (-7,7):
         p.box(x-2,0,10,x+2,1,13,MOSS)
         p.box(x-1,2,11,x+1,9,13,"chiseled_stone_bricks")
@@ -187,13 +188,10 @@ def approach(p):
         p.box(x-1,12,11,x+1,13,13,LEAF)
         p.put(x,14,12,GOLD)
         side = 1 if x>0 else -1
-        for i in range(3):
-            p.box(x-side*(i+2),7+i,11,x-side*(i+2),10,13,MOSS)
         p.box(x+2*side,6,10,x+2*side,11,10,LEAF)
-    p.box(-5,10,11,5,11,13,MOSS)
-    for x,b in zip((-3,-1,1,3),("emerald_block",ICE,"shroomlight",GOLD)):
-        p.put(x,11,10,b)
-        p.put(x,10,10,LIGHT)
+        for i,b in enumerate((GOLD,"shroomlight",ICE,"emerald_block")):
+            p.put(x,10-i,10,b)
+        p.put(x-side,9,10,SUN)
     for x in (-31,-15,12,20,30):
         p.box(x,0,7,x,6,7,"jungle_log")
         p.box(x-2,5,5,x+2,7,9,LEAF)
@@ -204,10 +202,18 @@ def approach(p):
 
 
 def gallery(p):
-    # Raise each viewing bay eight blocks above its pool, clear of the gold
-    # landing. A glazed screen keeps the high walk separate from the jumps.
+    # A raised viaduct on piers leaves the side of the spiral open to light.
     def section(z,h,steps=0):
-        p.box(-35,-3,z,-30,h-1,z,STONE)
+        p.box(-35,max(-1,h-2),z,-30,h-1,z,STONE)
+        span = (z-19)%8
+        if span<2:
+            p.box(-35,0,z,-30,max(0,h-2),z,ROCK)
+            p.box(-31,0,z,-30,max(0,h-2),z,"dark_prismarine")
+            if h>=5:
+                p.put(-30,h-4,z,SUN)
+        elif h>=5:
+            depth = 4-min(span-2,7-span)
+            p.box(-35,h-depth,z,-30,h-2,z,STONE)
         if steps:
             up = STAIR if steps>0 else STAIR.replace("=2","=3")
             p.box(-34,h-1,z,-31,h-1,z,up)
@@ -236,12 +242,11 @@ def gallery(p):
             p.box(-35,h+4,z,-35,h+4,z+7,"dark_prismarine")
     for i in range(5):
         section(87+i,38-i,-1)
-    # The summit exit drops two blocks to the return landing.
+    # Fenced end lookout.
     p.box(-35,-3,92,-30,32,97,STONE)
     p.box(-35,33,92,-35,33,97,RAIL)
     p.box(-35,33,97,-30,33,97,RAIL)
-    p.box(-30,33,92,-30,33,92,RAIL)
-    p.box(-30,33,96,-30,33,96,RAIL)
+    p.box(-30,33,92,-30,33,97,RAIL)
 
 
 def plans():
@@ -255,9 +260,9 @@ def plans():
     p.box(-29,-2,21,33,-1,94,"water")
     approach(p)
     p.box(-25,-2,19,-20,-1,30,"emerald_block")
-    for z in (20,94):
+    for z in (20,95):
         for x in range(-27,33,6):
-            p.put(x,-1,z if z==20 else 95,LIGHT)
+            p.put(x,-1,z,LIGHT)
     gallery(p)
     peak(p)
     for n in range(4):
