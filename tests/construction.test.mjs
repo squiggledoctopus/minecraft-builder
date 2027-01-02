@@ -1126,7 +1126,7 @@ test("Sky Trials summit identifies the local plinth and celebrates only the leve
             ? {typeId:"minecraft:chiseled_stone_bricks"} : undefined;
         dimension.playSound = () => {};
         dimension.spawnParticle = (id,pos) => {
-            assert.equal((pos.x-10.5)*dx+(pos.z-30.5)*dz,10);
+            assert.equal((pos.x-10.5)*dx+(pos.z-30.5)*dz,17);
             if (id==="minecraft:totem_particle") bursts++;
         };
         events.leverAction({block,player});
@@ -1134,9 +1134,10 @@ test("Sky Trials summit identifies the local plinth and celebrates only the leve
         marker = true;
         for (let i=1;i<=2;i++) {
             events.leverAction({block,player});
-            for (let t=0;t<120;t++) tick(t);
+            for (let pass=0;pass<2;pass++)
+                for (let t=0;t<150;t++) tick(t);
             assert.equal(titles,i);
-            assert.equal(bursts,7*i);
+            assert.equal(bursts,21*i);
             clean();
         }
     }
@@ -1253,8 +1254,16 @@ test("lake returns require entry, respect personal saves and face the next jump"
                 below:(d=1)=>({typeId:"minecraft:"+["","lapis_block",id,"sea_lantern"][d]})}});
             await fall(Math.sign(x)*22,y-1,z===32?34:78,fx,fz);
         }
-        assert.equal(sounds,4);
-        assert.equal(sparks,4);
+        marker = point(0,36,56);
+        player.onScreenDisplay = {setTitle() {}};
+        dimension.playSound = () => {};
+        events.leverAction({player,block:{dimension,location:point(0,38,55),
+            below:(d=1)=>({typeId:"minecraft:"+["","lapis_block","diamond_block","gold_block"][d]})}});
+        await fall(-22,0,34,dz,-dx);
+        assert.equal(sounds,5);
+        assert.equal(sparks,5);
+        for (let pass=0;pass<2;pass++)
+            for (let t=0;t<150;t++) tick(t);
         player.location = point(-32,0,40);
         tick(2);
         assert.deepEqual(logs,[]);

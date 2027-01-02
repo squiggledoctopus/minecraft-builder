@@ -196,6 +196,14 @@ class StructureTests(unittest.TestCase):
                         self.assertNotIn(w[x,h-1,z],("water","air","lava"))
                         self.assertEqual([w[x,y,z] for y in range(h,h+4)],["air"]*4)
         self.assertEqual(previous[-1],36)
+        for n in (2,3):
+            self.assertTrue(any(a==b and c==d for a,b,c,d,h in parkour.route(n)))
+        for x,z in product(range(-23,-20),range(71,74)):
+            self.assertIn(w[x,27,z],("quartz_block","sea_lantern"))
+        for x,z in product(range(-3,4),range(72,83)):
+            self.assertEqual(w[x,-1,z],"water")
+            self.assertTrue(all(w[x,y,z]=="air" for y in range(38)),(x,z))
+        self.assertEqual(sum(b=="lever" for b in w.values()),4)
 
     def test_sky_trials_safety(self):
         w = blocks("parkour")
@@ -211,7 +219,7 @@ class StructureTests(unittest.TestCase):
             if b in ("stone_brick_wall","lava"):
                 w[pt] = "oak_fence"
         walk = reachable(w,(0,-1,3))
-        for pos in [(-22,-1,34),(-32,7,28),(-32,17,48),(-32,27,68),(-32,37,85),(-32,32,94)]:
+        for pos in [(-22,-1,34),(-32,-1,54),(22,-1,97)]:
             self.assertIn(pos,walk)
         self.assertNotIn((0,35,53),walk)
 

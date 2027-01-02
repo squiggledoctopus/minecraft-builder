@@ -256,17 +256,16 @@ first and keep everyone clear until construction finishes. Check the pool for ic
 
 Follow green to the starting island. Turn at each emerald island to keep
 the mountain on your right as you climb 36 blocks in 40 jumps. Aim for the
-lit edges and slow down on the ice. Follow cyan to watch from the gallery.
+lit edges and slow down on the ice. Follow cyan around the lake to watch from the open decks.
 
 Walk over the wooden plates on the green route to join. If you land in
 the lake, you’ll automatically return to the start facing the next jump.
-Flip a blue switch on a floating island to return there instead. The
-lever at the start also recalls your last save.
+Flip a blue switch on a floating island to return there instead.
 Only your last save counts. Saves are personal and reset when the world
-reloads, the course is rebuilt or you use the summit return.
+reloads, the course is rebuilt or you claim victory.
 
-At the temple, use the tall central lever for fireworks and the lever on
-the cyan tiles to return to the start.
+At the temple, flip the victory lever for fireworks. Follow the gold path
+behind it and dive straight off the end into the lake to return to the start.
 
 </details>
 
