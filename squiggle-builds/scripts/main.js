@@ -106,7 +106,7 @@ const volcano = {
 };
 
 // One optional personal save, keyed to this exact course and dimension.
-// Expire on script reload, rebuild, or a voluntary return from the summit.
+// Expire on script reload, rebuild, or victory.
 const trialSaves = new Map();
 const trialStations = {
     obsidian: [-24,1,32,0],
@@ -259,12 +259,21 @@ function celebrateTrials(block, player) {
         block.below(3)?.typeId !== "minecraft:gold_block") return;
     for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
         if (dimension.getBlock({x:x+dx,y:y-2,z:z+dz})?.typeId !== "minecraft:chiseled_stone_bricks") continue;
+        const start = {x:x-22*dz-21*dx,y:y-38,z:z-21*dz+22*dx};
+        const key = trialKey(dimension,{x:x-24*dz-23*dx,y:y-37,z:z-23*dz+24*dx});
+        if (trialSaves.get(player.id)?.key===key) trialSaves.delete(player.id);
+        watchTrial(player,dimension,start,dx,dz);
         player.onScreenDisplay.setTitle("Sky Trials", {
-            subtitle:"All four realms conquered!", fadeInDuration:4, stayDuration:65, fadeOutDuration:15
+            subtitle:"Victory! Dive from the gold platform.", fadeInDuration:4, stayDuration:65, fadeOutDuration:15
         });
-        fireworks(system,dimension,(side,up) => ({
-            x:x+.5+dx*10+dz*side, y:y+up, z:z+.5+dz*10-dx*side
-        }));
+        // Fan out beyond the eaves, then converge above the dive.
+        for (const [delay,width,lift] of [[0,1,0],[74,2,2],[148,1.5,4]]) {
+            const volley = () => fireworks(system,dimension,(side,up) => ({
+                x:x+.5+dx*17+dz*side*width, y:y+up+lift, z:z+.5+dz*17-dx*side*width
+            }));
+            if (delay) system.runTimeout(volley,delay);
+            else volley();
+        }
         return;
     }
 }

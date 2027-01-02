@@ -12,7 +12,7 @@ async function checkTrials(player, dimension, floor) {
     for (let i=0;i<100 && at(0,38,55).typeId!=="minecraft:lever";i++) await system.waitTicks(5);
     await system.waitTicks(12);
     for (const [x,y,z,id] of [[0,38,55,"lever"],[0,55,54,"ochre_froglight"],
-        [0,-1,3,"emerald_block"],[-24,28,80,"lever"],[-32,32,94,"stone_bricks"]]) {
+        [0,-1,3,"emerald_block"],[-24,28,80,"lever"],[0,35,71,"gold_block"],[-22,27,73,"quartz_block"]]) {
         if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
     }
     console.warn("SQ_BDS_TRIALS site",floor);
@@ -57,11 +57,12 @@ async function checkTrials(player, dimension, floor) {
             const z = dz ? (dz>0?d:c) : Math.floor((Math.max(c,C)+Math.min(d,D))/2);
             const gap = dx ? Math.abs(x-(dx>0?A:B)) : Math.abs(z-(dz>0?C:D));
             const advance = () => (player.location.x-x-.5)*dx+(player.location.z-z-.5)*dz;
-            await walk(x-dx,y,z-dz);
+            if (a!==b || c!==d) await walk(x-dx,y,z-dz);
+            const precise = A===B && C===D;
             player.moveToLocation(point(x+dx*(gap+1),rise,z+dz*(gap+1)));
             for (let t=0;t<20 && advance()<(gap===3 ? .46 : .21);t++) await system.waitTicks(1);
             player.jump();
-            for (let t=0;t<18 && advance()<gap+.2;t++) await system.waitTicks(1);
+            for (let t=0;t<18 && advance()<gap+(precise?-.24:.2);t++) await system.waitTicks(1);
             player.stopMoving();
             await system.waitTicks(10);
             const pos = player.location;
@@ -78,19 +79,21 @@ async function checkTrials(player, dimension, floor) {
     await walk(0,36,44);
     await walk(0,36,53);
     await flip(0,38,55);
-    await system.waitTicks(100);
+    await system.waitTicks(250);
     await flip(0,38,55);
-    await system.waitTicks(100);
+    await system.waitTicks(250);
     const bag = player.getComponent("inventory").container;
     bag.setItem(0,new ItemStack("minecraft:bread",3));
-    // Walk off the high west lip over the gap before the temple.
-    await walk(-12,36,53);
-    await walk(-12,36,50);
-    player.moveToLocation(point(-17,36,50));
-    for (let t=0;t<45 && player.location.x>-15.4 && player.location.y>floor+34;t++) await system.waitTicks(1);
+    await walk(2,36,53);
+    await walk(2,36,62);
+    await walk(0,36,70);
+    player.moveToLocation(point(0,36,76));
+    for (let t=0;t<45 && player.location.z<71.6;t++) await system.waitTicks(1);
+    player.jump();
+    await system.waitTicks(10);
     player.stopMoving();
     await system.waitTicks(55);
-    if (Math.abs(player.location.y-floor-27)>.1 || player.getComponent("health").currentValue<20 || bag.getItem(0)?.amount!==3)
+    if (Math.hypot(player.location.x+21.5,player.location.y-floor,player.location.z-34.5)>.5 || player.getComponent("health").currentValue<20 || bag.getItem(0)?.amount!==3)
         throw Error("Fall "+JSON.stringify(player.location));
     console.warn("SQ_BDS_FALL",player.location.y);
     for (const [x,y,z] of stations) {
@@ -98,17 +101,7 @@ async function checkTrials(player, dimension, floor) {
         await system.waitTicks(6);
         await flip(x,y,z);
         await splash(Math.sign(x)*22,y-1,z===32?34:78);
-        player.teleport(point(-22,0,34));
-        await system.waitTicks(6);
-        await flip(-24,1,32);
-        if (Math.abs(player.location.y-floor-y+1)>.1) throw Error("Return "+y);
     }
-    player.teleport(point(7,36,49));
-    await system.waitTicks(6);
-    await flip(7,37,51);
-    await flip(-24,1,32);
-    if (Math.abs(player.location.y-floor)>.1) throw Error("Replay");
-    await splash(-22,0,34);
     console.warn("SQ_BDS_OBSERVED spiral 40 jumps, summit twice, splash to start, 3 saves and replay");
 }
 

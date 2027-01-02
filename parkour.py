@@ -18,8 +18,8 @@ TRIM = ("jungle_planks", "snow", "cracked_deepslate_bricks", "purpur_block")
 LANES = (
     ((0,2),(0,2),(1,2),(2,2),(1,2),(0,2),(-1,2),(-1,2),(0,2)),
     ((0,2),(-1,1),(-2,1),(-2,2),(0,2),(1,1),(2,1),(1,2),(0,1)),
-    ((0,1),(1,1),(2,1),(1,1),(0,0),(-1,1),(-2,1),(-1,1),(0,1)),
-    ((0,1),(-1,1),(-2,1),(-1,1),(0,1),(1,1),(1,1),(0,1)),
+    ((-1,1),(-3,1),(-5,1),(-7,1),(-7,0),(-7,1),(-5,1),(-3,1),(-1,1)),
+    ((0,1),(-1,1),(-2,1),(-1,1),(0,1),(1,0),(1,1),(0,1)),
 )
 DIRECTIONS = ((1,0),(0,1),(-1,0),(0,-1))
 
@@ -40,7 +40,11 @@ def route(n):
     level = (1,4,2,4)[n]
     for i,(v,r) in enumerate(LANES[n]):
         u = 4*i-17
-        yield rect(u,u+2-int(n>0 and i+2==level),v-r,v+r,i+1-int(i+1>=level))
+        # A pinpoint step followed by a longer recovery platform.
+        single = {2:4, 3:5}.get(n)
+        start = u-2 if i-1==single else u
+        end = u if i==single else u+2-int(n>0 and i+2==level)
+        yield rect(start,end,v-r,v+r,i+1-int(i+1>=level))
     if n==3:
         yield rect(11,13,3,5,8)
         yield rect(11,13,7,10,9)
@@ -96,7 +100,8 @@ def islands(p):
         for a in (-3,3):
             for b in (-3,3):
                 p.put(x+a,h-1,z+b,SUN)
-        pedestal(p,x+(2 if x>0 else -2),h,z+(2 if z>56 else -2),marker)
+        if n:
+            pedestal(p,x+(2 if x>0 else -2),h,z+(2 if z>56 else -2),marker)
 
 
 def peak(p):
@@ -159,8 +164,14 @@ def summit(p):
     p.put(0,37,55,"lapis_block")
     p.put(0,38,55,'lever ["lever_direction"="up_north_south","open_bit"=false]')
     p.put(0,36,56,"chiseled_stone_bricks")
-    p.box(6,35,49,8,35,52,"cyan_concrete")
-    pedestal(p,7,36,51,"redstone_block")
+    # Victory dive. Keep the centre line unobstructed all the way to the lip.
+    p.box(-1,35,63,1,35,71,GOLD)
+    for side in (-1,1):
+        for z in range(66,72):
+            p.put(side*2,35,z,SUN if z%2 else MARBLE)
+            p.put(side*2,36,z,RAIL)
+        p.box(side*3,34,65,side*3,34,68,MARBLE)
+        p.put(side*3,35,68,SUN)
     p.put(-7,36,51,"chest")
     p.lines.append("replaceitem block ~-7 ~36 ~51 slot.container 0 minecraft:golden_apple 1")
     for x in (-6,6):
@@ -173,9 +184,9 @@ def approach(p):
     p.box(-35,-1,3,35,-1,19,"grass_block")
     p.box(-3,-1,3,3,-1,16,MOSS)
     p.box(-25,-1,12,2,-1,18,MOSS)
-    p.box(-34,-1,14,0,-1,16,"emerald_block")
+    p.box(-34,-1,14,1,-1,16,"emerald_block")
     p.box(-34,-1,14,-27,-1,16,"cyan_concrete")
-    p.box(-25,-1,14,-21,-1,19,"emerald_block")
+    p.box(-25,-1,14,-20,-1,19,"emerald_block")
     p.box(-26,0,20,-19,1,20,"air")
     p.box(-26,-1,20,-19,-1,20,STONE)
     # Split the arch to keep the entire golden roof visible on arrival.
@@ -198,55 +209,34 @@ def approach(p):
         p.box(x-1,8,6,x+1,8,8,LEAF)
     for x in range(-23,1,4):
         p.put(x,-1,15,LIGHT)
-    p.box(0,-1,3,0,-1,13,"emerald_block")
+    p.box(-1,-1,3,1,-1,13,"emerald_block")
 
 
-def gallery(p):
-    # A raised viaduct on piers leaves the side of the spiral open to light.
-    def section(z,h,steps=0):
-        p.box(-35,max(-1,h-2),z,-30,h-1,z,STONE)
-        span = (z-19)%8
-        if span<2:
-            p.box(-35,0,z,-30,max(0,h-2),z,ROCK)
-            p.box(-31,0,z,-30,max(0,h-2),z,"dark_prismarine")
-            if h>=5:
-                p.put(-30,h-4,z,SUN)
-        elif h>=5:
-            depth = 4-min(span-2,7-span)
-            p.box(-35,h-depth,z,-30,h-2,z,STONE)
-        if steps:
-            up = STAIR if steps>0 else STAIR.replace("=2","=3")
-            p.box(-34,h-1,z,-31,h-1,z,up)
-        else:
-            p.box(-34,h-1,z,-31,h-1,z,"cyan_concrete")
-        p.put(-35,h,z,RAIL)
-        p.box(-30,h,z,-30,h+2,z,"glass")
-        p.put(-30,h+3,z,"dark_prismarine")
-        if z%3==0:
-            p.put(-35,h-1,z,LIGHT)
-            p.put(-30,h+3,z,LIGHT)
-    for n in range(4):
-        h,z = 8+10*n,25+20*n
-        for i in range(8 if n==0 else 10):
-            section(z-1-i,h-i,1)
-        for i in range(10 if n<3 else 2):
-            section(z+i,h)
-        # Colonnades stay on the outer edge, behind the spectators.
-        for dz in ((0,7) if n<3 else (0,)):
-            p.box(-35,h,z+dz,-35,h+3,z+dz,BASES[n])
-            p.box(-35,h+4,z+dz,-30,h+4,z+dz,"dark_prismarine")
-            p.put(-33,h+4,z+dz,SUN)
-            p.put(-35,h+5,z+dz,GOLD)
-            p.box(-35,0,z+dz,-35,h-2,z+dz,BASES[n])
-        if n<3:
-            p.box(-35,h+4,z,-35,h+4,z+7,"dark_prismarine")
-    for i in range(5):
-        section(87+i,38-i,-1)
-    # Fenced end lookout.
-    p.box(-35,-3,92,-30,32,97,STONE)
-    p.box(-35,33,92,-35,33,97,RAIL)
-    p.box(-35,33,97,-30,33,97,RAIL)
-    p.box(-30,33,92,-30,33,97,RAIL)
+def promenade(p):
+    # Low lakeside walk bends around the far shore to the ice crossing.
+    p.box(-35,-1,17,-30,-1,99,STONE)
+    p.box(-35,-1,95,34,-1,100,STONE)
+    p.box(-34,-1,17,-32,-1,98,"cyan_concrete")
+    p.box(-34,-1,96,33,-1,98,"cyan_concrete")
+    for z in range(20,94,8):
+        p.box(-35,0,z,-35,0,z+4,LEAF)
+        p.put(-35,0,z+5,ROCK)
+        p.put(-35,1,z+5,SUN)
+        p.put(-33,-1,z,LIGHT)
+    for x in range(-32,33,8):
+        p.box(x,0,100,x+4 if x<32 else x,0,100,LEAF)
+        p.put(x,-1,97,LIGHT)
+    # Open timber viewing bays with benches behind the sightline.
+    for x,z,dx,dz in ((-32,54,0,1),(22,97,1,0)):
+        for u in range(-5,6):
+            for v in range(-2,3):
+                a,b = x+u*dx+v*dz,z+u*dz-v*dx
+                p.put(a,-1,b,"jungle_planks" if abs(u)<5 else "dark_prismarine")
+                if v==-2 and 1<abs(u)<5:
+                    p.put(a,0,b,'spruce_stairs ["weirdo_direction"='+("1" if dz else "2")+',"upside_down_bit"=false]')
+                if abs(u)==5 and abs(v)==2:
+                    p.put(a,0,b,ROCK)
+                    p.put(a,1,b,SUN)
 
 
 def plans():
@@ -268,11 +258,11 @@ def plans():
     for z in (20,95):
         for x in range(-27,33,6):
             p.put(x,-1,z,LIGHT)
-    gallery(p)
+    promenade(p)
     peak(p)
     for n in range(4):
         crossing(p,n)
     islands(p)
     summit(p)
     return {"raise":(p.lines, [(0,-1,3,"emerald_block"),(0,38,55,"lever"),
-                              (0,55,54,SUN),(-24,28,80,"lever"),(-32,32,94,STONE)])}
+                              (0,55,54,SUN),(-24,28,80,"lever"),(0,35,71,GOLD),(-22,27,73,MARBLE)])}
