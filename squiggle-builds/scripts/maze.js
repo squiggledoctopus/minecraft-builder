@@ -179,7 +179,7 @@ export const maze = {
 
 // A short, finite sequence of rising trails and expanding bursts. Vanilla
 // particles keep the display harmless even with players standing on the deck.
-function fireworks(system, dimension, point) {
+export function fireworks(system, dimension, point) {
     const colors = [[0.1,1,0.35], [0.8,0.25,1], [0.12,0.85,1], [1,0.65,0.08]];
     const palette = colors.map(([red,green,blue]) => {
         const color = new MolangVariableMap();

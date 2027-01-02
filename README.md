@@ -59,7 +59,7 @@ Your starting column is never targeted.
 | `/function bunker` | 37 × 11 × 40 | −18…18 | normally −8…2 | 1…40 |
 | `/function bridge` | 7 × 15 × 25 | −3…3 | −5…9 | 1…25 |
 | `/function skyscraper` | 21 × 59 × 21 | −10…10 | −3…55 | 3…23 |
-| `/function parkour` | 47 × 26 × 33 | −10…36 | −2…23 | 3…35 |
+| `/function parkour` | 71 × 59 × 100 | −35…35 | −3…55 | 3…102 |
 | `/function dungeon` | 49 × 51 × 98 | −24…24 | −41…9 or −1…49 raised | 3…100 |
 | `/function atlantis` | 57 × 24 × 58 | −28…28 | −17…6 from surface or −3…20 on land | 3…60 |
 | `/function treehouse` | 57 × 51 × 57 | −28…28 | −2…48 | 3…59 |
@@ -70,8 +70,8 @@ Your starting column is never targeted.
 | `/function house` | 33 × 26 × 40 | −16…16 | −3…22 | 3…42 |
 | `/function village` | 87 × 42 × 88 | −43…43 | −2…39 | 3…90 |
 
-Most builds are centred. For parkour, reserve **10 blocks left and 36 right**.
-Castle, village, rollercoaster, UFO, volcano, arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
+Most builds are centred.
+Parkour, castle, village, rollercoaster, UFO, volcano, arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
 
 <details>
 <summary>Build guides and puzzle hints (spoilers)</summary>
@@ -247,29 +247,30 @@ Choose a broad, dry, level site. The town replaces two ground layers and needs 4
 
 Browse the market stalls, stay at the inn or climb the clock tower for a view over the rooftops.
 
-### Sky Circuit · `/function parkour`
+### Sky Trials · `/function parkour`
 
-Stand on flat, dry ground. The course winds to your right. Allow **10 blocks
-left and 36 right** of your line of sight, from 3 to 35 ahead. It replaces
-two layers below your feet and clears 24 layers from foot level. Use a
-loaded site without overhanging sand, nearby fluids or freezing water.
-Check the pool is full before playing. A partial build or ice can make falls dangerous.
+Face a broad, dry, level site in the Overworld. Allow 35 blocks either side,
+from 3 to 102 ahead. The build replaces three ground layers and clears 56
+above ground. Avoid freezing biomes, overhangs and nearby fluids. Back up
+first and keep everyone clear until construction finishes. Check the pool for ice or missing water before jumping.
 
-Start on emerald. Follow the glowing line below the jumps through six stages
-and climb 18 blocks in 29 jumps.
+Follow green to the starting island. Turn at each emerald island to keep
+the mountain on your right as you climb 36 blocks in 48 jumps. Aim for the
+lit edges and slow down on the ice. Sprint across the three-block gaps in
+Inferno and on both final jumps into the temple. Follow cyan around the lake
+to watch from the open decks.
 
-1. Warm up on wide timber pads.
-2. Climb the turquoise platforms and turn right twice at the lights.
-3. Balance on the purple beams heading back towards the start.
-4. Turn left twice through the glowing ember bend. The orange blocks are solid and harmless.
-5. Aim for the single diamond blocks and turn right at the lantern.
-6. Sprint across the longer level gap on amethyst and land under the gold arch.
+Walk over the wooden plates on the green route to join. If you land in
+the lake, you’ll automatically return to the start facing the next jump.
+Flip a blue switch on a floating island to return there instead.
+Only your last save counts. Saves are personal and reset when the world
+reloads, the course is rebuilt or you claim victory.
 
-Missed a jump? Wade back to emerald or climb the white quartz stairs to the
-lit checkpoints after jumps 10 and 18. They are open practice entrances.
-Friends can take the stone steps on the left to the glass-fronted stand.
-At the finish, walk off the two lanterns on the edge into the glowing pool target.
-Use a normal walk and avoid sprinting past the water.
+At the temple, flip the victory lever for fireworks. Follow the gold path
+behind it and dive straight off the end into the lake for a swim.
+Victory stops automatic recovery immediately. Death also stops automatic recovery
+but keeps your save for this session. Cross the start plates to join again.
+Your normal Survival respawn point stays unchanged.
 
 </details>
 

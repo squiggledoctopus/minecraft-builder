@@ -11,6 +11,7 @@ import bridge
 import cottage
 import village
 import castle
+import parkour
 import pyramid
 import treehouse
 import arena
@@ -24,7 +25,7 @@ BOUNDS = {
     "pyramid": ((4, 64), (-1, 37), (3, 63)),
     "bridge": ((3, 27), (-5, 9), (2, 8)),
     "skyscraper": ((3, 23), (-3, 55), (3, 23)),
-    "parkour": ((3, 35), (-2, 23), (-5, 41)),
+    "parkour": ((-35,35), (-3,55), (3,102)),
     "treehouse": ((-28, 28), (-2, 48), (3, 59)),
     "house": ((1, 33), (-3, 22), (3, 42)),
     "village": ((-43,43), (-2,39), (3,90)),
@@ -52,6 +53,8 @@ def blocks(name, origin=(0, 0, 0), source=None):
     world = {}
     if source is None:
         source = (FUNCTIONS / f"{name}.mcfunction").read_text()
+        if name == "parkour":
+            source = "\n".join(parkour.plans()["raise"][0])
         if name == "castle":
             source = "\n".join(castle.plans()["raise"][0])
         if name == "village":
@@ -160,6 +163,70 @@ def reachable(world, start):
 
 
 class StructureTests(unittest.TestCase):
+    def test_sky_trials_landings(self):
+        w = blocks("parkour")
+        for x,y,z,b in parkour.plans()["raise"][1]:
+            self.assertEqual(w[x,y,z],b)
+        previous = None
+        for n in range(4):
+            run = list(parkour.route(n))
+            self.assertEqual(len(run), (12,13,13,14)[n])
+            self.assertEqual(sum(a[-1]==b[-1] for a,b in zip(run,run[1:])),(2,3,3,4)[n])
+            if previous:
+                self.assertEqual(run[0],previous)
+            previous = run[-1]
+            for i,((a,b,c,d,h),(A,B,C,D,H)) in enumerate(zip(run,run[1:])):
+                dx = int(A>b)-int(B<a)
+                dz = int(C>d)-int(D<c)
+                self.assertEqual(abs(dx)+abs(dz),1)
+                gap = max(A-b,a-B,C-d,c-D)-1
+                self.assertIn(gap,(1,2,3))
+                self.assertEqual(gap,parkour.LEVEL[n].get(i+1,1))
+                self.assertIn(H-h,(0,1))
+                if gap>=2:
+                    self.assertEqual(h,H)
+                for x in range(min(b,B) if dx else max(a,A),max(a,A)+1 if dx else min(b,B)+1):
+                    for z in range(min(d,D) if dz else max(c,C),max(c,C)+1 if dz else min(d,D)+1):
+                        for y in range(H,H+4):
+                            self.assertEqual(w[x,y,z],"air",(n,i,x,y,z))
+                        if not (a<=x<=b and c<=z<=d or A<=x<=B and C<=z<=D):
+                            self.assertEqual(w[x,-1,z],"water",(n,i,x,z))
+                            for y in range(H):
+                                self.assertEqual(w[x,y,z],"air",(n,i,x,y,z))
+                if i:
+                    for x,z in product(range(a,b+1),range(c,d+1)):
+                        self.assertNotIn(w[x,h-1,z],("water","air","lava"))
+                        self.assertEqual([w[x,y,z] for y in range(h,h+4)],["air"]*4)
+        self.assertEqual(previous[-1],36)
+        for n in (2,3):
+            self.assertTrue(any(a==b and c==d for a,b,c,d,h in parkour.route(n)))
+        for x,z in product(range(-23,-20),range(71,74)):
+            self.assertIn(w[x,27,z],("quartz_block","sea_lantern"))
+        for x,z in product(range(-3,4),range(72,83)):
+            self.assertEqual(w[x,-1,z],"water")
+            self.assertTrue(all(w[x,y,z]=="air" for y in range(38)),(x,z))
+        self.assertEqual(sum(b=="lever" for b in w.values()),4)
+
+    def test_sky_trials_safety(self):
+        w = blocks("parkour")
+        for x in range(-25, -19):
+            self.assertEqual(w[x,0,29], "spruce_pressure_plate")
+            self.assertEqual(w[x,-1,29], "emerald_block")
+        for x,z in product(range(-24,-19),range(29,37)):
+            self.assertEqual(w[x,-1,z],"emerald_block")
+        self.assertIn("lava",w.values())
+        for (x,y,z),b in w.items():
+            if b=="lava":
+                for dx,dy,dz in ((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)):
+                    self.assertIn(w[x+dx,y+dy,z+dz],{"basalt","lava","orange_stained_glass"})
+        for pt,b in w.items():
+            if b in ("stone_brick_wall","lava"):
+                w[pt] = "oak_fence"
+        walk = reachable(w,(0,-1,3))
+        for pos in [(-22,-1,34),(-32,-1,54),(22,-1,97)]:
+            self.assertIn(pos,walk)
+        self.assertNotIn((0,35,53),walk)
+
     def test_castle_perimeter_and_routes(self):
         w = blocks("castle")
         for x in (-1,0,1):
@@ -406,77 +473,6 @@ class StructureTests(unittest.TestCase):
             signs = [line.split()[-1] for line in selected if "wall_sign" in line]
             self.assertEqual(signs, [f'["facing_direction"={sign}]'])
             self.assertIn("soul_sand", selected[-2])
-
-    def test_parkour_jumps(self):
-        world = blocks("parkour")
-        # Inclusive landing rectangles (x, z, width along X, depth along Z, y).
-        route = [
-            (3, 4, 3, 3, 0), (7, 4, 2, 3, 0), (10, 4, 2, 3, 1), (13, 4, 2, 3, 1), (16, 4, 2, 3, 2),
-            (19, 4, 2, 3, 3), (22, 5, 2, 2, 4), (25, 4, 3, 3, 4), (25, 8, 2, 2, 5),
-            (25, 11, 2, 2, 6), (25, 14, 3, 3, 6), (21, 15, 3, 1, 7), (17, 15, 3, 1, 8),
-            (14, 15, 2, 1, 9), (11, 15, 2, 1, 9), (8, 14, 2, 3, 10), (8, 18, 2, 2, 10),
-            (8, 21, 2, 1, 11), (8, 23, 3, 3, 11), (12, 24, 2, 2, 12), (15, 24, 2, 2, 13),
-            (18, 24, 2, 1, 14), (21, 24, 1, 1, 15), (23, 24, 1, 1, 16), (25, 24, 1, 1, 16),
-            (27, 24, 1, 1, 17), (27, 26, 1, 1, 17), (27, 29, 1, 1, 17), (27, 31, 1, 1, 18),
-            (25, 33, 5, 3, 18),  # Exclude the arch at the back.
-        ]
-        self.assertEqual(len(route) - 1, 29)
-        self.assertEqual(world[3, 0, 5], "emerald_block")
-        self.assertEqual(world[27, 18, 34], "gold_block")
-        pads = []
-        for x, z, w, d, y in route:
-            pad = set(product(range(x, x + w), range(z, z + d)))
-            for i, j in pad:
-                self.assertNotIn(world[i, y, j], {"air", "water"})
-                for h in range(1, 5):
-                    self.assertEqual(world[i, y+h, j], "air")
-            pads.append(pad)
-        for n, (a, b) in enumerate(zip(pads, pads[1:])):
-            y, top = route[n][-1], route[n+1][-1]
-            self.assertIn(top-y, (0, 1))
-            # Closest aligned edges, no diagonal leaps. Only level jumps can
-            # span two empty blocks. Check the entire flight corridor.
-            distance, x, z, u, v = min(
-                (abs(x-u)+abs(z-v), x, z, u, v)
-                for x, z in a for u, v in b if x == u or z == v)
-            self.assertIn(distance, (2,) if top > y else (2, 3))
-            for step in range(1, distance):
-                i, j = x + (u-x)*step//distance, z + (v-z)*step//distance
-                for h in range(y, top+5):
-                    self.assertEqual(world[i, h, j], "air")
-                self.assertEqual(world[i, -1, j], "water")
-
-    def test_parkour_recovery_and_viewing(self):
-        world = blocks("parkour")
-        self.assertNotIn("lava", world.values())
-        # Every water tile is one deep, lined and reachable from the start.
-        pool = set()
-        for x, z in product(range(3, 36), range(-5, 42)):
-            self.assertIn(world[x, -2, z], {"dark_prismarine", "sea_lantern", "prismarine"})
-            if world[x, -1, z] == "water":
-                self.assertTrue(3 < x < 35 and -5 < z < 41)
-                self.assertEqual(world[x, 0, z], "air")
-                self.assertEqual(world[x, 1, z], "air")
-                pool.add((x, z))
-        seen, todo = set(), [(6, 5)]
-        while todo:
-            x, z = todo.pop()
-            if (x, z) in seen or (x, z) not in pool:
-                continue
-            seen.add((x, z))
-            todo.extend([(x+1, z), (x-1, z), (x, z+1), (x, z-1)])
-        self.assertEqual(seen, pool)
-        for base, goal in [((34, -1, 14), (26, 6, 15)), ((9, -1, 37), (9, 11, 24)),
-                           ((7, -1, -3), (16, 4, -3)), ((3, -1, 3), (4, 0, 5))]:
-            x, _, z = base
-            self.assertTrue({(x+1, z), (x-1, z), (x, z+1), (x, z-1)} & pool)
-            path = reachable(world, base)
-            self.assertIn(goal, path)
-            self.assertNotIn((27, 18, 34), path)
-        for x, z in product(range(30, 34), range(32, 38)):
-            self.assertIn((x, z), pool)
-            for y in range(23):
-                self.assertEqual(world[x, y, z], "air")
 
     def test_treehouse_canopy(self):
         w = blocks("treehouse")
@@ -730,7 +726,7 @@ class StructureTests(unittest.TestCase):
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name, pillows in rooms.items():
                 lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
-                if name in ("treehouse", "arena", "village", "castle"):
+                if name in ("treehouse", "arena", "village", "castle", "parkour"):
                     lines = phased_lines(pack, name)
                 source = blocks(name)
                 for x, y, z in pillows:
@@ -797,7 +793,7 @@ class StructureTests(unittest.TestCase):
             for name in BOUNDS:
                 with self.subTest(name=name):
                     lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
-                    if name in ("treehouse", "arena", "village", "castle"):
+                    if name in ("treehouse", "arena", "village", "castle", "parkour"):
                         lines = phased_lines(pack, name)
                     if name == "pyramid":
                         lines = pyramid_lines(pack)
@@ -812,13 +808,13 @@ class StructureTests(unittest.TestCase):
     def test_facing_placements(self):
         # Expected near-edge centreline in template coordinates, independently
         # of the packager. Each heading must map every block, including air.
-        entrances = dict(castle=0, pyramid=34, skyscraper=13,
+        entrances = dict(parkour=0, castle=0, pyramid=34, skyscraper=13,
                          treehouse=0, arena=0, village=0, house=17)
         with ZipFile(FUNCTIONS.parents[1] / "downloads/SquiggleBuilds.mcpack") as pack:
             for name in BOUNDS:
                 source = blocks(name)
                 lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
-                if name in ("treehouse", "arena", "village", "castle"):
+                if name in ("treehouse", "arena", "village", "castle", "parkour"):
                     lines = phased_lines(pack, name)
                 if name == "pyramid":
                     lines = pyramid_lines(pack)
@@ -827,6 +823,8 @@ class StructureTests(unittest.TestCase):
                         selected = dispatch(lines, yaw)
                         if name == "treehouse":
                             self.assertEqual(len(selected), len(treehouse.plans()["grow"][0]))
+                        elif name == "parkour":
+                            self.assertEqual(len(selected),len(parkour.plans()["raise"][0]))
                         elif name == "castle":
                             self.assertEqual(len(selected),len(castle.plans()["raise"][0]))
                         elif name == "village":
@@ -846,8 +844,6 @@ class StructureTests(unittest.TestCase):
                             self.assertGreaterEqual(ahead, 1 if name == "bridge" else 3)
                             if name == "bridge":
                                 key = (ahead + 2, y, 5 + right)
-                            elif name == "parkour":
-                                key = (ahead, y, 5 + right)
                             else:
                                 key = (entrances[name] - right, y, ahead)
                             aligned[key] = block
@@ -893,9 +889,9 @@ def replay_phase(lines, name, phase, heading, dx, dz, plan):
 
 
 def phased_lines(pack, name):
-    if name in ("village","castle"):
+    if name in ("village","castle","parkour"):
         lines = pack.read(f"functions/{name}.mcfunction").decode().splitlines()
-        plans = castle.plans() if name=="castle" else village.plans()
+        plans = {"parkour":parkour,"castle":castle,"village":village}[name].plans()
         assert len(lines) == 1+4*sum(len(cmds)+1 for cmds,_ in plans.values()) < 10000
         result = {}
         for yaw,heading,dx,dz in [(0,"south",0,1),(90,"west",-1,0),(180,"north",0,-1),(-90,"east",1,0)]:

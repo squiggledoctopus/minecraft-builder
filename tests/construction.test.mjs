@@ -92,7 +92,7 @@ function fixture() {
     const player = new Player();
     const start = (sourceEntity = player, id = "squiggle:pyramid") => receive({ sourceEntity, id });
     function tick(ticks) {
-        for (const [fn, delay] of timers) {
+        for (const [fn, delay] of [...timers]) {
             if (ticks === delay) { timers.delete(fn); fn(); }
         }
     }
@@ -1109,6 +1109,182 @@ test("castle frames the original heading only while the builder stays at the app
         assert.equal(player.armedTag,"sq_castle_raise_"+heading);
         assert.deepEqual(rotations,moved ? [] : [[-21,(yaw+360)%360]]);
         assert.equal(player.messages.length,1);
+        clean();
+    }
+});
+
+test("Sky Trials summit identifies the local plinth and celebrates only the lever user", () => {
+    for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const {player,Player,events,dimension,tick,clean} = fixture();
+        const guest = new Player();
+        let titles = 0, bursts = 0, marker = false;
+        player.onScreenDisplay = {setTitle(name) { assert.equal(name,"Sky Trials"); titles++; }};
+        guest.onScreenDisplay = {setTitle() { assert.fail("spectator title"); }};
+        const block = {dimension,location:{x:10,y:120,z:30},
+            below: (d=1) => ({typeId:"minecraft:"+["","lapis_block","diamond_block","gold_block"][d]})};
+        dimension.getBlock = ({x,y,z}) => marker && x===10+dx && z===30+dz && y===118
+            ? {typeId:"minecraft:chiseled_stone_bricks"} : undefined;
+        dimension.playSound = () => {};
+        dimension.spawnParticle = (id,pos) => {
+            assert.equal((pos.x-10.5)*dx+(pos.z-30.5)*dz,17);
+            if (id==="minecraft:totem_particle") bursts++;
+        };
+        events.leverAction({block,player});
+        assert.equal(titles,0);
+        marker = true;
+        for (let i=1;i<=2;i++) {
+            events.leverAction({block,player});
+            for (let pass=0;pass<2;pass++)
+                for (let t=0;t<150;t++) tick(t);
+            assert.equal(titles,i);
+            assert.equal(bursts,21*i);
+            clean();
+        }
+    }
+});
+
+test("trial saves are personal, rotated, course-local and safe after a delayed load", async () => {
+    for (const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+        const {player,Player,events,dimension,requests,clean,logs,tick} = fixture();
+        player.id = "runner";
+        const other = new Player();
+        other.id = "guest";
+        const point = (x,y,z) => ({x:dz*x+dx*z,y:70+y,z:dz*z-dx*x});
+        const destinations = [];
+        player.tryTeleport = p => { destinations.push(p); return true; };
+        other.tryTeleport = () => assert.fail("shared save");
+        let landing,marker;
+        dimension.getBlock = p => {
+            if (p.y===marker.y && p.x===marker.x && p.z===marker.z)
+                return {typeId:"minecraft:chiseled_stone_bricks"};
+            if (p.y===landing.y && p.x===landing.x && p.z===landing.z)
+                return {below:()=>({typeId:"minecraft:emerald_block"}),isAir:true,
+                        above:()=>({isAir:true}),bottomCenter:()=>p};
+        };
+        function flip(who,x,y,z,id) {
+            marker = point(x,y-1,z+1);
+            who.location = point(x,y,z);
+            events.leverAction({player:who,block:{dimension,location:who.location,
+                below:(d=1)=>({typeId:"minecraft:"+["","lapis_block",id,"sea_lantern"][d]})}});
+        }
+        const recall = who => flip(who,-24,1,32,"obsidian");
+        for (const [x,y,z,id] of [[24,10,32,"iron_block"],[24,19,80,"diamond_ore"],[-24,28,80,"coal_block"]]) {
+            landing = point(Math.sign(x)*22,y-1,z===32?34:78);
+            flip(player,x,y,z,id);
+            recall(other);
+            flip(player,76,1,32,"obsidian");
+            assert.equal(destinations.length,0);
+            recall(player);
+            assert.deepEqual({...destinations.pop()},landing);
+        }
+        dimension.isChunkLoaded = () => false;
+        recall(player);
+        player.location.x+=20;
+        requests.pop().ready();
+        await setImmediate();
+        assert.equal(destinations.length,0);
+        recall(player);
+        dimension.isChunkLoaded = () => true;
+        requests.pop().ready();
+        await setImmediate();
+        assert.deepEqual({...destinations.pop()},landing);
+        landing = point(-22,0,34);
+        flip(player,7,37,51,"redstone_block");
+        assert.deepEqual({...destinations.pop()},landing);
+        recall(player);
+        assert.equal(destinations.length,0);
+        assert.deepEqual(logs,[]);
+        player.isValid = other.isValid = false;
+        tick(2);
+        clean();
+    }
+});
+
+test("lake returns require entry, respect personal saves and face the next jump", async () => {
+    for (const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+        const {player,Player,events,dimension,tick,clean,logs} = fixture();
+        const point = (x,y,z) => ({x:dz*x+dx*z,y:70+y,z:dz*z-dx*x});
+        const spectator = new Player();
+        spectator.id = "watching";
+        spectator.isInWater = true;
+        spectator.location = point(0,-1,30);
+        spectator.tryTeleport = () => assert.fail("spectator moved");
+        player.id = "runner";
+        const moves = [];
+        let sounds = 0, sparks = 0, marker;
+        player.tryTeleport = (pos,opts) => {
+            moves.push([{...pos},opts.rotation.y]);
+            return true;
+        };
+        player.playSound = () => sounds++;
+        dimension.spawnParticle = () => sparks++;
+        const same = (a,b) => a.x===b.x && a.y===b.y && a.z===b.z;
+        dimension.getBlock = p => {
+            if (same(p,point(-22,-2,30))) return {typeId:"minecraft:sea_lantern"};
+            if (marker && same(p,marker)) return {typeId:"minecraft:chiseled_stone_bricks"};
+            return {below:()=>({typeId:"minecraft:emerald_block"}),isAir:true,
+                    above:()=>({isAir:true}),bottomCenter:()=>p};
+        };
+        function join() {
+            player.location = point(-22,0,29);
+            events.pressurePlatePush({source:player,block:{
+                typeId:"minecraft:spruce_pressure_plate",location:player.location,dimension,
+                below:(d=1)=>({typeId:d===1?"minecraft:emerald_block":"minecraft:lapis_block"})
+            }});
+        }
+        join();
+        function swim() {
+            player.location = point(-22,0,34);
+            player.isInWater = false;
+            tick(2);
+            player.location = point(0,-1,30);
+            player.isInWater = true;
+            tick(2);
+            assert.equal(moves.length,0);
+        }
+        async function fall(x,y,z,fx,fz) {
+            player.location = point(0,5,30);
+            player.isInWater = false;
+            tick(2);
+            assert.equal(moves.length,0);
+            player.location = point(0,-1,30);
+            player.isInWater = true;
+            tick(2);
+            await setImmediate();
+            tick(2); // No repeat while the water flag lingers.
+            assert.equal(moves.length,1);
+            const [dest,yaw] = moves.pop();
+            assert.deepEqual(dest,point(x,y,z));
+            assert.ok(Math.abs(-Math.sin(yaw*Math.PI/180)-fx)<1e-6);
+            assert.ok(Math.abs(Math.cos(yaw*Math.PI/180)-fz)<1e-6);
+        }
+        await fall(-22,0,34,dz,-dx);
+        for (const [x,y,z,id,fx,fz] of [[24,10,32,"iron_block",dx,dz],
+            [24,19,80,"diamond_ore",-dz,dx],[-24,28,80,"coal_block",-dx,-dz]]) {
+            marker = point(x,y-1,z+1);
+            events.leverAction({player,block:{dimension,location:point(x,y,z),
+                below:(d=1)=>({typeId:"minecraft:"+["","lapis_block",id,"sea_lantern"][d]})}});
+            await fall(Math.sign(x)*22,y-1,z===32?34:78,fx,fz);
+        }
+        events.entityDie({deadEntity:player});
+        swim();
+        join();
+        await fall(-22,27,78,-dx,-dz);
+        marker = point(0,36,56);
+        player.onScreenDisplay = {setTitle() {}};
+        dimension.playSound = () => {};
+        events.leverAction({player,block:{dimension,location:point(0,38,55),
+            below:(d=1)=>({typeId:"minecraft:"+["","lapis_block","diamond_block","gold_block"][d]})}});
+        swim();
+        join();
+        await fall(-22,0,34,dz,-dx);
+        assert.equal(sounds,6);
+        assert.equal(sparks,6);
+        for (let pass=0;pass<2;pass++)
+            for (let t=0;t<150;t++) tick(t);
+        player.location = point(-32,0,40);
+        tick(2);
+        assert.deepEqual(logs,[]);
         clean();
     }
 });

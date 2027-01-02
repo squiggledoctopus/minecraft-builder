@@ -2,7 +2,116 @@
 import { BlockVolume, ItemStack, GameMode, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
-import { mode, structure, channels } from "./mode.js";
+import { mode, structure, channels, trials } from "./mode.js";
+
+async function checkTrials(player, dimension, floor) {
+    player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
+    await system.waitTicks(4);
+    player.runCommand("function parkour");
+    const at = (x,y,z) => dimension.getBlock({x,y:y+floor,z});
+    for (let i=0;i<100 && at(0,38,55).typeId!=="minecraft:lever";i++) await system.waitTicks(5);
+    await system.waitTicks(12);
+    for (const [x,y,z,id] of [[0,38,55,"lever"],[0,55,54,"ochre_froglight"],
+        [0,-1,3,"emerald_block"],[-24,28,80,"lever"],[0,35,71,"gold_block"],[-22,27,73,"quartz_block"],[-22,-1,31,"emerald_block"]]) {
+        if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
+    }
+    console.warn("SQ_BDS_TRIALS site",floor);
+    if (floor!==200) return;
+    player.setGameMode(GameMode.Survival);
+    const point = (x,y,z) => ({x:x+.5,y:floor+y,z:z+.5});
+    async function walk(x,y,z) {
+        const target = point(x,y,z);
+        const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
+        player.moveToLocation(target);
+        for (let tick=0;tick<200 && distance()>.22;tick++) await system.waitTicks(1);
+        player.stopMoving();
+        await system.waitTicks(5);
+        if (distance()>.85 || Math.abs(player.location.y-target.y)>.25)
+            throw Error("Blocked "+JSON.stringify(target)+" from "+JSON.stringify(player.location));
+    }
+    async function flip(x,y,z) {
+        if (!player.interactWithBlock(at(x,y,z).location)) throw Error("Lever "+[x,y,z]);
+        await system.waitTicks(8);
+    }
+    player.teleport(point(0,0,3));
+    await system.waitTicks(6);
+    await walk(0,0,15);
+    await walk(-22,0,15);
+    await walk(-22,0,34);
+    async function splash(x,y,z) {
+        player.teleport(point(-12,10,30));
+        for (let t=0;t<45;t++) {
+            await system.waitTicks(1);
+            if (Math.hypot(player.location.x-x-.5,player.location.y-floor-y,player.location.z-z-.5)<.5) return;
+        }
+        throw Error("Splash "+[x,y,z]+" "+JSON.stringify(player.location));
+    }
+    await splash(-22,0,34);
+    const stations = [[24,10,32], [24,19,80], [-24,28,80]];
+    for (const [n,run] of trials.entries()) {
+        for (let i=1;i<run.length;i++) {
+            const [a,b,c,d,y] = run[i-1];
+            const [A,B,C,D,rise] = run[i];
+            const dx = A>b?1:B<a?-1:0, dz = C>d?1:D<c?-1:0;
+            const x = dx ? (dx>0?b:a) : Math.floor((Math.max(a,A)+Math.min(b,B))/2);
+            const z = dz ? (dz>0?d:c) : Math.floor((Math.max(c,C)+Math.min(d,D))/2);
+            const gap = dx ? Math.abs(x-(dx>0?A:B)) : Math.abs(z-(dz>0?C:D));
+            const advance = () => (player.location.x-x-.5)*dx+(player.location.z-z-.5)*dz;
+            const pinpoint = a===b && c===d;
+            if (pinpoint) await walk(x-.4*dx,y,z-.4*dz);
+            else if (gap===4) await walk(x-2*dx,y,z-2*dz);
+            else await walk(x-dx,y,z-dz);
+            if (gap===4) player.isSprinting = true;
+            const precise = A===B && C===D;
+            player.moveToLocation(point(x+dx*(gap+1),rise,z+dz*(gap+1)));
+            for (let t=0;t<20 && advance()<(gap>=3 || pinpoint ? .46 : .21);t++) await system.waitTicks(1);
+            const takeoff = JSON.stringify([player.location,player.isOnGround,player.jump()]);
+            for (let t=0;t<18 && advance()<gap+(precise?-.24:.2);t++) await system.waitTicks(1);
+            player.stopMoving();
+            if (gap===4) player.isSprinting = false;
+            await system.waitTicks(10);
+            const pos = player.location;
+            if (Math.abs(pos.y-floor-rise)>.1 || pos.x<A || pos.x>B+1 || pos.z<C || pos.z>D+1)
+                throw Error("Missed "+n+"/"+i+" from "+takeoff+" at "+JSON.stringify(pos));
+        }
+        console.warn("SQ_BDS_JUMPS",n,"complete");
+        if (n<3) {
+            const [x,y,z] = stations[n];
+            await walk(Math.sign(x)*22,y-1,z===32?34:78);
+            await flip(x,y,z);
+        }
+    }
+    await walk(0,36,44);
+    await walk(0,36,53);
+    await flip(0,38,55);
+    await system.waitTicks(250);
+    await flip(0,38,55);
+    await system.waitTicks(250);
+    const bag = player.getComponent("inventory").container;
+    bag.setItem(0,new ItemStack("minecraft:bread",3));
+    await walk(2,36,53);
+    await walk(2,36,62);
+    await walk(0,36,70);
+    player.moveToLocation(point(0,36,76));
+    for (let t=0;t<45 && player.location.z<71.6;t++) await system.waitTicks(1);
+    player.jump();
+    await system.waitTicks(10);
+    player.stopMoving();
+    await system.waitTicks(55);
+    if (!player.isInWater || player.location.z<72 || player.getComponent("health").currentValue<20 || bag.getItem(0)?.amount!==3)
+        throw Error("Fall "+JSON.stringify(player.location));
+    console.warn("SQ_BDS_FALL",player.location.y);
+    // Stay in the original splash zone for another second.
+    await system.waitTicks(32);
+    if (!player.isInWater || player.location.y>=floor) throw Error("Post-victory swim blocked");
+    for (const [x,y,z] of stations) {
+        player.teleport(point(Math.sign(x)*22,y-1,z===32?34:78));
+        await system.waitTicks(6);
+        await flip(x,y,z);
+        await splash(Math.sign(x)*22,y-1,z===32?34:78);
+    }
+    console.warn("SQ_BDS_OBSERVED spiral 48 jumps, free swim, summit twice, splash to start, 3 saves and replay");
+}
 
 async function checkCastle(player, dimension, floor) {
     const pos = (x,y,z) => ({x:x+.5,y:floor+y,z:z+.5});
@@ -740,8 +849,8 @@ world.afterEvents.worldLoad.subscribe(() => {
         const id = "sq_bds_player";
         let player;
         try {
-            await manager.createTickingArea(id, mode==="diagnostics" && ["village","castle"].includes(structure) ? {
-                dimension, from:{x:-43,y:-64,z:0}, to:{x:43,y:239,z:90}
+            await manager.createTickingArea(id, mode==="diagnostics" && ["village","castle","parkour"].includes(structure) ? {
+                dimension, from:{x:-43,y:-64,z:0}, to:{x:43,y:255,z:102}
             } : {
                 dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 222, z: 42 }
             });
@@ -757,8 +866,8 @@ world.afterEvents.worldLoad.subscribe(() => {
             player.teleport(origin, { rotation: { x: 0, y: 0 } });
             console.warn("SQ_BDS_PLAYER", player.typeId, String(player.getRotation().y));
             if (mode === "diagnostics") {
-                if (["village","castle"].includes(structure)) {
-                    const inspect = structure==="castle" ? checkCastle : checkVillage;
+                if (["village","castle","parkour"].includes(structure)) {
+                    const inspect = structure==="parkour" ? checkTrials : structure==="castle" ? checkCastle : checkVillage;
                     const ground = Math.max(64,dimension.getTopmostBlock({x:0,z:0},150).location.y+1);
                     dimension.getBlock({x:0,y:ground-1,z:0}).setType("minecraft:stone");
                     await inspect(player,dimension,ground);
