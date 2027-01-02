@@ -66,8 +66,8 @@ class PackTests(unittest.TestCase):
     def test_parkour_feedback(self):
         with ZipFile(DOWNLOAD) as archive:
             course = archive.read("functions/parkour.mcfunction")
-            self.assertIn(b"Race from emerald to gold!", course)
-            self.assertNotIn(b"minecraft:lava", course)
+            self.assertIn(b"scriptevent squiggle:parkour start", course)
+            self.assertIn(b"minecraft:lever", course)
 
     def test_pyramid_entry_and_tagged_return(self):
         with ZipFile(DOWNLOAD) as archive:
@@ -94,7 +94,7 @@ class PackTests(unittest.TestCase):
             self.assertCountEqual(archive.namelist(), ["manifest.json", *files])
             for script in (SOURCE / "scripts").glob("*.js"):
                 self.assertEqual(archive.read("scripts/" + script.name), script.read_bytes())
-            for name in BUILDS - {"dungeon", "pyramid", "bunker", "atlantis", "maze", "treehouse", "rollercoaster", "ufo", "volcano", "arena", "village", "castle"}:
+            for name in BUILDS - {"dungeon", "pyramid", "bunker", "atlantis", "maze", "treehouse", "rollercoaster", "ufo", "volcano", "arena", "village", "castle", "parkour"}:
                 self.assertIn(f"say Squiggle Builds: {name} complete!".encode(),
                               archive.read(f"functions/{name}.mcfunction"))
             for path in archive.namelist():

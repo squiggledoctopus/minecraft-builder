@@ -2,7 +2,72 @@
 import { BlockVolume, ItemStack, GameMode, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
-import { mode, structure, channels } from "./mode.js";
+import { mode, structure, channels, trials } from "./mode.js";
+
+async function checkTrials(player, dimension, floor) {
+    player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
+    await system.waitTicks(4);
+    player.runCommand("function parkour");
+    const at = (x,y,z) => dimension.getBlock({x,y:y+floor,z});
+    for (let i=0;i<100 && at(-23,37,94).typeId!=="minecraft:lever";i++) await system.waitTicks(5);
+    await system.waitTicks(12);
+    for (const [x,y,z,id] of [[-23,37,94,"lever"],[-23,53,93,"ochre_froglight"],
+        [0,-1,3,"emerald_block"],[-32,32,94,"stone_bricks"],[-16,20,74,"lava"]]) {
+        if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
+    }
+    console.warn("SQ_BDS_TRIALS site",floor);
+    if (floor!==200) return;
+    player.setGameMode(GameMode.Survival);
+    const failed = [];
+    for (const [n,run] of trials.entries()) {
+        const s = n%2 ? -1 : 1, h = floor+n*10, z = 28+n*20;
+        const pos = (u,y,v) => ({x:.5+u*s,y:y+h,z:z+.5+v});
+        const u = () => (player.location.x-.5)*s;
+        async function walk(point) {
+            player.moveToLocation(point);
+            for (let tick=0;tick<100 && Math.hypot(player.location.x-point.x,player.location.z-point.z)>.22;tick++)
+                await system.waitTicks(1);
+            player.stopMoving();
+            await system.waitTicks(5);
+        }
+        // Each attempt starts on the actual takeoff. Reset only after a miss
+        // or between stages so one failure cannot hide later problem jumps.
+        let reset = true;
+        for (let i=1;i<run.length;i++) {
+            const [a,b,c,d,y] = run[i-1];
+            const [next,end,left,right,rise] = run[i];
+            const lane = Math.floor((Math.max(c,left)+Math.min(d,right))/2);
+            const start = pos(Math.max(a,b-1),y,lane);
+            if (reset) {
+                player.teleport(start);
+                await system.waitTicks(6);
+            } else await walk(start);
+            player.moveToLocation(pos(Math.min(end,next+1),rise,lane));
+            for (let t=0;t<20 && u()<b-.25;t++) await system.waitTicks(1);
+            player.jump();
+            for (let t=0;t<18 && u()<next+.2;t++) await system.waitTicks(1);
+            player.stopMoving();
+            await system.waitTicks(10);
+            reset = Math.abs(player.location.y-h-rise)>.1 || u()<next-.5 || u()>end+.5;
+            if (reset) failed.push(n+"/"+i+"@"+u().toFixed(1)+","+(player.location.y-h).toFixed(1));
+        }
+        console.warn("SQ_BDS_JUMPS",n,failed.join(" "));
+        player.teleport(pos(16,6,-6));
+        await system.waitTicks(25);
+        if (!player.isInWater || player.getComponent("health").currentValue<20) throw Error("Unsafe fall "+n);
+        await walk(pos(-17,-2,-6));
+        await walk(pos(-21,0,-6));
+        if (u()>-19 || Math.abs(player.location.y-h)>.2) throw Error("Return "+n+" "+JSON.stringify(player.location));
+    }
+    player.teleport({x:-22.5,y:floor+35,z:92.5});
+    for (let i=0;i<2;i++) {
+        await system.waitTicks(10);
+        if (!player.interactWithBlock(at(-23,37,94).location)) throw Error("Finish lever");
+        await system.waitTicks(100);
+    }
+    if (failed.length) throw Error("Missed "+failed.join(" "));
+    console.warn("SQ_BDS_OBSERVED Sky Trials 40 jumps, four returns, summit twice");
+}
 
 async function checkCastle(player, dimension, floor) {
     const pos = (x,y,z) => ({x:x+.5,y:floor+y,z:z+.5});
@@ -740,8 +805,8 @@ world.afterEvents.worldLoad.subscribe(() => {
         const id = "sq_bds_player";
         let player;
         try {
-            await manager.createTickingArea(id, mode==="diagnostics" && ["village","castle"].includes(structure) ? {
-                dimension, from:{x:-43,y:-64,z:0}, to:{x:43,y:239,z:90}
+            await manager.createTickingArea(id, mode==="diagnostics" && ["village","castle","parkour"].includes(structure) ? {
+                dimension, from:{x:-43,y:-64,z:0}, to:{x:43,y:255,z:102}
             } : {
                 dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 222, z: 42 }
             });
@@ -757,8 +822,8 @@ world.afterEvents.worldLoad.subscribe(() => {
             player.teleport(origin, { rotation: { x: 0, y: 0 } });
             console.warn("SQ_BDS_PLAYER", player.typeId, String(player.getRotation().y));
             if (mode === "diagnostics") {
-                if (["village","castle"].includes(structure)) {
-                    const inspect = structure==="castle" ? checkCastle : checkVillage;
+                if (["village","castle","parkour"].includes(structure)) {
+                    const inspect = structure==="parkour" ? checkTrials : structure==="castle" ? checkCastle : checkVillage;
                     const ground = Math.max(64,dimension.getTopmostBlock({x:0,z:0},150).location.y+1);
                     dimension.getBlock({x:0,y:ground-1,z:0}).setType("minecraft:stone");
                     await inspect(player,dimension,ground);

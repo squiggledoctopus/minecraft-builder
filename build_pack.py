@@ -17,6 +17,7 @@ import bridge
 import cottage
 import ufo
 import volcano
+import parkour
 import castle
 import village
 from bed_structure import bed_structure, flower_structure, door_structure
@@ -31,9 +32,9 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 
 
 # Source X at the near edge (Z=3) aligned with the player's path.
-# Bridge and parkour instead run along +X, with their approach at Z=5.
+# Bridge instead runs along +X, with its approach at Z=5.
 APPROACH = {
-    "castle": 0, "maze": 0, "pyramid": 34, "bunker": 0,
+    "parkour": 0, "castle": 0, "maze": 0, "pyramid": 34, "bunker": 0,
     "skyscraper": 13, "dungeon": 0, "treehouse": 0, "atlantis": 0, "arena": 0, "rollercoaster": 0, "ufo": 0, "volcano": 0,
     "house": 17, "village": 0,
 }
@@ -164,8 +165,8 @@ def oriented(name, command, direction):
     def transform(coords):
         x, y, z = point(coords)
         x, z = x + ox, z + oz
-        if name in ("bridge", "parkour"):
-            forward, left = x - 3 + (1 if name == "bridge" else 3), 5 - z
+        if name == "bridge":
+            forward, left = x - 2, 5 - z
         else:
             forward, left = z, x - APPROACH[name]
         if forward < 1:
@@ -255,7 +256,7 @@ def phased_function(path, plans):
     return ("\n".join(lines)+"\n").encode()
 
 
-PHASED = {module.__name__: module.plans for module in (atlantis, dungeon, arena, treehouse, maze, rollercoaster, ufo, volcano, village, castle)}
+PHASED = {module.__name__: module.plans for module in (atlantis, dungeon, arena, treehouse, maze, rollercoaster, ufo, volcano, village, castle, parkour)}
 
 
 def pack_content(path, manifest):

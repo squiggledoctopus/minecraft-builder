@@ -66,6 +66,13 @@ def companion(root, mode):
     if mode == "diagnostics" and structure not in builds:
         raise ValueError("Unknown structure")
     paths = (functions.parent / "scripts/volcanoPaths.js").read_text() if mode == "volcano" else "export const channels = [];"
+    trials = []
+    if structure == "parkour":
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+        import parkour
+        trials = [list(parkour.route(i)) for i in range(4)]
+    paths += f"\nexport const trials = {json.dumps(trials)};"
     (folder / "scripts/mode.js").write_text(
         f"export const mode = {json.dumps(mode)}, structure = {json.dumps(structure)};\n" + paths)
     uuid = "eac6fa17-953e-44e1-a6cf-d1850b869af1"
@@ -117,7 +124,7 @@ def boot(root, stage, marker):
                                   stdout=out, stderr=subprocess.STDOUT,
                                   env={"HOME": str(root), "LD_LIBRARY_PATH": str(root), "PATH": os.defpath})
         try:
-            deadline = time.monotonic() + (400 if os.getenv("BDS_STRUCTURE") in ("village","castle") or os.getenv("BDS_MODE") in ("volcano", "ufo","rollercoaster") else 90)
+            deadline = time.monotonic() + (400 if os.getenv("BDS_STRUCTURE") in ("village","castle","parkour") or os.getenv("BDS_MODE") in ("volcano", "ufo","rollercoaster") else 90)
             while marker not in console.read_text(errors="replace"):
                 if server.poll() is not None:
                     raise RuntimeError(f"BDS exited early ({server.returncode})")

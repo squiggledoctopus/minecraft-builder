@@ -1,7 +1,7 @@
 import { ItemStack, Player, system, world } from "@minecraft/server";
 import { construction, report } from "./construction.js";
 
-import { maze, activateSeal, reachSummit } from "./maze.js";
+import { maze, activateSeal, reachSummit, fireworks } from "./maze.js";
 import { rollercoaster, rideSerpent, retireSerpent } from "./rollercoaster.js";
 import { ufo, starControl, crossGate, firePulse } from "./ufo.js";
 import { awaken, depart, restoreVolcanoes } from "./volcano.js";
@@ -105,6 +105,31 @@ const volcano = {
     hint: "The mine awaits!"
 };
 
+const parkour = {
+    name: "parkour", side: [-35,35], forward: [3,102], height: [-3,55],
+    plan: () => ({ floor: 0, phases: ["raise"] }),
+    arrivalPitch: -14,
+    hint: "Green starts each trial. Cyan leads to the stands."
+};
+
+// The diamond plinth and rear carving identify this temple and its heading.
+// A deliberate switch flip is the only trigger. No saved player or world state.
+function celebrateTrials(block, player) {
+    const {dimension,location:{x,y,z}} = block;
+    if (block.below(2)?.typeId !== "minecraft:diamond_block" ||
+        block.below(3)?.typeId !== "minecraft:gold_block") return;
+    for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        if (dimension.getBlock({x:x+dx,y:y-2,z:z+dz})?.typeId !== "minecraft:chiseled_stone_bricks") continue;
+        player.onScreenDisplay.setTitle("Sky Trials", {
+            subtitle:"All four realms conquered!", fadeInDuration:4, stayDuration:65, fadeOutDuration:15
+        });
+        fireworks(system,dimension,(side,up) => ({
+            x:x+.5+dx*10+dz*side, y:y+up, z:z+.5+dz*10-dx*side
+        }));
+        return;
+    }
+}
+
 const castle = {
     name: "castle", side: [-30,30], forward: [3,89], height: [-4,44],
     arrivalPitch: -21,
@@ -133,7 +158,7 @@ const village = {
 };
 
 const builds = new Map(
-    [castle, village, rollercoaster, ufo, volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
+    [parkour, castle, village, rollercoaster, ufo, volcano, atlantis, dungeon, arena, treehouse, pyramid, maze, bunker].map(spec => ["squiggle:" + spec.name, spec])
 );
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
@@ -143,7 +168,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 
 // A disconnect can leave a player tag behind before placement is acknowledged.
 // Clear only our dispatch tags on join, never during an in-session respawn.
-const placementTag = /^sq_(?:castle_raise|village_(?:raise|plant)|pyramid|rollercoaster_ride|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
+const placementTag = /^sq_(?:parkour_raise|castle_raise|village_(?:raise|plant)|pyramid|rollercoaster_ride|ufo_(?:land|clear|sky)|volcano_wake|arena_raise|treehouse_grow|atlantis_(?:seal|open|plant)|dungeon_(?:keep|road|rise)|maze_(?:walls|finish[0-3])|bunker_(?:base|entry[0-7]|plant))_(?:north|east|south|west)$/;
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     if (!initialSpawn) return;
     for (const tag of player.getTags()) {
@@ -162,6 +187,7 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
     let base;
     try {
         base = block.below()?.typeId;
+        if (base === "minecraft:lapis_block") return celebrateTrials(block,player);
         dungeonLever(block, player, base);
         starControl(block, player, base).catch(error => report("star control", error));
         if (base === "minecraft:emerald_block") rideSerpent(block,player).catch(error => report("Sky Serpent",error));
