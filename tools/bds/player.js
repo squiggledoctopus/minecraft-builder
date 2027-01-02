@@ -66,7 +66,7 @@ async function checkTrials(player, dimension, floor) {
     await walk(point(-25,35,92));
     await walk(point(-25,35,94));
     await walk(point(-32,33,94));
-    for (const [y,z] of [[30,84],[20,64],[10,44],[0,24],[0,15]]) await walk(point(-32,y,z));
+    for (const [y,z] of [[38,85],[28,65],[18,45],[8,25],[0,15]]) await walk(point(-32,y,z));
     await walk(point(-23,0,15));
     console.warn("SQ_BDS_REPLAY descended from summit");
     // Separate fall tests above each pool, carrying the same item throughout.

@@ -213,7 +213,7 @@ class StructureTests(unittest.TestCase):
             if b in ("stone_brick_wall","lava"):
                 w[pt] = "oak_fence"
         walk = reachable(w,(0,-1,3))
-        for pos in [(-22,-1,28),(-32,9,48),(-32,19,68),(-32,29,88),(-32,32,94)]:
+        for pos in [(-22,-1,28),(-32,7,28),(-32,17,48),(-32,27,68),(-32,37,85),(-32,32,94)]:
             self.assertIn(pos,walk)
         self.assertNotIn((-23,34,93),walk)
 

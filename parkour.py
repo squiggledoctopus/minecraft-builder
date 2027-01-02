@@ -204,20 +204,39 @@ def approach(p):
 
 
 def gallery(p):
-    # A separate, fenced promenade. The summit exit drops two blocks to it.
+    # Raise each viewing bay eight blocks above its pool, clear of the gold
+    # landing. A glazed screen keeps the high walk separate from the jumps.
+    def section(z,h,steps=0):
+        p.box(-35,-3,z,-30,h-1,z,STONE)
+        if steps:
+            up = STAIR if steps>0 else STAIR.replace("=2","=3")
+            p.box(-34,h-1,z,-31,h-1,z,up)
+        else:
+            p.box(-34,h-1,z,-31,h-1,z,"cyan_concrete")
+        p.put(-35,h,z,RAIL)
+        p.box(-30,h,z,-30,h+2,z,"glass")
+        p.put(-30,h+3,z,"dark_prismarine")
+        if z%3==0:
+            p.put(-35,h-1,z,LIGHT)
+            p.put(-30,h+3,z,LIGHT)
     for n in range(4):
-        h,z = 10*n,19+20*n
-        p.box(-35,-3,z,-30,h-1,z+9,STONE)
-        p.box(-34,h-1,z,-31,h-1,z+9,"cyan_concrete")
-        for x in (-35,-30):
-            p.box(x,h,z,x,h,z+9,RAIL)
-            p.put(x,h+1,z+5,"lantern")
-        for i in range(10 if n<3 else 3):
-            p.box(-35,-3,z+10+i,-30,h+i,z+10+i,STONE)
-            p.box(-34,h+i,z+10+i,-31,h+i,z+10+i,STAIR)
-            for x in (-35,-30):
-                p.put(x,h+i+1,z+10+i,RAIL)
-                p.put(x,h+i,z+10+i,LIGHT)
+        h,z = 8+10*n,25+20*n
+        for i in range(8 if n==0 else 10):
+            section(z-1-i,h-i,1)
+        for i in range(10 if n<3 else 2):
+            section(z+i,h)
+        # Colonnades stay on the outer edge, behind the spectators.
+        for dz in ((0,7) if n<3 else (0,)):
+            p.box(-35,h,z+dz,-35,h+3,z+dz,BASES[n])
+            p.box(-35,h+4,z+dz,-30,h+4,z+dz,"dark_prismarine")
+            p.put(-33,h+4,z+dz,SUN)
+            p.put(-35,h+5,z+dz,GOLD)
+            p.box(-35,0,z+dz,-35,h-2,z+dz,BASES[n])
+        if n<3:
+            p.box(-35,h+4,z,-35,h+4,z+7,"dark_prismarine")
+    for i in range(5):
+        section(87+i,38-i,-1)
+    # The summit exit drops two blocks to the return landing.
     p.box(-35,-3,92,-30,32,97,STONE)
     p.box(-35,33,92,-35,33,97,RAIL)
     p.box(-35,33,97,-30,33,97,RAIL)
