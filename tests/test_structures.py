@@ -199,6 +199,9 @@ class StructureTests(unittest.TestCase):
 
     def test_sky_trials_safety(self):
         w = blocks("parkour")
+        for x in range(-25, -19):
+            self.assertEqual(w[x,0,29], "spruce_pressure_plate")
+            self.assertEqual(w[x,-1,29], "emerald_block")
         self.assertIn("lava",w.values())
         for (x,y,z),b in w.items():
             if b=="lava":

@@ -2,7 +2,7 @@
 
 Choose **diagnostics** to check a single structure for drops and errors, **rollercoaster**, **ufo**, **ladders**, **dungeon** or **volcano** for focused regressions, **player** for house placement or **replay** for the original playerless experiment. See [running instructions](#running-it).
 
-For Sky Trials, use **diagnostics** with **parkour**. After sampling two builds the player attempts the entire course from the approach, activates the temple twice, tests a full-height fall, recalls each saved island and checks the summit reset.
+For Sky Trials, use **diagnostics** with **parkour**. After sampling two builds the player tests automatic lake returns before saving and after each checkpoint, attempts the entire course from the approach, activates the temple twice, tests a full-height fall, recalls each saved island and checks the summit reset.
 
 For Crownwater Castle, use **diagnostics** with **castle**. The disposable world switches to Normal at night. The simulated player tests the gates against a zombie, walks to the throne and armoury and shoots from two firing positions.
 

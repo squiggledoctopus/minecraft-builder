@@ -92,7 +92,7 @@ function fixture() {
     const player = new Player();
     const start = (sourceEntity = player, id = "squiggle:pyramid") => receive({ sourceEntity, id });
     function tick(ticks) {
-        for (const [fn, delay] of timers) {
+        for (const [fn, delay] of [...timers]) {
             if (ticks === delay) { timers.delete(fn); fn(); }
         }
     }
@@ -1144,7 +1144,7 @@ test("Sky Trials summit identifies the local plinth and celebrates only the leve
 
 test("trial saves are personal, rotated, course-local and safe after a delayed load", async () => {
     for (const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]) {
-        const {player,Player,events,dimension,requests,clean,logs} = fixture();
+        const {player,Player,events,dimension,requests,clean,logs,tick} = fixture();
         player.id = "runner";
         const other = new Player();
         other.id = "guest";
@@ -1192,6 +1192,71 @@ test("trial saves are personal, rotated, course-local and safe after a delayed l
         assert.deepEqual({...destinations.pop()},landing);
         recall(player);
         assert.equal(destinations.length,0);
+        assert.deepEqual(logs,[]);
+        player.isValid = other.isValid = false;
+        tick(2);
+        clean();
+    }
+});
+
+test("lake returns require entry, respect personal saves and face the next jump", async () => {
+    for (const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+        const {player,Player,events,dimension,tick,clean,logs} = fixture();
+        const point = (x,y,z) => ({x:dz*x+dx*z,y:70+y,z:dz*z-dx*x});
+        const spectator = new Player();
+        spectator.id = "watching";
+        spectator.isInWater = true;
+        spectator.location = point(0,-1,30);
+        spectator.tryTeleport = () => assert.fail("spectator moved");
+        player.id = "runner";
+        const moves = [];
+        let sounds = 0, sparks = 0, marker;
+        player.tryTeleport = (pos,opts) => {
+            moves.push([{...pos},opts.rotation.y]);
+            return true;
+        };
+        player.playSound = () => sounds++;
+        dimension.spawnParticle = () => sparks++;
+        const same = (a,b) => a.x===b.x && a.y===b.y && a.z===b.z;
+        dimension.getBlock = p => {
+            if (same(p,point(-22,-2,30))) return {typeId:"minecraft:sea_lantern"};
+            if (marker && same(p,marker)) return {typeId:"minecraft:chiseled_stone_bricks"};
+            return {below:()=>({typeId:"minecraft:emerald_block"}),isAir:true,
+                    above:()=>({isAir:true}),bottomCenter:()=>p};
+        };
+        player.location = point(-22,0,29);
+        events.pressurePlatePush({source:player,block:{
+            typeId:"minecraft:spruce_pressure_plate",location:player.location,dimension,
+            below:(d=1)=>({typeId:d===1?"minecraft:emerald_block":"minecraft:lapis_block"})
+        }});
+        async function fall(x,y,z,fx,fz) {
+            player.location = point(0,5,30);
+            player.isInWater = false;
+            tick(2);
+            assert.equal(moves.length,0);
+            player.location = point(0,-1,30);
+            player.isInWater = true;
+            tick(2);
+            await setImmediate();
+            tick(2); // No repeat while the water flag lingers.
+            assert.equal(moves.length,1);
+            const [dest,yaw] = moves.pop();
+            assert.deepEqual(dest,point(x,y,z));
+            assert.ok(Math.abs(-Math.sin(yaw*Math.PI/180)-fx)<1e-6);
+            assert.ok(Math.abs(Math.cos(yaw*Math.PI/180)-fz)<1e-6);
+        }
+        await fall(-22,0,34,dz,-dx);
+        for (const [x,y,z,id,fx,fz] of [[24,10,32,"iron_block",dx,dz],
+            [24,19,80,"diamond_ore",-dz,dx],[-24,28,80,"coal_block",-dx,-dz]]) {
+            marker = point(x,y-1,z+1);
+            events.leverAction({player,block:{dimension,location:point(x,y,z),
+                below:(d=1)=>({typeId:"minecraft:"+["","lapis_block",id,"sea_lantern"][d]})}});
+            await fall(Math.sign(x)*22,y-1,z===32?34:78,fx,fz);
+        }
+        assert.equal(sounds,4);
+        assert.equal(sparks,4);
+        player.location = point(-32,0,40);
+        tick(2);
         assert.deepEqual(logs,[]);
         clean();
     }

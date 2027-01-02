@@ -258,9 +258,10 @@ Follow green to the starting island. Turn at each emerald island to keep
 the mountain on your right as you climb 36 blocks in 40 jumps. Aim for the
 lit edges and slow down on the ice. Follow cyan to watch from the gallery.
 
-A miss can send you all the way back to the lake. Swim back to the green
-causeway and start again. For an optional checkpoint, flip the blue switch
-on a floating island. The switch at the start then returns you to that island.
+Walk over the wooden plates on the green route to join. If you land in
+the lake, you’ll automatically return to the start facing the next jump.
+Flip a blue switch on a floating island to return there instead. The
+lever at the start also recalls your last save.
 Only your last save counts. Saves are personal and reset when the world
 reloads, the course is rebuilt or you use the summit return.
 
