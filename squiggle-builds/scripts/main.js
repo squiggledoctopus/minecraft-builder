@@ -105,11 +105,64 @@ const volcano = {
     hint: "The mine awaits!"
 };
 
+// One optional personal save, keyed to this exact course and dimension.
+// Expire on script reload, rebuild, or a voluntary return from the summit.
+const trialSaves = new Map();
+const trialStations = {
+    obsidian: [-24,1,32,0],
+    iron_block: [24,10,32,1],
+    diamond_ore: [24,19,80,2],
+    coal_block: [-24,28,80,3],
+    redstone_block: [7,37,51,4]
+};
+
+function trialSwitch(block,player) {
+    const {dimension,location:{x,y,z}} = block;
+    const station = trialStations[block.below(2)?.typeId?.replace("minecraft:","")];
+    if (!station || block.below(3)?.typeId!=="minecraft:sea_lantern") return;
+    const [sx,sy,sz,index] = station;
+    for (const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+        if (dimension.getBlock({x:x+dx,y:y-1,z:z+dz})?.typeId!=="minecraft:chiseled_stone_bricks") continue;
+        const point = (a,b,c) => ({
+            x:x+dz*(a-sx)+dx*(c-sz), y:y+b-sy, z:z+dz*(c-sz)-dx*(a-sx)
+        });
+        const key = trialKey(dimension,point(-24,1,32));
+        const saved = trialSaves.get(player.id);
+        if (index>0 && index<4) {
+            trialSaves.set(player.id,{key,index,landing:point(Math.sign(sx)*22,sy-1,sz===32?34:78)});
+            player.sendMessage("Sky Trials: checkpoint "+index+" saved. Use the blue switch at the start.");
+            return;
+        }
+        if (!index && saved?.key!==key) {
+            player.sendMessage("Reach a floating island and flip its blue switch first.");
+            return;
+        }
+        const target = index ? point(-22,0,34) : saved.landing;
+        const foot = dimension.getBlock(target);
+        if (foot?.below()?.typeId!=="minecraft:emerald_block" || !foot.isAir || !foot.above()?.isAir ||
+            !player.tryTeleport(foot.bottomCenter(),{checkForBlocks:true})) {
+            player.sendMessage("Check the landing is clear and loaded, then try again.");
+            return;
+        }
+        if (index && saved?.key===key) trialSaves.delete(player.id);
+        return;
+    }
+}
+
+function trialKey(dimension,{x,y,z}) {
+    return [dimension.id,x,y,z].join("/");
+}
+
 const parkour = {
     name: "parkour", side: [-35,35], forward: [3,102], height: [-3,55],
     plan: () => ({ floor: 0, phases: ["raise"] }),
-    arrivalPitch: -14,
-    hint: "Green starts each trial. Cyan leads to the stands."
+    furnish(at) {
+        const station = at(-24,1,32);
+        const key = trialKey(station.dimension,station.location);
+        for (const [id,save] of trialSaves) if (save.key===key) trialSaves.delete(id);
+    },
+    arrivalPitch: -19,
+    hint: "Follow green to start. Blue switches save your climb."
 };
 
 // The diamond plinth and rear carving identify this temple and its heading.
@@ -187,7 +240,11 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
     let base;
     try {
         base = block.below()?.typeId;
-        if (base === "minecraft:lapis_block") return celebrateTrials(block,player);
+        if (base === "minecraft:lapis_block") {
+            if (block.below(2)?.typeId==="minecraft:diamond_block") celebrateTrials(block,player);
+            else trialSwitch(block,player);
+            return;
+        }
         dungeonLever(block, player, base);
         starControl(block, player, base).catch(error => report("star control", error));
         if (base === "minecraft:emerald_block") rideSerpent(block,player).catch(error => report("Sky Serpent",error));

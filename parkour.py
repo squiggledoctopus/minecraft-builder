@@ -1,4 +1,4 @@
-"""Sky Trials. Local u follows each crossing, v points up the mountainside."""
+"""Sky Trials. A square spiral rising nine blocks per quarter turn."""
 from structure_plan import Plan
 
 LIGHT = "sea_lantern"
@@ -14,157 +14,157 @@ STONE = "stone_bricks"
 RAIL = "stone_brick_wall"
 BASES = (MOSS, "packed_ice", "polished_blackstone_bricks", MARBLE)
 TRIM = ("jungle_planks", "snow", "cracked_deepslate_bricks", "purpur_block")
-# Each entry describes a landing centre, half width, rise above the checkpoint.
-RUNS = (
-    ((0,2,0),(0,2,1),(1,2,1),(2,2,2),(1,2,2),(0,2,3),(-1,2,3),(-1,2,4),(0,2,4)),
-    ((0,2,1),(-1,1,1),(-2,1,2),(-2,2,2),(0,2,3),(1,1,3),(2,1,4),(1,2,4),(0,1,5)),
-    ((0,1,1),(1,1,1),(2,1,2),(1,1,2),(0,0,3),(-1,1,3),(-2,1,4),(-1,1,4),(0,1,5)),
-    ((0,1,1),(-1,1,1),(-2,1,2),(-1,1,2),(0,1,3),(1,1,3),(2,1,4),(1,1,4),(0,1,5)),
+# Centre offsets, half widths. One longer running jump per realm after Jungle.
+LANES = (
+    ((0,2),(0,2),(1,2),(2,2),(1,2),(0,2),(-1,2),(-1,2),(0,2)),
+    ((0,2),(-1,1),(-2,1),(-2,2),(0,2),(1,1),(2,1),(1,2),(0,1)),
+    ((0,1),(1,1),(2,1),(1,1),(0,0),(-1,1),(-2,1),(-1,1),(0,1)),
+    ((0,1),(-1,1),(-2,1),(-1,1),(0,1),(1,1),(1,1),(0,1)),
 )
+DIRECTIONS = ((1,0),(0,1),(-1,0),(0,-1))
 
 
-def route(stage):
-    """Inclusive bounds u0,u1,v0,v1 and standing height, including both decks."""
-    yield -26,-19,-6,6,0
-    for i,(v,r,h) in enumerate(RUNS[stage]):
+def point(n,u,v):
+    dx,dz = DIRECTIONS[n]
+    return dx*u-dz*(v-22),56+dz*u+dx*(v-22)
+
+
+def route(n):
+    """World-template rectangles x0,x1,z0,z1,feet. The final two jumps turn east."""
+    def rect(a,b,c,d,h):
+        x,z = point(n,a,c)
+        X,Z = point(n,b,d)
+        return min(x,X),max(x,X),min(z,Z),max(z,Z),9*n+h
+
+    yield rect(-25,-19,-3,3,0)
+    level = (1,4,2,4)[n]
+    for i,(v,r) in enumerate(LANES[n]):
         u = 4*i-17
-        short = (stage,i) in {(1,2),(2,0),(2,6),(3,2),(3,6)}
-        yield u,u+2-int(short),v-r,v+r,h
-    yield 19,26,-6,6,5
-
-
-def terrace(p,n):
-    sign = (-1)**n
-    z,y = 28+20*n,10*n
-    base,trim = BASES[n],TRIM[n]
-    def box(a,b,c,d,e,f,block):
-        lo,hi = sorted((sign*a,sign*d))
-        p.box(lo,y+b,z+c,hi,y+e,z+f,block)
-
-    # The trough has a solid bed and a shallow source layer. Only the green
-    # end has steps out. Keep both return lanes clear of the obstacle roots.
-    for a,b in ((-8,1),(2,11)):
-        box(-27,-y-3,a,27,-3,b,ROCK)
-    box(-27,-2,-8,27,0,-8,base)
-    box(-27,-2,8,27,0,11,base)
-    box(-27,-2,-7,-19,-1,7,base)
-    box(19,-2,-7,27,4,7,base)
-    box(-18,-2,-7,18,-2,7,"water")
-    for v in (-6,6):
-        up = f'stone_brick_stairs ["weirdo_direction"={int(sign>0)},"upside_down_bit"=false]'
-        box(-18,-2,v-1,-18,-2,v+1,up)
-        box(-19,-1,v-1,-19,-1,v+1,up)
-        box(-20,-1,v-1,-20,-1,v+1,"emerald_block")
-        box(-17,-3,v,18,-3,v,LIGHT)
-    for u in (-27,27):
-        top = 5 if u>0 else 0
-        box(u,top,-7,u,top+1,7,RAIL)
-        box(u,top,-7,u,top+2,-7,base)
-        box(u,top+3,-7,u,top+3,-7,SUN)
-    box(-26,0,7,-19,0,7,RAIL)
-    box(19,5,-7,26,5,-7,RAIL)
-    if n:
-        box(-26,-1,-8,-19,1,-8,"air")
-        box(-26,-1,-8,-19,-1,-8,base)
-        box(-26,0,-8,-25,0,-8,RAIL)
-        box(-20,0,-8,-19,0,-8,RAIL)
-    box(-25,-1,-2,-19,-1,2,"emerald_block")
-    box(19,4,-2,25,4,2,GOLD)
-    for u in range(-18,19,4):
-        box(u,-3,-4,u,-3,4,LIGHT)
-        box(u,-2,-9,u,1,-9,trim)
-        box(u,2,-9,u,2,-9,LIGHT)
-    for i,(a,b,c,d,h) in enumerate(list(route(n))[1:-1]):
-        mid = (c+d)//2
-        if n==0:
-            box(a,-2,c,b,h-1,d,MOSS)
-            box(a,h-1,c,b,h-1,d,"chiseled_stone_bricks")
-            box(a+1,-2,c,a+1,h-2,c,"moss_block")
-            box(a+1,-2,d,a+1,h-2,d,"jungle_log")
-            box(a,h-1,mid,a,h-1,mid,"moss_block")
-        elif n==1:
-            box(a,-2,c,b,h-1,d,"packed_ice")
-            box(a,-2,mid,a,h-1,mid,ICE)
-            if i in (2,6):
-                box(a,h-1,c,b,h-1,d,ICE)
-            else:
-                box(a,h-1,c,b,h-1,d,"snow")
-        elif n==2:
-            box(a,-2,c,b,h-1,d,"basalt")
-            box(a,h-2,c,b,h-2,d,"shroomlight")
-            box(a,h-1,c,b,h-1,d,trim)
-            box(a,-2,mid,a,h-1,mid,"polished_blackstone_bricks")
-        else:
-            box(a,h-1,c,b,h-1,d,MARBLE)
-            box(a,h-2,c,b,h-2,d,"purpur_block")
-            box(a+1,h-3,mid,a+1,h-3,mid,GOLD)
-            box(a,h-1,mid,b,h-1,mid,"smooth_quartz")
-        # Mark the departure lip. Leave ice uninterrupted along its middle.
-        box(b,h-1,c,b,h-1,c,LIGHT)
-        if c!=d:
-            box(b,h-1,d,b,h-1,d,LIGHT)
-    if n<3:
-        for i in range(5):
-            box(20,0,7+i,26,4+i,7+i,base)
-            box(21,5+i,7+i,25,5+i,7+i,STAIR)
-            for u in (20,26):
-                box(u,5+i,7+i,u,6+i,7+i,RAIL)
-                box(u,4+i,7+i,u,4+i,7+i,SUN)
-        box(19,0,7,19,5,7,RAIL)
-    scenery(box,n)
-
-
-def scenery(box,n):
-    base = BASES[n]
-    # Break the cliff into buttresses and recessed luminous fissures.
-    for i,u in enumerate(range(-18,19,6)):
-        height = (8,12,10,14,9,13,8)[i]
-        box(u-2,0,9,u+2,height,11,base)
-        box(u-1,0,8,u+1,height-2,8,TRIM[n])
-        box(u,1,8,u,height-3,8,(LIGHT,ICE,"shroomlight",GOLD)[n])
-        box(u,height+1,10,u,height+1,10,SUN)
-    if n==0:
-        for u in (-14,-2,10):
-            for x in (u,u+6):
-                box(x-1,0,5,x+1,1,7,MOSS)
-                box(x,2,6,x,8,7,"chiseled_stone_bricks")
-                box(x,6,6,x,6,6,SUN)
-            box(u,8,5,u+6,9,7,MOSS)
-            box(u+1,10,5,u+5,10,7,"moss_block")
-            box(u+1,7,5,u+1,7,6,MOSS)
-            box(u+5,7,5,u+5,7,6,MOSS)
-            box(u+3,0,7,u+3,8,7,"air")
-            box(u+3,8,7,u+3,8,7,"water")
-            box(u+4,6,5,u+4,9,5,LEAF)
-            box(u+2,8,5,u+2,10,5,LEAF)
-            box(u+3,9,5,u+3,9,5,GOLD)
-            box(u+2,10,6,u+4,11,7,LEAF)
-    elif n==1:
-        for i,u in enumerate((-16,-10,-5,2,9,15)):
-            height = (12,8,16,11,9,15)[i]
-            box(u-1,-2,5,u+1,height//2,7,"packed_ice")
-            box(u,1,5,u,height,6,ICE)
-            box(u,height-2,5,u,height-1,5,LIGHT)
-            box(u+1,height//2,6,u+1,height-4,6,"amethyst_block")
-            box(u,height+1,5,u,height+1,5,"snow")
-    elif n==2:
-        for i,u in enumerate((-16,-11,-4,3,8,14)):
-            h = 9+(i*5)%8
-            box(u-1,-2,5,u+1,h,7,"basalt")
-            box(u,0,5,u,h-1,5,"orange_stained_glass")
-            box(u,0,6,u,h-1,6,"lava")
-            box(u+1,h,6,u+1,h+2,6,"blackstone")
-            box(u,h,5,u,h,5,"shroomlight")
+        yield rect(u,u+2-int(n>0 and i+2==level),v-r,v+r,i+1-int(i+1>=level))
+    if n==3:
+        yield rect(11,13,3,5,8)
+        yield rect(11,13,7,10,9)
     else:
-        for u in (-15,-7,4,14):
-            box(u-2,3,5,u+2,3,7,"purpur_block")
-            box(u-1,2,6,u+1,2,7,MARBLE)
-            box(u,1,6,u,1,6,LIGHT)
-            for x in (u-1,u+1):
-                box(x,4,6,x,10,6,"quartz_pillar")
-                box(x,9,6,x,9,6,GOLD)
-            box(u-2,11,6,u+2,11,6,MARBLE)
-            box(u,12,6,u,12,6,SUN)
+        yield rect(19,25,-3,3,9)
+
+
+def crossing(p,n):
+    # Taper the underside within each landing footprint. Every gap stays open.
+    for i,(x,X,z,Z,h) in enumerate(list(route(n))[1:-1]):
+        material = TRIM[n]
+        if n==1 and i in (2,6):
+            material = ICE
+        if n==3:
+            material = MARBLE
+        p.box(x,h-1,z,X,h-1,Z,material)
+        p.box(x,h-2,z,X,h-2,Z,BASES[n] if n!=3 else "purpur_block")
+        mid,centre = (x+X)//2,(z+Z)//2
+        if n==0:
+            p.box(mid,-2,centre,mid,h-2,centre,MOSS)
+            p.box(x,h-1,z,x,h-1,Z,"moss_block")
+        elif n==1:
+            p.box(mid,h-4,centre,mid,h-2,centre,ICE)
+            p.put(mid,h-5,centre,LIGHT)
+        elif n==2:
+            p.box(mid,h-4,centre,mid,h-2,centre,"basalt")
+            p.put(mid,h-3,centre,"shroomlight")
+        else:
+            p.put(mid,h-3,centre,GOLD)
+        dx,dz = DIRECTIONS[0 if n==3 and i>=7 else n]
+        for a,b in ((x,z),(X,Z)):
+            p.put(X if dx>0 else x if dx<0 else a,h-1,
+                  Z if dz>0 else z if dz<0 else b,LIGHT)
+
+
+def pedestal(p,x,y,z,marker):
+    p.put(x,y-2,z,LIGHT)
+    p.put(x,y-1,z,marker)
+    p.put(x,y,z,"lapis_block")
+    p.put(x,y+1,z,'lever ["lever_direction"="up_north_south","open_bit"=false]')
+    p.put(x,y,z+1,"chiseled_stone_bricks")
+
+
+def islands(p):
+    for n,(x,z,marker) in enumerate(((-22,34,"obsidian"),(22,34,"iron_block"),
+                                     (22,78,"diamond_ore"),(-22,78,"coal_block"))):
+        h = n*9
+        for i,r in enumerate((3,3,2,1)):
+            if not n and i>1:
+                break
+            p.box(x-r,h-1-i,z-r,x+r,h-1-i,z+r,BASES[n] if i!=1 else GOLD)
+        p.box(x-2,h-1,z-2,x+2,h-1,z+2,"emerald_block")
+        for a in (-3,3):
+            for b in (-3,3):
+                p.put(x+a,h-1,z+b,SUN)
+        pedestal(p,x+(2 if x>0 else -2),h,z+(2 if z>56 else -2),marker)
+
+
+def peak(p):
+    # Recessed flutes and fractured rock faces within the central exclusion zone.
+    for y,h,r,block in ((0,5,13,MOSS),(6,12,12,STONE),(13,19,11,"packed_ice"),
+                        (20,27,10,"basalt"),(28,33,9,"purpur_block"),(34,35,10,MARBLE)):
+        for edge in range(4):
+            w = r-3+edge
+            p.box(-w,y,56-r+edge,w,h,56+r-edge,block)
+    for n in range(4):
+        def face(a,y,c,b,h,d,block):
+            x,z = point(n,a,c)
+            X,Z = point(n,b,d)
+            p.box(min(x,X),y,min(z,Z),max(x,X),h,max(z,Z),block)
+        for i,u in enumerate((-9,-5,0,5,9)):
+            height = (14,19,24,17,13)[i]
+            face(u-1,0,9,u+1,height,12,ROCK)
+            face(u,1,9,u,height-1,9,BASES[n])
+            face(u,height,9,u,height,9,LIGHT)
+        for u in (-8,0,8):
+            face(u-1,0,8,u+1,9,10,MOSS)
+            face(u,4,8,u,8,8,"chiseled_stone_bricks")
+            face(u,7,8,u,7,8,SUN)
+            face(u-2,10,8,u+2,11,10,LEAF)
+        face(-9,9,8,9,10,9,MOSS)
+        for u in (-4,4):
+            face(u-1,1,9,u+1,7,10,"air")
+            face(u,9,8,u,9,8,"water")
+        for u,h in ((-7,18),(-2,22),(3,17),(8,20)):
+            face(u-1,11,9,u+1,h-2,11,"packed_ice")
+            face(u,11,9,u,h,9,ICE)
+            face(u,h-1,9,u,h-1,9,LIGHT)
+            face(u,h+1,9,u,h+1,9,"snow")
+        for u in (-5,0,5):
+            face(u-1,20,11,u+1,28,13,"basalt")
+            face(u,21,11,u,27,11,"orange_stained_glass")
+            face(u,21,12,u,27,12,"lava")
+            face(u,28,11,u,28,11,"shroomlight")
+        for u in (-7,-3,3,7):
+            face(u,29,12,u,34,12,"quartz_pillar")
+            face(u,32,12,u,32,12,GOLD)
+            face(u,33,12,u,33,12,SUN)
+
+
+def summit(p):
+    p.box(-15,34,42,10,35,65,MARBLE)
+    p.box(-15,35,43,0,35,45,GOLD)
+    p.box(-1,35,44,1,35,62,GOLD)
+    for x in (-9,-5,5,9):
+        for z in (48,54,60):
+            p.box(x,36,z,x,44,z,"quartz_pillar")
+            for y in (36,42,44):
+                p.put(x,y,z,GOLD)
+            p.put(x,43,z,SUN)
+    for i in range(6):
+        p.box(-10+i,45+i,47+i,10-i,45+i,61-i,GOLD if i%2==0 else MARBLE)
+    p.box(-1,51,53,1,52,55,GOLD)
+    p.box(0,53,54,0,55,54,SUN)
+    p.put(0,36,55,"diamond_block")
+    p.put(0,37,55,"lapis_block")
+    p.put(0,38,55,'lever ["lever_direction"="up_north_south","open_bit"=false]')
+    p.put(0,36,56,"chiseled_stone_bricks")
+    pedestal(p,7,36,51,"redstone_block")
+    p.put(-7,36,51,"chest")
+    p.lines.append("replaceitem block ~-7 ~36 ~51 slot.container 0 minecraft:golden_apple 1")
+    for x in (-6,6):
+        for z in (50,57):
+            p.put(x,35,z,SUN)
 
 
 def approach(p):
@@ -244,80 +244,25 @@ def gallery(p):
     p.box(-30,33,96,-30,33,96,RAIL)
 
 
-def summit(p):
-    p.box(-28,30,85,-19,34,101,MARBLE)
-    p.box(-28,33,85,-19,33,101,GOLD)
-    p.box(-27,35,86,-27,36,95,"air")
-    p.box(-28,35,85,-28,35,92,RAIL)
-    p.box(-28,35,96,-28,35,101,RAIL)
-    p.box(-28,35,101,-19,35,101,RAIL)
-    p.box(-19,35,92,-19,35,101,RAIL)
-    p.box(-29,34,92,-29,34,96,"cyan_concrete")
-    for z in (92,96):
-        p.put(-29,35,z,RAIL)
-    p.box(-24,34,86,-22,34,99,GOLD)
-    for x in (-26,-20):
-        for z in (87,91,97,99):
-            p.box(x,35,z,x,43,z,"quartz_pillar")
-            for y in (35,41,43):
-                p.put(x,y,z,GOLD)
-            p.put(x,42,z,SUN)
-    for i,w in enumerate((5,4,3,2,1)):
-        p.box(-23-w,44+i,85+i,-23+w,44+i,101-i,GOLD if i%2==0 else MARBLE)
-    p.box(-23,49,92,-23,52,94,GOLD)
-    p.put(-23,53,93,SUN)
-    p.put(-23,35,94,"diamond_block")
-    p.put(-23,36,94,"lapis_block")
-    p.put(-23,37,94,'lever ["lever_direction"="up_north_south","open_bit"=false]')
-    p.put(-23,35,95,"chiseled_stone_bricks")
-    p.put(-25,35,98,"chest")
-    p.lines.append("replaceitem block ~-25 ~35 ~98 slot.container 0 minecraft:golden_apple 1")
-
-
-def skyline(p):
-    # The exposed flank has an outcrop for each level, with smaller offshoots.
-    for n,(z,h) in enumerate(((26,18),(46,33),(66,41),(86,47))):
-        for dx,dz,rise in ((0,0,h),(3,5,h-6),(-1,-5,h-9)):
-            x = 30+dx
-            for i,r in enumerate((2,1,0)):
-                top = rise-(2-i)*3
-                p.box(x-r,0,z+dz-r,x+r,top,z+dz+r,BASES[n])
-                p.box(x-r,top-2,z+dz-r,x+r,top-2,z+dz+r,TRIM[n])
-                p.put(x,top-1,z+dz-r,LIGHT)
-            p.put(x,rise+1,z+dz,GOLD if n==3 else SUN)
-    # A pierced solar halo held up by paired ribs above the final arcade.
-    for x in (-5,5):
-        p.box(x-1,30,98,x+1,41,100,MARBLE)
-        p.box(x,32,97,x,40,97,GOLD)
-    for x in range(-8,9):
-        for y in range(-8,9):
-            d = x*x+y*y
-            if 49<=d<=78:
-                p.box(x,47+y,98,x,47+y,99,GOLD if d>57 else SUN)
-            elif d<=85 and (x==0 or y==0 or abs(x)==abs(y)):
-                p.put(x,47+y,98,GOLD)
-            elif d<13:
-                p.put(x,47+y,98,SUN)
-    for x in (-15,-10,10,15):
-        p.box(x-2,38,100,x+2,39,102,MARBLE)
-        p.box(x-1,37,100,x+1,37,102,GOLD)
-        p.box(x,40,101,x,44,101,"quartz_pillar")
-        p.put(x,45,101,SUN)
-
-
 def plans():
     p = Plan()
-    p.box(-35,-3,3,35,-1,102,STONE)
-    p.box(-35,-1,3,35,-1,102,"grass_block")
-    p.air(-18,-1,21,18,-1,35)
     for y in range(0,56,4):
         p.air(-35,y,3,35,y+3,102)
-    for n in range(4):
-        terrace(p,n)
+    p.box(-35,-3,3,35,-1,102,STONE)
+    p.box(-35,-1,3,35,-1,102,"grass_block")
+    for x in range(-28,33,4):
+        p.box(x,-3,21,x,-3,94,LIGHT)
+    p.box(-29,-2,21,33,-1,94,"water")
     approach(p)
+    p.box(-25,-2,19,-20,-1,30,"emerald_block")
+    for z in (20,94):
+        for x in range(-27,33,6):
+            p.put(x,-1,z if z==20 else 95,LIGHT)
     gallery(p)
+    peak(p)
+    for n in range(4):
+        crossing(p,n)
+    islands(p)
     summit(p)
-    skyline(p)
-    return {"raise":(p.lines, [(0,-1,3,"emerald_block"),(-23,37,94,"lever"),
-                               (-23,53,93,SUN),(-23,19,68,"emerald_block"),
-                               (-32,32,94,STONE)])}
+    return {"raise":(p.lines, [(0,-1,3,"emerald_block"),(0,38,55,"lever"),
+                              (0,55,54,SUN),(-24,28,80,"lever"),(-32,32,94,STONE)])}

@@ -9,17 +9,18 @@ async function checkTrials(player, dimension, floor) {
     await system.waitTicks(4);
     player.runCommand("function parkour");
     const at = (x,y,z) => dimension.getBlock({x,y:y+floor,z});
-    for (let i=0;i<100 && at(-23,37,94).typeId!=="minecraft:lever";i++) await system.waitTicks(5);
+    for (let i=0;i<100 && at(0,38,55).typeId!=="minecraft:lever";i++) await system.waitTicks(5);
     await system.waitTicks(12);
-    for (const [x,y,z,id] of [[-23,37,94,"lever"],[-23,53,93,"ochre_froglight"],
-        [0,-1,3,"emerald_block"],[-32,32,94,"stone_bricks"],[-16,20,74,"lava"]]) {
+    for (const [x,y,z,id] of [[0,38,55,"lever"],[0,55,54,"ochre_froglight"],
+        [0,-1,3,"emerald_block"],[-24,28,80,"lever"],[-32,32,94,"stone_bricks"]]) {
         if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
     }
     console.warn("SQ_BDS_TRIALS site",floor);
     if (floor!==200) return;
     player.setGameMode(GameMode.Survival);
     const point = (x,y,z) => ({x:x+.5,y:floor+y,z:z+.5});
-    async function walk(target) {
+    async function walk(x,y,z) {
+        const target = point(x,y,z);
         const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
         player.moveToLocation(target);
         for (let tick=0;tick<200 && distance()>.22;tick++) await system.waitTicks(1);
@@ -28,60 +29,76 @@ async function checkTrials(player, dimension, floor) {
         if (distance()>.85 || Math.abs(player.location.y-target.y)>.25)
             throw Error("Blocked "+JSON.stringify(target)+" from "+JSON.stringify(player.location));
     }
+    async function flip(x,y,z) {
+        if (!player.interactWithBlock(at(x,y,z).location)) throw Error("Lever "+[x,y,z]);
+        await system.waitTicks(8);
+    }
     player.teleport(point(0,0,3));
     await system.waitTicks(6);
-    await walk(point(0,0,15));
-    await walk(point(-23,0,15));
-    await walk(point(-23,0,28));
-    // Stay in Survival without repositioning from the approach until replay.
+    await walk(0,0,15);
+    await walk(-22,0,15);
+    await walk(-22,0,34);
+    const stations = [[24,10,32], [24,19,80], [-24,28,80]];
     for (const [n,run] of trials.entries()) {
-        const s = n%2 ? -1 : 1, h = floor+n*10, z = 28+n*20;
-        const pos = (u,y,v) => ({x:.5+u*s,y:y+h,z:z+.5+v});
-        const u = () => (player.location.x-.5)*s;
         for (let i=1;i<run.length;i++) {
             const [a,b,c,d,y] = run[i-1];
-            const [next,end,left,right,rise] = run[i];
-            const lane = Math.floor((Math.max(c,left)+Math.min(d,right))/2);
-            const start = pos(Math.max(a,b-1),y,lane);
-            await walk(start);
-            player.moveToLocation(pos(Math.min(end,next+1),rise,lane));
-            for (let t=0;t<20 && u()<b+.21;t++) await system.waitTicks(1);
+            const [A,B,C,D,rise] = run[i];
+            const dx = A>b?1:B<a?-1:0, dz = C>d?1:D<c?-1:0;
+            const x = dx ? (dx>0?b:a) : Math.floor((Math.max(a,A)+Math.min(b,B))/2);
+            const z = dz ? (dz>0?d:c) : Math.floor((Math.max(c,C)+Math.min(d,D))/2);
+            const gap = dx ? Math.abs(x-(dx>0?A:B)) : Math.abs(z-(dz>0?C:D));
+            const advance = () => (player.location.x-x-.5)*dx+(player.location.z-z-.5)*dz;
+            await walk(x-dx,y,z-dz);
+            player.moveToLocation(point(x+dx*(gap+1),rise,z+dz*(gap+1)));
+            for (let t=0;t<20 && advance()<.21;t++) await system.waitTicks(1);
             player.jump();
-            for (let t=0;t<18 && u()<next+.2;t++) await system.waitTicks(1);
+            for (let t=0;t<18 && advance()<gap+.2;t++) await system.waitTicks(1);
             player.stopMoving();
             await system.waitTicks(10);
-            if (Math.abs(player.location.y-h-rise)>.1 || u()<next-.5 || u()>end+.5)
-                throw Error("Missed "+n+"/"+i+" at "+JSON.stringify(player.location));
+            const pos = player.location;
+            if (Math.abs(pos.y-floor-rise)>.1 || pos.x<A || pos.x>B+1 || pos.z<C || pos.z>D+1)
+                throw Error("Missed "+n+"/"+i+" at "+JSON.stringify(pos));
         }
         console.warn("SQ_BDS_JUMPS",n,"complete");
-        await walk(pos(23,5,0));
-        if (n<3) await walk(pos(23,10,20));
+        if (n<3) {
+            const [x,y,z] = stations[n];
+            await walk(Math.sign(x)*22,y-1,z===32?34:78);
+            await flip(x,y,z);
+        }
     }
-    await walk(point(-23,35,92));
-    for (let i=0;i<2;i++) {
-        await system.waitTicks(10);
-        if (!player.interactWithBlock(at(-23,37,94).location)) throw Error("Finish lever");
-        await system.waitTicks(100);
-    }
-    await walk(point(-25,35,92));
-    await walk(point(-25,35,94));
-    await walk(point(-32,33,94));
-    for (const [y,z] of [[38,85],[28,65],[18,45],[8,25],[0,15]]) await walk(point(-32,y,z));
-    await walk(point(-23,0,15));
-    console.warn("SQ_BDS_REPLAY descended from summit");
-    // Separate fall tests above each pool, carrying the same item throughout.
+    await walk(0,36,44);
+    await walk(0,36,53);
+    await flip(0,38,55);
+    await system.waitTicks(100);
+    await flip(0,38,55);
+    await system.waitTicks(100);
     const bag = player.getComponent("inventory").container;
     bag.setItem(0,new ItemStack("minecraft:bread",3));
-    for (let n=0;n<4;n++) {
-        const s=n%2?-1:1, z=22+n*20, y=10*n;
-        player.teleport(point(-11*s,y+6,z));
-        await system.waitTicks(25);
-        if (!player.isInWater || player.getComponent("health").currentValue<20) throw Error("Unsafe fall "+n);
-        await walk(point(-17*s,y-2,z));
-        await walk(point(-21*s,y,z));
-        if (bag.getItem(0)?.amount!==3) throw Error("Lost supplies");
+    // Walk off the high west lip over the gap before the temple.
+    await walk(-12,36,53);
+    await walk(-12,36,44);
+    player.moveToLocation(point(-17,36,44));
+    for (let t=0;t<45 && player.location.x>-15.4 && player.location.y>floor+34;t++) await system.waitTicks(1);
+    player.stopMoving();
+    await system.waitTicks(55);
+    if (!player.isInWater || player.getComponent("health").currentValue<20 || bag.getItem(0)?.amount!==3)
+        throw Error("Fall "+JSON.stringify(player.location));
+    console.warn("SQ_BDS_FALL",player.location.y);
+    for (const [x,y,z] of stations) {
+        player.teleport(point(Math.sign(x)*22,y-1,z===32?34:78));
+        await system.waitTicks(6);
+        await flip(x,y,z);
+        player.teleport(point(-22,0,34));
+        await system.waitTicks(6);
+        await flip(-24,1,32);
+        if (Math.abs(player.location.y-floor-y+1)>.1) throw Error("Return "+y);
     }
-    console.warn("SQ_BDS_OBSERVED Sky Trials 40 jumps, four returns, summit twice");
+    player.teleport(point(7,36,49));
+    await system.waitTicks(6);
+    await flip(7,37,51);
+    await flip(-24,1,32);
+    if (Math.abs(player.location.y-floor)>.1) throw Error("Replay");
+    console.warn("SQ_BDS_OBSERVED spiral 40 jumps, summit twice, long fall, 3 saves and replay");
 }
 
 async function checkCastle(player, dimension, floor) {
