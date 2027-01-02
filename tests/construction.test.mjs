@@ -1141,3 +1141,58 @@ test("Sky Trials summit identifies the local plinth and celebrates only the leve
         }
     }
 });
+
+test("trial saves are personal, rotated, course-local and safe after a delayed load", async () => {
+    for (const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+        const {player,Player,events,dimension,requests,clean,logs} = fixture();
+        player.id = "runner";
+        const other = new Player();
+        other.id = "guest";
+        const point = (x,y,z) => ({x:dz*x+dx*z,y:70+y,z:dz*z-dx*x});
+        const destinations = [];
+        player.tryTeleport = p => { destinations.push(p); return true; };
+        other.tryTeleport = () => assert.fail("shared save");
+        let landing,marker;
+        dimension.getBlock = p => {
+            if (p.y===marker.y && p.x===marker.x && p.z===marker.z)
+                return {typeId:"minecraft:chiseled_stone_bricks"};
+            if (p.y===landing.y && p.x===landing.x && p.z===landing.z)
+                return {below:()=>({typeId:"minecraft:emerald_block"}),isAir:true,
+                        above:()=>({isAir:true}),bottomCenter:()=>p};
+        };
+        function flip(who,x,y,z,id) {
+            marker = point(x,y-1,z+1);
+            who.location = point(x,y,z);
+            events.leverAction({player:who,block:{dimension,location:who.location,
+                below:(d=1)=>({typeId:"minecraft:"+["","lapis_block",id,"sea_lantern"][d]})}});
+        }
+        const recall = who => flip(who,-24,1,32,"obsidian");
+        for (const [x,y,z,id] of [[24,10,32,"iron_block"],[24,19,80,"diamond_ore"],[-24,28,80,"coal_block"]]) {
+            landing = point(Math.sign(x)*22,y-1,z===32?34:78);
+            flip(player,x,y,z,id);
+            recall(other);
+            flip(player,76,1,32,"obsidian");
+            assert.equal(destinations.length,0);
+            recall(player);
+            assert.deepEqual({...destinations.pop()},landing);
+        }
+        dimension.isChunkLoaded = () => false;
+        recall(player);
+        player.location.x+=20;
+        requests.pop().ready();
+        await setImmediate();
+        assert.equal(destinations.length,0);
+        recall(player);
+        dimension.isChunkLoaded = () => true;
+        requests.pop().ready();
+        await setImmediate();
+        assert.deepEqual({...destinations.pop()},landing);
+        landing = point(-22,0,34);
+        flip(player,7,37,51,"redstone_block");
+        assert.deepEqual({...destinations.pop()},landing);
+        recall(player);
+        assert.equal(destinations.length,0);
+        assert.deepEqual(logs,[]);
+        clean();
+    }
+});

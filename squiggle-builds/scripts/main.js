@@ -116,6 +116,34 @@ const trialStations = {
     redstone_block: [7,37,51,4]
 };
 
+let trialTransfer = 0;
+
+// The opposite corner can be outside mobile simulation distance. Only hold
+// the landing chunk, and abandon a delayed request if the player moved on.
+async function recallTrial(player,dimension,source,target,save,replay) {
+    const ready = () => dimension.isChunkLoaded(target);
+    const manager = world.tickingAreaManager;
+    let area;
+    if (!ready()) {
+        area = "sq_trial_" + (++trialTransfer);
+        await manager.createTickingArea(area,{dimension,from:target,to:{...target,y:target.y+1}});
+    }
+    try {
+        if (!player.isValid || player.dimension.id!==dimension.id || trialSaves.get(player.id)!==save) return;
+        const {x,y,z} = player.location;
+        if (Math.hypot(x-source.x-.5,y-source.y,z-source.z-.5)>7) return;
+        const foot = ready() && dimension.getBlock(target);
+        if (!foot || foot.below()?.typeId!=="minecraft:emerald_block" || !foot.isAir || !foot.above()?.isAir ||
+            !player.tryTeleport(foot.bottomCenter(),{checkForBlocks:true})) {
+            player.sendMessage("Check the landing is clear and try again.");
+            return;
+        }
+        if (replay) trialSaves.delete(player.id);
+    } finally {
+        if (area) manager.removeTickingArea(area);
+    }
+}
+
 function trialSwitch(block,player) {
     const {dimension,location:{x,y,z}} = block;
     const station = trialStations[block.below(2)?.typeId?.replace("minecraft:","")];
@@ -138,13 +166,10 @@ function trialSwitch(block,player) {
             return;
         }
         const target = index ? point(-22,0,34) : saved.landing;
-        const foot = dimension.getBlock(target);
-        if (foot?.below()?.typeId!=="minecraft:emerald_block" || !foot.isAir || !foot.above()?.isAir ||
-            !player.tryTeleport(foot.bottomCenter(),{checkForBlocks:true})) {
-            player.sendMessage("Check the landing is clear and loaded, then try again.");
-            return;
-        }
-        if (index && saved?.key===key) trialSaves.delete(player.id);
+        recallTrial(player,dimension,block.location,target,saved,index===4 && saved?.key===key).catch(error => {
+            report("Sky Trials return",error);
+            if (player.isValid) player.sendMessage("Landing unavailable. Try the switch again.");
+        });
         return;
     }
 }

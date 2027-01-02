@@ -255,7 +255,7 @@ above ground. Avoid freezing biomes, overhangs and nearby fluids. Back up
 first and keep everyone clear until construction finishes. Check the pool for ice or missing water before jumping.
 
 Follow green to the starting island. Turn at each emerald island to keep
-the mountain on your left as you climb 36 blocks in 40 jumps. Aim for the
+the mountain on your right as you climb 36 blocks in 40 jumps. Aim for the
 lit edges and slow down on the ice. Follow cyan to watch from the gallery.
 
 A miss can send you all the way back to the lake. Swim back to the green
