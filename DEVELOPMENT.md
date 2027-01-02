@@ -31,7 +31,7 @@ Set platform length to 1. Widths 1 and 32768 should work. Blank, negative, zero,
 The packager expands each template into four sets of relative coordinates.
 For plain builds, Bedrock [execute conditions](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/execute?view=minecraft-bedrock-stable)
 check the invoking player (`@s`) using [yaw selectors](https://learn.microsoft.com/en-us/minecraft/creator/documents/targetselectors?view=minecraft-bedrock-stable)
-(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, arena, treehouse, rollercoaster, UFO, volcano, village and bunker capture the same heading in JavaScript.
+(`rym` and `ry`). The pyramid, maze, Atlantis, dungeon, arena, treehouse, rollercoaster, UFO, volcano, village, castle and bunker capture the same heading in JavaScript.
 Direct command-block and server console calls have no player and cannot build.
 Use player chat. The packager rotates Bedrock stair slopes
 (`weirdo_direction`) and chest and furnace fronts (`minecraft:cardinal_direction`).
@@ -230,7 +230,7 @@ Build each structure on a separate site. Compare placement with the [bounds tabl
 - **Facing** — Repeat castle and maze on different headings. Walk through the near openings. Check your starting column above and below ground.
 - **Multiplayer** — Join as an operator. Stand apart from the host, face different directions and verify each player builds at their own site.
 - **Skyscraper** — Inspect the entrance and setbacks at several headings, day and night. Walk up and down all eight flights without flying. Check the penthouse, pool lining, guardrails and dry lower floors. In Creative check the lift for bubbles at every level, enter through the signs, exit onto emerald and recheck for leaks after reloading. Repeat on mobile and capture the lobby, roof and a front corner view.
-- **Castle** — Check the gate on multiple headings. Walk to the throne, visit the four workshops and climb both stairways. Complete a circuit through all four lookouts without flight. Inspect the guardrails, lights and fountain for gaps or leaks. Check command errors and missing sections on mobile. Capture a front view and an elevated three-quarter view in Minecraft.
+- **Castle** — Run diagnostics with structure `castle`. On mobile, build facing each cardinal direction and check the causeway framing. In Survival, test all three gates from both sides, approach the closed gate with a zombie, take the armoury supplies and shoot through the gaps between merlons. Circle the ramparts, climb each ladder, sleep in the rear towers and inspect the court and hall at midnight. Check for blind windows, leaks and dark corners on flat and ordinary dry sites.
 - **Parkour** — Inspect the full pool and overhead clearance from above in Creative. Switch to Survival with full hunger and no effects. Complete all 29 jumps without flight or placed blocks. Miss jumps at each stage, retry both stairways and check the lit exit for fall damage. Try the stand with a second player, mobile controls and a second heading.
 - **Dungeon** — Check the spiral, barred cells, violet altar, hound bridge and return stair. See the Descent checklist below.
 - **The Lost Canopy** — Try all four headings on fresh flat and ordinary sites at low simulation distance. Check the roots, distant branches and lanterns at dusk. Ride to all four stops and walk both ways via the stairs in Survival. Cross each bridge and try both beds in each home. Check the waterfall, pond rim, signs, bubbles, foliage and railings after a reload.

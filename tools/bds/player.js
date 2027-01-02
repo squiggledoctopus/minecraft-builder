@@ -4,6 +4,112 @@ import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 import { mode, structure, channels } from "./mode.js";
 
+async function checkCastle(player, dimension, floor) {
+    const pos = (x,y,z) => ({x:x+.5,y:floor+y,z:z+.5});
+    const at = (...p) => dimension.getBlock(pos(...p));
+    const gate = () => at(0,0,38).permutation.getState("open_bit");
+    player.teleport(pos(0,0,0),{rotation:{x:0,y:0}});
+    await system.waitTicks(4);
+    player.runCommand("function castle");
+    for (let i=0;i<100 && at(0,40,71).typeId!=="minecraft:gold_block";i++) await system.waitTicks(5);
+    await system.waitTicks(15);
+    for (const [x,y,z,id] of [[0,40,71,"gold_block"],[24,16,39,"ladder"],[0,0,38,"dark_oak_fence_gate"],
+        [22,0,85,"bed"],[24,22,33,"dark_prismarine_stairs"],[0,1,75,"dark_oak_stairs"]]) {
+        if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" at "+[x,y,z]);
+    }
+    if (gate()!==false) throw Error("Open entrance");
+    console.warn("SQ_BDS_CASTLE",floor,"closed",player.getRotation().x);
+    if (floor!==200) return;
+    player.runCommand("difficulty normal");
+    player.runCommand("time set midnight");
+    player.setGameMode(GameMode.Survival);
+    async function walk(x,y,z) {
+        const target = pos(x,y,z);
+        player.moveToLocation(target);
+        const distance = () => Math.hypot(player.location.x-target.x,player.location.z-target.z);
+        for (let i=0;i<180 && distance()>.35;i++) await system.waitTicks(1);
+        player.stopMoving();
+        await system.waitTicks(4);
+        if (distance()>.85 || Math.abs(player.location.y-target.y)>.35)
+            throw Error("Blocked "+[x,y,z]+" "+JSON.stringify(player.location));
+    }
+    async function toggle(open) {
+        player.interactWithBlock(at(0,0,38).location);
+        await system.waitTicks(6);
+        if (gate()!==open) throw Error("Gate toggle "+open);
+    }
+    player.teleport(pos(0,0,4));
+    await walk(0,0,36);
+    await toggle(true);
+    await walk(0,0,40);
+    const zombie = dimension.spawnEntity("minecraft:zombie",pos(0,0,28));
+    await system.waitTicks(14);
+    await toggle(false);
+    await walk(0,0,42);
+    let closest = 0;
+    for (let i=0;i<120;i++) {
+        closest = Math.max(closest,zombie.location.z);
+        await system.waitTicks(1);
+    }
+    console.warn("SQ_BDS_ZOMBIE",closest);
+    if (closest<36 || closest>=39 || gate()) throw Error("Siege inconclusive");
+    zombie.remove();
+    await walk(0,0,40);
+    await toggle(true);
+    await walk(0,0,36);
+    await toggle(false);
+    await toggle(true);
+    await walk(0,0,40);
+    await toggle(false);
+    await walk(0,0,45);
+    await walk(5,0,45);
+    await walk(5,0,59);
+    await walk(0,0,59);
+    await walk(0,0,72);
+    await walk(0,0,59);
+    await walk(5,0,59);
+    await walk(5,0,45);
+    const water = (x,y,z) => ["minecraft:water","minecraft:flowing_water"].includes(at(x,y,z).typeId);
+    for (let x=-4;x<=4;x++) for (let z=49;z<=57;z++) {
+        if (Math.abs(x)<3 && Math.abs(z-53)<3) continue;
+        for (let y=0;y<=3;y++) if (water(x,y,z)) throw Error("Fountain leak "+[x,y,z]);
+    }
+    if (!water(2,0,53) || !water(0,3,53)) throw Error("Dry fountain");
+    await walk(18,0,45);
+    await walk(18,0,39);
+    await walk(24,0,39);
+    const supply = at(24,0,36).getComponent("inventory").container;
+    const bag = player.getComponent("inventory").container;
+    for (const [i,id] of ["bow","arrow","shield","stone_sword"].entries()) {
+        if (supply.getItem(i)?.typeId!=="minecraft:"+id) throw Error("Missing "+id);
+        supply.swapItems(i,i,bag);
+    }
+    player.selectedSlotIndex = 0;
+    await walk(18,0,39);
+    await walk(18,0,46);
+    await walk(19,0,46);
+    await walk(19,10,59);
+    await walk(24,10,59);
+    async function shoot(x,z,dx,dz) {
+        player.lookAtLocation(pos(x+dx*25,11,z+dz*25));
+        await system.waitTicks(12);
+        player.useItemInSlot(0);
+        await system.waitTicks(26);
+        player.stopUsingItem();
+        await system.waitTicks(6);
+        const arrows = dimension.getEntities({type:"minecraft:arrow",location:pos(x,11,z),maxDistance:28});
+        const reach = Math.max(0,...arrows.map(a=>(a.location.x-x-.5)*dx+(a.location.z-z-.5)*dz));
+        console.warn("SQ_BDS_ARROW",x,z,reach);
+        if (reach<5) throw Error("Shot obstructed");
+    }
+    await shoot(24,59,1,0);
+    await walk(24,10,46);
+    await walk(23,10,46);
+    await walk(23,10,35);
+    await shoot(23,35,0,-1);
+    console.warn("SQ_BDS_OBSERVED castle gate, fountain, throne, zombie, supplies, rampart and tower shots");
+}
+
 async function checkCottage(player, dimension, floor) {
     const at = (x,y,z) => dimension.getBlock({x:x-7,y:floor+y,z:z+16});
     player.teleport({x:.5,y:floor,z:.5},{rotation:{x:0,y:0}});
@@ -634,7 +740,7 @@ world.afterEvents.worldLoad.subscribe(() => {
         const id = "sq_bds_player";
         let player;
         try {
-            await manager.createTickingArea(id, mode==="diagnostics" && structure==="village" ? {
+            await manager.createTickingArea(id, mode==="diagnostics" && ["village","castle"].includes(structure) ? {
                 dimension, from:{x:-43,y:-64,z:0}, to:{x:43,y:239,z:90}
             } : {
                 dimension, from: { x: -16, y: 197, z: mode==="rollercoaster" ? -32 : 0 }, to: { x: 17, y: 222, z: 42 }
@@ -651,11 +757,12 @@ world.afterEvents.worldLoad.subscribe(() => {
             player.teleport(origin, { rotation: { x: 0, y: 0 } });
             console.warn("SQ_BDS_PLAYER", player.typeId, String(player.getRotation().y));
             if (mode === "diagnostics") {
-                if (structure === "village") {
+                if (["village","castle"].includes(structure)) {
+                    const inspect = structure==="castle" ? checkCastle : checkVillage;
                     const ground = Math.max(64,dimension.getTopmostBlock({x:0,z:0},150).location.y+1);
                     dimension.getBlock({x:0,y:ground-1,z:0}).setType("minecraft:stone");
-                    await checkVillage(player,dimension,ground);
-                    await checkVillage(player,dimension,200);
+                    await inspect(player,dimension,ground);
+                    await inspect(player,dimension,200);
                     return;
                 }
                 await diagnose(player, dimension);

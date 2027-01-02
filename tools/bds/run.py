@@ -117,7 +117,7 @@ def boot(root, stage, marker):
                                   stdout=out, stderr=subprocess.STDOUT,
                                   env={"HOME": str(root), "LD_LIBRARY_PATH": str(root), "PATH": os.defpath})
         try:
-            deadline = time.monotonic() + (400 if os.getenv("BDS_STRUCTURE") == "village" or os.getenv("BDS_MODE") in ("volcano", "ufo","rollercoaster") else 90)
+            deadline = time.monotonic() + (400 if os.getenv("BDS_STRUCTURE") in ("village","castle") or os.getenv("BDS_MODE") in ("volcano", "ufo","rollercoaster") else 90)
             while marker not in console.read_text(errors="replace"):
                 if server.poll() is not None:
                     raise RuntimeError(f"BDS exited early ({server.returncode})")

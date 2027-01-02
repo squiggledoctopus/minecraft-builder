@@ -53,7 +53,7 @@ Your starting column is never targeted.
 
 | Command | Width × height × depth | Across | Y | Ahead |
 | --- | --- | --- | --- | --- |
-| `/function castle` | 39 × 25 × 39 | −19…19 | −1…23 | 3…41 |
+| `/function castle` | 61 × 49 × 87 | −30…30 | −4…44 | 3…89 |
 | `/function maze` | 81 × 19 × 81 | −40…40 | −2…16 | 3…83 |
 | `/function pyramid` | 61 × 39 × 61 | −30…30 | −1…37 | 3…63 |
 | `/function bunker` | 37 × 11 × 40 | −18…18 | normally −8…2 | 1…40 |
@@ -71,7 +71,7 @@ Your starting column is never targeted.
 | `/function village` | 87 × 42 × 88 | −43…43 | −2…39 | 3…90 |
 
 Most builds are centred. For parkour, reserve **10 blocks left and 36 right**.
-Village, rollercoaster, UFO, volcano, arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
+Castle, village, rollercoaster, UFO, volcano, arena, Atlantis, bunker, dungeon, maze, pyramid and treehouse use temporary chunk loading. Keep everyone clear until the completion message. For the other builds, keep the whole site loaded yourself. See [construction and diagnostics](DEVELOPMENT.md#construction-and-diagnostics) for loading limits.
 
 <details>
 <summary>Build guides and puzzle hints (spoilers)</summary>
@@ -221,16 +221,18 @@ use the stairs.
 
 ### Crownwater Castle · `/function castle`
 
-Face a level, dry site with 19 blocks free on each side of your centreline.
-The fortress spans 39 × 39, starting three blocks ahead. It replaces one
-ground layer and clears 24 layers above it. Keep the entire footprint loaded.
-Check the fountain basin after building, especially if a command failed.
+Choose dry, level ground with 30 blocks free either side and a clear view ahead.
+The castle replaces four ground layers and clears 45 above ground across
+61 × 87 blocks, starting three blocks ahead. Keep everyone outside until it finishes.
+Use a backup. Steep banks, overhangs and existing mobs can compromise the defences.
 
-Walk under the raised iron gate and follow either side of the fountain to
-the red runner and throne. Look under the walls for lit passages to the four
-ground-floor workshops. The two broad courtyard stairways take you to the
-crenellated wall walk. Follow it through the gatehouse and all four lookouts.
-Blue wool and gold form the heraldry. The iron gate is decorative.
+Cross the causeway and tap a dark oak gate under the crown. Close it behind
+you from inside. There are no pressure plates. The walls deter walking mobs,
+but cannot stop explosions, flying or teleporting enemies.
+
+Find gear in the front towers and beds at the rear. Take either side stair
+to the battlements, then climb the tower ladders. Supplies are placed once.
+Follow the red runner past the fountain to the throne.
 
 ### Lantern Cottage · `/function house`
 

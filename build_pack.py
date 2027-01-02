@@ -17,6 +17,7 @@ import bridge
 import cottage
 import ufo
 import volcano
+import castle
 import village
 from bed_structure import bed_structure, flower_structure, door_structure
 from pyramid import generate as pyramid_commands, shrine_commands
@@ -32,7 +33,7 @@ DOWNLOAD = ROOT / "downloads" / "SquiggleBuilds.mcpack"
 # Source X at the near edge (Z=3) aligned with the player's path.
 # Bridge and parkour instead run along +X, with their approach at Z=5.
 APPROACH = {
-    "castle": 22, "maze": 0, "pyramid": 34, "bunker": 0,
+    "castle": 0, "maze": 0, "pyramid": 34, "bunker": 0,
     "skyscraper": 13, "dungeon": 0, "treehouse": 0, "atlantis": 0, "arena": 0, "rollercoaster": 0, "ufo": 0, "volcano": 0,
     "house": 17, "village": 0,
 }
@@ -73,7 +74,7 @@ def parse_commands(path, lines, offset=(0, 0, 0)):
         if parts[0] == "say":
             yield line
         elif (parts[:2] == ["execute", "positioned"] and parts[5:7] == ["run", "function"]
-              and len(parts) == 8 and parts[7] in ("internal/tower", "internal/flight")):
+              and len(parts) == 8 and parts[7] == "internal/flight"):
             yield from commands(path.parent / (parts[7] + ".mcfunction"), point(parts[2:5]))
         elif len(parts) == 6 and parts[:2] == ["structure", "load"] and (parts[2] == "squiggle:beds_north" or parts[2] in POTS or parts[2] in DOORS):
             yield parts, offset
@@ -254,7 +255,7 @@ def phased_function(path, plans):
     return ("\n".join(lines)+"\n").encode()
 
 
-PHASED = {module.__name__: module.plans for module in (atlantis, dungeon, arena, treehouse, maze, rollercoaster, ufo, volcano, village)}
+PHASED = {module.__name__: module.plans for module in (atlantis, dungeon, arena, treehouse, maze, rollercoaster, ufo, volcano, village, castle)}
 
 
 def pack_content(path, manifest):

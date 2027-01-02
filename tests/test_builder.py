@@ -146,7 +146,7 @@ class BuilderTests(unittest.TestCase):
             "treehouse": ["treehouse-exterior", "treehouse-canopy"],
             "pyramid": ["pyramid-exterior", "pyramid-interior"],
             "bunker": ["bunker-entrance", "bunker-interior"],
-            "castle": ["castle"], "house": ["cottage", "cottage-interior"], "skyscraper": ["tower"],
+            "castle": ["castle", "castle-aerial"], "house": ["cottage", "cottage-interior"], "skyscraper": ["tower"],
             "village": ["village-gate", "village-market"],
         }
         for place in self.page.locator("#guide .place").all():
