@@ -134,7 +134,7 @@ function startTrial(block,player) {
     }
 }
 
-function watchTrial(player,dimension,start,dx,dz) {
+function watchTrial(player,dimension,start,dx,dz,finishing=false) {
     const id = player.id;
     const key = trialKey(dimension,{x:start.x-2*dz-2*dx,y:start.y+1,z:start.z-2*dz+2*dx});
     const run = {key};
@@ -157,7 +157,8 @@ function watchTrial(player,dimension,start,dx,dz) {
                 const direction = here ? saved.index : 0;
                 const [fx,fz] = [[dz,-dx],[dx,dz],[-dz,dx],[-dx,-dz]][direction];
                 const rotation = {x:0,y:Math.atan2(-fx,fz)*180/Math.PI};
-                await recallTrial(player,dimension,pos,here?saved.landing:start,saved,false,{run,rotation});
+                const returned = await recallTrial(player,dimension,pos,here?saved.landing:start,saved,false,{run,rotation});
+                if (returned && finishing && trialRuns.get(id)===run) return trialRuns.delete(id);
             } else if (!lake) wet = false;
             if (trialRuns.get(id)!==run) return;
             system.runTimeout(check,2);
@@ -198,6 +199,7 @@ async function recallTrial(player,dimension,source,target,save,replay,splash) {
             player.playSound("note.bell",{volume:.55,pitch:1.55});
             dimension.spawnParticle("minecraft:totem_particle",foot.bottomCenter());
         }
+        return true;
     } finally {
         if (area) manager.removeTickingArea(area);
     }
@@ -262,7 +264,7 @@ function celebrateTrials(block, player) {
         const start = {x:x-22*dz-21*dx,y:y-38,z:z-21*dz+22*dx};
         const key = trialKey(dimension,{x:x-24*dz-23*dx,y:y-37,z:z-23*dz+24*dx});
         if (trialSaves.get(player.id)?.key===key) trialSaves.delete(player.id);
-        watchTrial(player,dimension,start,dx,dz);
+        watchTrial(player,dimension,start,dx,dz,true);
         player.onScreenDisplay.setTitle("Sky Trials", {
             subtitle:"Victory! Dive from the gold platform.", fadeInDuration:4, stayDuration:65, fadeOutDuration:15
         });
@@ -326,7 +328,10 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 
 world.afterEvents.worldLoad.subscribe(restoreVolcanoes);
 world.afterEvents.entityLoad.subscribe(retireSerpent);
-world.afterEvents.entityDie.subscribe(kingDied);
+world.afterEvents.entityDie.subscribe(event => {
+    if (event.deadEntity instanceof Player) trialRuns.delete(event.deadEntity.id);
+    kingDied(event);
+});
 
 world.afterEvents.itemStartUse.subscribe(firePulse);
 

@@ -14,13 +14,16 @@ STONE = "stone_bricks"
 RAIL = "stone_brick_wall"
 BASES = (MOSS, "packed_ice", "polished_blackstone_bricks", MARBLE)
 TRIM = ("jungle_planks", "snow", "cracked_deepslate_bricks", "purpur_block")
-# Centre offsets, half widths. One longer running jump per realm after Jungle.
+# Each landing gives its lateral offset, half width and length along the run.
 LANES = (
-    ((0,2),(0,2),(1,2),(2,2),(1,2),(0,2),(-1,2),(-1,2),(0,2)),
-    ((0,2),(-1,1),(-2,1),(-2,2),(0,2),(1,1),(2,1),(1,2),(0,1)),
-    ((-1,1),(-3,1),(-5,1),(-7,1),(-7,0),(-7,1),(-5,1),(-3,1),(-1,1)),
-    ((0,1),(-1,1),(-2,1),(-1,1),(0,1),(1,0),(1,1),(0,1)),
+    ((0,2,3),(0,2,3),(1,2,2),(2,2,3),(1,2,2),(0,2,3),(-1,2,2),(-1,2,3),(0,2,2),(0,2,3)),
+    ((0,2,3),(-1,1,2),(-2,1,2),(-2,2,3),(0,2,2),(1,1,2),(2,1,2),(1,2,2),(0,1,2),(-1,1,2),(0,2,2)),
+    ((-1,1,2),(-3,1,3),(-5,1,2),(-6,1,2),(-7,1,2),(-7,0,1),(-7,1,3),(-6,1,2),(-5,1,2),(-3,1,2),(-1,1,3)),
+    ((0,1,2),(-1,1,2),(-2,1,2),(-1,1,2),(0,1,2),(1,0,1),(1,1,2),(0,0,1),(0,1,2),(0,1,2),(0,1,2)),
 )
+# One-based jump numbers. Longer gaps are always level, with space to run up.
+LEVEL = ((1,7),(2,4,10),(2,5,9),(2,4,9,11))
+LONG = ((),(4,),(2,),(4,))
 DIRECTIONS = ((1,0),(0,1),(-1,0),(0,-1))
 
 
@@ -37,14 +40,12 @@ def route(n):
         return min(x,X),max(x,X),min(z,Z),max(z,Z),9*n+h
 
     yield rect(-25,-19,-3,3,0)
-    level = (1,4,2,4)[n]
-    for i,(v,r) in enumerate(LANES[n]):
-        u = 4*i-17
-        # A pinpoint step followed by a longer recovery platform.
-        single = {2:4, 3:5}.get(n)
-        start = u-2 if i-1==single else u
-        end = u if i==single else u+2-int(n>0 and i+2==level)
-        yield rect(start,end,v-r,v+r,i+1-int(i+1>=level))
+    end, height = -19, 0
+    for jump,(offset,radius,length) in enumerate(LANES[n],1):
+        start = end + 2 + int(jump in LONG[n])
+        end = start + length - 1
+        height += int(jump not in LEVEL[n])
+        yield rect(start,end,offset-radius,offset+radius,height)
     if n==3:
         yield rect(11,13,3,5,8)
         yield rect(11,13,7,10,9)
@@ -74,7 +75,7 @@ def crossing(p,n):
             p.put(mid,h-3,centre,"shroomlight")
         else:
             p.put(mid,h-3,centre,GOLD)
-        dx,dz = DIRECTIONS[0 if n==3 and i>=7 else n]
+        dx,dz = DIRECTIONS[0 if n==3 and i>=len(LANES[n])-1 else n]
         for a,b in ((x,z),(X,Z)):
             p.put(X if dx>0 else x if dx<0 else a,h-1,
                   Z if dz>0 else z if dz<0 else b,LIGHT)

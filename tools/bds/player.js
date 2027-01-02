@@ -98,13 +98,16 @@ async function checkTrials(player, dimension, floor) {
     if (Math.hypot(player.location.x+21.5,player.location.y-floor,player.location.z-34.5)>.5 || player.getComponent("health").currentValue<20 || bag.getItem(0)?.amount!==3)
         throw Error("Fall "+JSON.stringify(player.location));
     console.warn("SQ_BDS_FALL",player.location.y);
+    player.teleport(point(-12,2,30));
+    await system.waitTicks(32);
+    if (!player.isInWater || player.location.y>=floor) throw Error("Post-victory swim blocked");
     for (const [x,y,z] of stations) {
         player.teleport(point(Math.sign(x)*22,y-1,z===32?34:78));
         await system.waitTicks(6);
         await flip(x,y,z);
         await splash(Math.sign(x)*22,y-1,z===32?34:78);
     }
-    console.warn("SQ_BDS_OBSERVED spiral 40 jumps, summit twice, splash to start, 3 saves and replay");
+    console.warn("SQ_BDS_OBSERVED spiral 48 jumps, free swim, summit twice, splash to start, 3 saves and replay");
 }
 
 async function checkCastle(player, dimension, floor) {

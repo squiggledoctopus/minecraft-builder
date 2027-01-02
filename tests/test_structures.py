@@ -170,7 +170,8 @@ class StructureTests(unittest.TestCase):
         previous = None
         for n in range(4):
             run = list(parkour.route(n))
-            self.assertEqual(len(run),11)
+            self.assertEqual(len(run), (12,13,13,14)[n])
+            self.assertEqual(sum(a[-1]==b[-1] for a,b in zip(run,run[1:])),(2,3,3,4)[n])
             if previous:
                 self.assertEqual(run[0],previous)
             previous = run[-1]
