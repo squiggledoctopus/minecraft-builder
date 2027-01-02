@@ -38,6 +38,15 @@ async function checkTrials(player, dimension, floor) {
     await walk(0,0,15);
     await walk(-22,0,15);
     await walk(-22,0,34);
+    async function splash(x,y,z) {
+        player.teleport(point(-12,10,30));
+        for (let t=0;t<45;t++) {
+            await system.waitTicks(1);
+            if (Math.hypot(player.location.x-x-.5,player.location.y-floor-y,player.location.z-z-.5)<.5) return;
+        }
+        throw Error("Splash "+[x,y,z]+" "+JSON.stringify(player.location));
+    }
+    await splash(-22,0,34);
     const stations = [[24,10,32], [24,19,80], [-24,28,80]];
     for (const [n,run] of trials.entries()) {
         for (let i=1;i<run.length;i++) {
@@ -81,13 +90,14 @@ async function checkTrials(player, dimension, floor) {
     for (let t=0;t<45 && player.location.x>-15.4 && player.location.y>floor+34;t++) await system.waitTicks(1);
     player.stopMoving();
     await system.waitTicks(55);
-    if (!player.isInWater || player.getComponent("health").currentValue<20 || bag.getItem(0)?.amount!==3)
+    if (Math.abs(player.location.y-floor-27)>.1 || player.getComponent("health").currentValue<20 || bag.getItem(0)?.amount!==3)
         throw Error("Fall "+JSON.stringify(player.location));
     console.warn("SQ_BDS_FALL",player.location.y);
     for (const [x,y,z] of stations) {
         player.teleport(point(Math.sign(x)*22,y-1,z===32?34:78));
         await system.waitTicks(6);
         await flip(x,y,z);
+        await splash(Math.sign(x)*22,y-1,z===32?34:78);
         player.teleport(point(-22,0,34));
         await system.waitTicks(6);
         await flip(-24,1,32);
@@ -98,7 +108,8 @@ async function checkTrials(player, dimension, floor) {
     await flip(7,37,51);
     await flip(-24,1,32);
     if (Math.abs(player.location.y-floor)>.1) throw Error("Replay");
-    console.warn("SQ_BDS_OBSERVED spiral 40 jumps, summit twice, long fall, 3 saves and replay");
+    await splash(-22,0,34);
+    console.warn("SQ_BDS_OBSERVED spiral 40 jumps, summit twice, splash to start, 3 saves and replay");
 }
 
 async function checkCastle(player, dimension, floor) {

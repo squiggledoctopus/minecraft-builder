@@ -116,11 +116,65 @@ const trialStations = {
     redstone_block: [7,37,51,4]
 };
 
+// Only runners who cross the start strip or use a station are watched.
+// Keep one short-lived callback per runner, never scan worlds or players.
+const trialRuns = new Map();
+const trialStrip = ["iron_block","gold_block","obsidian","lapis_block","diamond_ore","coal_block"];
+
+function startTrial(block,player) {
+    if (block.below()?.typeId!=="minecraft:emerald_block") return;
+    const lane = trialStrip.indexOf(block.below(2)?.typeId?.replace("minecraft:",""));
+    if (lane<0) return;
+    const {dimension,location:{x,y,z}} = block;
+    for (const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+        if (dimension.getBlock({x:x+dx,y:y-2,z:z+dz})?.typeId!=="minecraft:sea_lantern") continue;
+        const start = {x:x+dz*(3-lane)+dx*5,y,z:z+dz*5-dx*(3-lane)};
+        watchTrial(player,dimension,start,dx,dz);
+        return;
+    }
+}
+
+function watchTrial(player,dimension,start,dx,dz) {
+    const id = player.id;
+    const key = trialKey(dimension,{x:start.x-2*dz-2*dx,y:start.y+1,z:start.z-2*dz+2*dx});
+    const run = {key};
+    trialRuns.set(id,run);
+    let wet = false;
+    async function check() {
+        if (trialRuns.get(id)!==run) return;
+        try {
+            if (!player.isValid || player.dimension.id!==dimension.id) return trialRuns.delete(id);
+            const pos = player.location;
+            const x = Math.floor(pos.x)-start.x, z = Math.floor(pos.z)-start.z;
+            const side = x*dz-z*dx, forward = x*dx+z*dz;
+            if (side < -7 || side > 55 || forward < -13 || forward > 60 ||
+                pos.y < start.y-3 || pos.y > start.y+56) return trialRuns.delete(id);
+            const lake = pos.y < start.y && player.isInWater;
+            if (lake && !wet) {
+                wet = true;
+                const saved = trialSaves.get(id);
+                const here = saved?.key===key;
+                const direction = here ? saved.index : 0;
+                const [fx,fz] = [[dz,-dx],[dx,dz],[-dz,dx],[-dx,-dz]][direction];
+                const rotation = {x:0,y:Math.atan2(-fx,fz)*180/Math.PI};
+                await recallTrial(player,dimension,pos,here?saved.landing:start,saved,false,{run,rotation});
+            } else if (!lake) wet = false;
+            if (trialRuns.get(id)!==run) return;
+            system.runTimeout(check,2);
+            return;
+        } catch (error) {
+            report("Sky Trials splash",error);
+        }
+        if (trialRuns.get(id)===run) trialRuns.delete(id);
+    }
+    system.runTimeout(check,2);
+}
+
 let trialTransfer = 0;
 
 // The opposite corner can be outside mobile simulation distance. Only hold
 // the landing chunk, and abandon a delayed request if the player moved on.
-async function recallTrial(player,dimension,source,target,save,replay) {
+async function recallTrial(player,dimension,source,target,save,replay,splash) {
     const ready = () => dimension.isChunkLoaded(target);
     const manager = world.tickingAreaManager;
     let area;
@@ -132,13 +186,18 @@ async function recallTrial(player,dimension,source,target,save,replay) {
         if (!player.isValid || player.dimension.id!==dimension.id || trialSaves.get(player.id)!==save) return;
         const {x,y,z} = player.location;
         if (Math.hypot(x-source.x-.5,y-source.y,z-source.z-.5)>7) return;
+        if (splash && (trialRuns.get(player.id)!==splash.run || !player.isInWater)) return;
         const foot = ready() && dimension.getBlock(target);
         if (!foot || foot.below()?.typeId!=="minecraft:emerald_block" || !foot.isAir || !foot.above()?.isAir ||
-            !player.tryTeleport(foot.bottomCenter(),{checkForBlocks:true})) {
+            !player.tryTeleport(foot.bottomCenter(),{checkForBlocks:true,rotation:splash?.rotation,keepVelocity:false})) {
             player.sendMessage("Check the landing is clear and try again.");
             return;
         }
         if (replay) trialSaves.delete(player.id);
+        if (splash) {
+            player.playSound("note.bell",{volume:.55,pitch:1.55});
+            dimension.spawnParticle("minecraft:totem_particle",foot.bottomCenter());
+        }
     } finally {
         if (area) manager.removeTickingArea(area);
     }
@@ -155,10 +214,11 @@ function trialSwitch(block,player) {
             x:x+dz*(a-sx)+dx*(c-sz), y:y+b-sy, z:z+dz*(c-sz)-dx*(a-sx)
         });
         const key = trialKey(dimension,point(-24,1,32));
+        watchTrial(player,dimension,point(-22,0,34),dx,dz);
         const saved = trialSaves.get(player.id);
         if (index>0 && index<4) {
             trialSaves.set(player.id,{key,index,landing:point(Math.sign(sx)*22,sy-1,sz===32?34:78)});
-            player.sendMessage("Sky Trials: checkpoint "+index+" saved. Use the blue switch at the start.");
+            player.sendMessage("Sky Trials: checkpoint "+index+" saved. Splash down to return.");
             return;
         }
         if (!index && saved?.key!==key) {
@@ -184,6 +244,7 @@ const parkour = {
     furnish(at) {
         const station = at(-24,1,32);
         const key = trialKey(station.dimension,station.location);
+        for (const [id,run] of trialRuns) if (run.key===key) trialRuns.delete(id);
         for (const [id,save] of trialSaves) if (save.key===key) trialSaves.delete(id);
     },
     arrivalPitch: -19,
@@ -319,6 +380,10 @@ world.afterEvents.leverAction.subscribe(({ block, player }) => {
 
 world.afterEvents.pressurePlatePush.subscribe(({ block, source }) => {
     if (!(source instanceof Player)) return;
+    if (block.typeId === "minecraft:spruce_pressure_plate") {
+        try { startTrial(block,source); } catch (error) { report("Sky Trials start",error); }
+        return;
+    }
     if (block.typeId === "minecraft:stone_pressure_plate") {
         try {
             reachSummit(system, source, block);

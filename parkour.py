@@ -260,6 +260,11 @@ def plans():
     p.box(-29,-2,21,33,-1,94,"water")
     approach(p)
     p.box(-25,-2,19,-20,-1,30,"emerald_block")
+    # Hidden lane and heading markers identify this runner's course.
+    for x,marker in enumerate(("iron_block",GOLD,"obsidian","lapis_block","diamond_ore","coal_block"),-25):
+        p.put(x,-2,29,marker)
+        p.put(x,-2,30,LIGHT)
+        p.put(x,0,29,"spruce_pressure_plate")
     for z in (20,95):
         for x in range(-27,33,6):
             p.put(x,-1,z,LIGHT)
