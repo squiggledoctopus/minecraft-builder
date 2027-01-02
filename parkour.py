@@ -51,8 +51,10 @@ def terrace(p,n):
     box(19,-2,-7,27,4,7,base)
     box(-18,-2,-7,18,-2,7,"water")
     for v in (-6,6):
-        box(-18,-2,v-1,-18,-2,v+1,"emerald_block")
-        box(-19,-1,v-1,-19,-1,v+1,"emerald_block")
+        up = f'stone_brick_stairs ["weirdo_direction"={int(sign>0)},"upside_down_bit"=false]'
+        box(-18,-2,v-1,-18,-2,v+1,up)
+        box(-19,-1,v-1,-19,-1,v+1,up)
+        box(-20,-1,v-1,-20,-1,v+1,"emerald_block")
         box(-17,-3,v,17,-3,v,LIGHT)
     for u in (-27,27):
         top = 5 if u>0 else 0

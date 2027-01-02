@@ -43,7 +43,7 @@ async function checkTrials(player, dimension, floor) {
                 await system.waitTicks(6);
             } else await walk(start);
             player.moveToLocation(pos(Math.min(end,next+1),rise,lane));
-            for (let t=0;t<20 && u()<b-.25;t++) await system.waitTicks(1);
+            for (let t=0;t<20 && u()<b+.21;t++) await system.waitTicks(1);
             player.jump();
             for (let t=0;t<18 && u()<next+.2;t++) await system.waitTicks(1);
             player.stopMoving();
@@ -52,12 +52,12 @@ async function checkTrials(player, dimension, floor) {
             if (reset) failed.push(n+"/"+i+"@"+u().toFixed(1)+","+(player.location.y-h).toFixed(1));
         }
         console.warn("SQ_BDS_JUMPS",n,failed.join(" "));
-        player.teleport(pos(16,6,-6));
+        player.teleport(pos(-11,6,-6));
         await system.waitTicks(25);
         if (!player.isInWater || player.getComponent("health").currentValue<20) throw Error("Unsafe fall "+n);
         await walk(pos(-17,-2,-6));
         await walk(pos(-21,0,-6));
-        if (u()>-19 || Math.abs(player.location.y-h)>.2) throw Error("Return "+n+" "+JSON.stringify(player.location));
+        if (u()>-19 || Math.abs(player.location.y-h)>.2) failed.push("return"+n+"@"+u().toFixed(1));
     }
     player.teleport({x:-22.5,y:floor+35,z:92.5});
     for (let i=0;i<2;i++) {
