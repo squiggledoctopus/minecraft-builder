@@ -1225,11 +1225,23 @@ test("lake returns require entry, respect personal saves and face the next jump"
             return {below:()=>({typeId:"minecraft:emerald_block"}),isAir:true,
                     above:()=>({isAir:true}),bottomCenter:()=>p};
         };
-        player.location = point(-22,0,29);
-        events.pressurePlatePush({source:player,block:{
-            typeId:"minecraft:spruce_pressure_plate",location:player.location,dimension,
-            below:(d=1)=>({typeId:d===1?"minecraft:emerald_block":"minecraft:lapis_block"})
-        }});
+        function join() {
+            player.location = point(-22,0,29);
+            events.pressurePlatePush({source:player,block:{
+                typeId:"minecraft:spruce_pressure_plate",location:player.location,dimension,
+                below:(d=1)=>({typeId:d===1?"minecraft:emerald_block":"minecraft:lapis_block"})
+            }});
+        }
+        join();
+        function swim() {
+            player.location = point(-22,0,34);
+            player.isInWater = false;
+            tick(2);
+            player.location = point(0,-1,30);
+            player.isInWater = true;
+            tick(2);
+            assert.equal(moves.length,0);
+        }
         async function fall(x,y,z,fx,fz) {
             player.location = point(0,5,30);
             player.isInWater = false;
@@ -1254,14 +1266,21 @@ test("lake returns require entry, respect personal saves and face the next jump"
                 below:(d=1)=>({typeId:"minecraft:"+["","lapis_block",id,"sea_lantern"][d]})}});
             await fall(Math.sign(x)*22,y-1,z===32?34:78,fx,fz);
         }
+        events.entityDie({deadEntity:player});
+        swim();
+        join();
+        await fall(-22,27,78,-dx,-dz);
         marker = point(0,36,56);
         player.onScreenDisplay = {setTitle() {}};
         dimension.playSound = () => {};
         events.leverAction({player,block:{dimension,location:point(0,38,55),
             below:(d=1)=>({typeId:"minecraft:"+["","lapis_block","diamond_block","gold_block"][d]})}});
         await fall(-22,0,34,dz,-dx);
-        assert.equal(sounds,5);
-        assert.equal(sparks,5);
+        swim();
+        join();
+        await fall(-22,0,34,dz,-dx);
+        assert.equal(sounds,7);
+        assert.equal(sparks,7);
         for (let pass=0;pass<2;pass++)
             for (let t=0;t<150;t++) tick(t);
         player.location = point(-32,0,40);
