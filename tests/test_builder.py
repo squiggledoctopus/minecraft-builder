@@ -145,6 +145,7 @@ class BuilderTests(unittest.TestCase):
             "atlantis": ["atlantis-exterior", "atlantis-interior"],
             "treehouse": ["treehouse-exterior", "treehouse-canopy"],
             "pyramid": ["pyramid-exterior", "pyramid-interior"],
+            "parkour": ["parkour-aerial", "parkour-lakeside"],
             "bunker": ["bunker-entrance", "bunker-interior"],
             "castle": ["castle", "castle-aerial"], "house": ["cottage", "cottage-interior"], "skyscraper": ["tower"],
             "village": ["village-gate", "village-market"],
