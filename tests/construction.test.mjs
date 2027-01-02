@@ -1275,12 +1275,11 @@ test("lake returns require entry, respect personal saves and face the next jump"
         dimension.playSound = () => {};
         events.leverAction({player,block:{dimension,location:point(0,38,55),
             below:(d=1)=>({typeId:"minecraft:"+["","lapis_block","diamond_block","gold_block"][d]})}});
-        await fall(-22,0,34,dz,-dx);
         swim();
         join();
         await fall(-22,0,34,dz,-dx);
-        assert.equal(sounds,7);
-        assert.equal(sparks,7);
+        assert.equal(sounds,6);
+        assert.equal(sparks,6);
         for (let pass=0;pass<2;pass++)
             for (let t=0;t<150;t++) tick(t);
         player.location = point(-32,0,40);

@@ -16,14 +16,13 @@ BASES = (MOSS, "packed_ice", "polished_blackstone_bricks", MARBLE)
 TRIM = ("jungle_planks", "snow", "cracked_deepslate_bricks", "purpur_block")
 # Each landing gives its lateral offset, half width and length along the run.
 LANES = (
-    ((0,2,3),(0,2,3),(1,2,2),(2,2,3),(1,2,2),(0,2,3),(-1,2,2),(-1,2,3),(0,2,2),(0,2,3)),
-    ((0,2,3),(-1,1,2),(-2,1,2),(-2,2,3),(0,2,2),(1,1,2),(2,1,2),(1,2,2),(0,1,2),(-1,1,2),(0,2,2)),
-    ((-1,1,2),(-3,1,3),(-5,1,2),(-6,1,2),(-7,1,2),(-7,0,1),(-7,1,3),(-6,1,2),(-5,1,2),(-3,1,2),(-1,1,3)),
-    ((0,1,3),(-1,1,2),(-2,1,2),(-1,1,2),(0,1,2),(1,0,1),(1,1,2),(0,0,1),(0,1,2),(0,1,2),(0,1,2)),
+    ((0,2,3),(0,1,2),(1,1,2),(2,2,3),(1,1,2),(0,0,3),(-1,1,2),(-1,2,3),(0,1,2),(0,2,2)),
+    ((0,1,2),(-1,1,2),(-2,1,2),(-2,2,2),(0,1,2),(1,0,2),(2,1,2),(1,2,2),(0,0,2),(-1,1,2),(0,2,2)),
+    ((-2,1,3),(-3,1,2),(-5,1,2),(-6,1,2),(-7,1,2),(-7,0,1),(-7,1,2),(-6,0,2),(-5,1,2),(-3,1,2),(-1,1,3)),
+    ((0,1,3),(-1,1,2),(-2,1,2),(-1,1,2),(0,1,2),(0,0,1),(-1,1,2),(-2,0,1),(-3,1,2),(-4,1,2),(-5,1,3)),
 )
-# One-based jump numbers. Longer gaps are always level, with space to run up.
-LEVEL = ((1,7),(2,4,10),(2,5,9),(2,4,9,11))
-LONG = ((),(4,),(2,),(4,))
+# One-based level jumps and their empty block counts. The last two turn east.
+LEVEL = ({1:2,7:2},{2:2,4:2,10:2},{2:3,5:2,9:1},{2:2,4:2,12:3,13:3})
 DIRECTIONS = ((1,0),(0,1),(-1,0),(0,-1))
 
 
@@ -42,13 +41,14 @@ def route(n):
     yield rect(-25,-19,-3,3,0)
     end, height = -19, 0
     for jump,(offset,radius,length) in enumerate(LANES[n],1):
-        start = end + 2 + int(jump in LONG[n])
+        start = end + 1 + LEVEL[n].get(jump,1)
         end = start + length - 1
         height += int(jump not in LEVEL[n])
         yield rect(start,end,offset-radius,offset+radius,height)
     if n==3:
-        yield rect(11,14,3,5,8)
-        yield rect(11,13,7,10,9)
+        # Three-wide runway, four-wide intermediate pad, then the temple.
+        yield rect(14,16,0,3,9)
+        yield rect(14,16,7,10,9)
     else:
         yield rect(19,25,-3,3,9)
 
@@ -101,7 +101,9 @@ def islands(p):
         for a in (-3,3):
             for b in (-3,3):
                 p.put(x+a,h-1,z+b,SUN)
-        if n:
+        if not n:
+            p.box(x-2,h-1,z-3,x+2,h-1,z-3,"emerald_block")
+        else:
             pedestal(p,x+(2 if x>0 else -2),h,z+(2 if z>56 else -2),marker)
 
 
@@ -148,6 +150,8 @@ def peak(p):
 
 
 def summit(p):
+    p.box(-15,34,40,-12,35,41,MARBLE)
+    p.box(-15,35,40,-12,35,41,GOLD)
     p.box(-15,34,42,10,35,65,MARBLE)
     p.box(-15,35,43,0,35,45,GOLD)
     p.box(-1,35,44,1,35,62,GOLD)

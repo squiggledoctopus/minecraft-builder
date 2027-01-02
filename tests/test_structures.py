@@ -180,9 +180,10 @@ class StructureTests(unittest.TestCase):
                 dz = int(C>d)-int(D<c)
                 self.assertEqual(abs(dx)+abs(dz),1)
                 gap = max(A-b,a-B,C-d,c-D)-1
-                self.assertIn(gap,(1,2))
+                self.assertIn(gap,(1,2,3))
+                self.assertEqual(gap,parkour.LEVEL[n].get(i+1,1))
                 self.assertIn(H-h,(0,1))
-                if gap==2:
+                if gap>=2:
                     self.assertEqual(h,H)
                 for x in range(min(b,B) if dx else max(a,A),max(a,A)+1 if dx else min(b,B)+1):
                     for z in range(min(d,D) if dz else max(c,C),max(c,C)+1 if dz else min(d,D)+1):
@@ -211,6 +212,8 @@ class StructureTests(unittest.TestCase):
         for x in range(-25, -19):
             self.assertEqual(w[x,0,29], "spruce_pressure_plate")
             self.assertEqual(w[x,-1,29], "emerald_block")
+        for x,z in product(range(-24,-19),range(29,37)):
+            self.assertEqual(w[x,-1,z],"emerald_block")
         self.assertIn("lava",w.values())
         for (x,y,z),b in w.items():
             if b=="lava":

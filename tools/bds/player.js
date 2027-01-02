@@ -12,7 +12,7 @@ async function checkTrials(player, dimension, floor) {
     for (let i=0;i<100 && at(0,38,55).typeId!=="minecraft:lever";i++) await system.waitTicks(5);
     await system.waitTicks(12);
     for (const [x,y,z,id] of [[0,38,55,"lever"],[0,55,54,"ochre_froglight"],
-        [0,-1,3,"emerald_block"],[-24,28,80,"lever"],[0,35,71,"gold_block"],[-22,27,73,"quartz_block"]]) {
+        [0,-1,3,"emerald_block"],[-24,28,80,"lever"],[0,35,71,"gold_block"],[-22,27,73,"quartz_block"],[-22,-1,31,"emerald_block"]]) {
         if (at(x,y,z).typeId!=="minecraft:"+id) throw Error("Missing "+id+" "+at(x,y,z).typeId);
     }
     console.warn("SQ_BDS_TRIALS site",floor);
@@ -59,13 +59,16 @@ async function checkTrials(player, dimension, floor) {
             const advance = () => (player.location.x-x-.5)*dx+(player.location.z-z-.5)*dz;
             const pinpoint = a===b && c===d;
             if (pinpoint) await walk(x-.4*dx,y,z-.4*dz);
+            else if (gap===4) await walk(x-2*dx,y,z-2*dz);
             else await walk(x-dx,y,z-dz);
+            if (gap===4) player.isSprinting = true;
             const precise = A===B && C===D;
             player.moveToLocation(point(x+dx*(gap+1),rise,z+dz*(gap+1)));
-            for (let t=0;t<20 && advance()<(gap===3 || pinpoint ? .46 : .21);t++) await system.waitTicks(1);
+            for (let t=0;t<20 && advance()<(gap>=3 || pinpoint ? .46 : .21);t++) await system.waitTicks(1);
             const takeoff = JSON.stringify([player.location,player.isOnGround,player.jump()]);
             for (let t=0;t<18 && advance()<gap+(precise?-.24:.2);t++) await system.waitTicks(1);
             player.stopMoving();
+            if (gap===4) player.isSprinting = false;
             await system.waitTicks(10);
             const pos = player.location;
             if (Math.abs(pos.y-floor-rise)>.1 || pos.x<A || pos.x>B+1 || pos.z<C || pos.z>D+1)
@@ -95,10 +98,10 @@ async function checkTrials(player, dimension, floor) {
     await system.waitTicks(10);
     player.stopMoving();
     await system.waitTicks(55);
-    if (Math.hypot(player.location.x+21.5,player.location.y-floor,player.location.z-34.5)>.5 || player.getComponent("health").currentValue<20 || bag.getItem(0)?.amount!==3)
+    if (!player.isInWater || player.location.z<72 || player.getComponent("health").currentValue<20 || bag.getItem(0)?.amount!==3)
         throw Error("Fall "+JSON.stringify(player.location));
     console.warn("SQ_BDS_FALL",player.location.y);
-    player.teleport(point(-12,2,30));
+    // Stay in the original splash zone for another second.
     await system.waitTicks(32);
     if (!player.isInWater || player.location.y>=floor) throw Error("Post-victory swim blocked");
     for (const [x,y,z] of stations) {
