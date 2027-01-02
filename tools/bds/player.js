@@ -57,10 +57,12 @@ async function checkTrials(player, dimension, floor) {
             const z = dz ? (dz>0?d:c) : Math.floor((Math.max(c,C)+Math.min(d,D))/2);
             const gap = dx ? Math.abs(x-(dx>0?A:B)) : Math.abs(z-(dz>0?C:D));
             const advance = () => (player.location.x-x-.5)*dx+(player.location.z-z-.5)*dz;
-            if (a!==b || c!==d) await walk(x-dx,y,z-dz);
+            const pinpoint = a===b && c===d;
+            if (pinpoint) await walk(x,y,z);
+            else await walk(x-dx,y,z-dz);
             const precise = A===B && C===D;
             player.moveToLocation(point(x+dx*(gap+1),rise,z+dz*(gap+1)));
-            for (let t=0;t<20 && advance()<(gap===3 ? .46 : .21);t++) await system.waitTicks(1);
+            for (let t=0;t<20 && advance()<(gap===3 ? .46 : pinpoint ? 0 : .21);t++) await system.waitTicks(1);
             player.jump();
             for (let t=0;t<18 && advance()<gap+(precise?-.24:.2);t++) await system.waitTicks(1);
             player.stopMoving();
