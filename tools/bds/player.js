@@ -58,18 +58,18 @@ async function checkTrials(player, dimension, floor) {
             const gap = dx ? Math.abs(x-(dx>0?A:B)) : Math.abs(z-(dz>0?C:D));
             const advance = () => (player.location.x-x-.5)*dx+(player.location.z-z-.5)*dz;
             const pinpoint = a===b && c===d;
-            if (pinpoint) await walk(x,y,z);
+            if (pinpoint) await walk(x-.4*dx,y,z-.4*dz);
             else await walk(x-dx,y,z-dz);
             const precise = A===B && C===D;
             player.moveToLocation(point(x+dx*(gap+1),rise,z+dz*(gap+1)));
-            for (let t=0;t<20 && advance()<(gap===3 ? .46 : pinpoint ? 0 : .21);t++) await system.waitTicks(1);
-            player.jump();
+            for (let t=0;t<20 && advance()<(gap===3 || pinpoint ? .46 : .21);t++) await system.waitTicks(1);
+            const takeoff = JSON.stringify([player.location,player.isOnGround,player.jump()]);
             for (let t=0;t<18 && advance()<gap+(precise?-.24:.2);t++) await system.waitTicks(1);
             player.stopMoving();
             await system.waitTicks(10);
             const pos = player.location;
             if (Math.abs(pos.y-floor-rise)>.1 || pos.x<A || pos.x>B+1 || pos.z<C || pos.z>D+1)
-                throw Error("Missed "+n+"/"+i+" at "+JSON.stringify(pos));
+                throw Error("Missed "+n+"/"+i+" from "+takeoff+" at "+JSON.stringify(pos));
         }
         console.warn("SQ_BDS_JUMPS",n,"complete");
         if (n<3) {
